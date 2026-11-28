@@ -19,14 +19,6 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import java.net.URLDecoder
 
-/**
- * Builds the players. Every channel change makes a new player; on their own, each one started
- * from a low bandwidth guess (and quick zapping, with its cut-off downloads, pushed the guess down
- * further), so a channel could come back in a lower quality, soft and washed out, and stay there
- * for a while. Here every player shares one bandwidth meter that starts from a generous guess, and
- * the quality is allowed to climb back after two seconds instead of ten.
- */
-@OptIn(UnstableApi::class)
 private val XtreamLive = Regex("""^(https?://[^/|]+)/(?:live/)?([^/|]+)/([^/|]+)/(\d+)(?:\.ts)?$""")
 
 /**
@@ -42,6 +34,14 @@ fun hlsAddress(address: String): String? {
     return "$server/live/$user/$password/$id.m3u8" + if (extras.isEmpty()) "" else "|$extras"
 }
 
+/**
+ * Builds the players. Every channel change makes a new player; on their own, each one started
+ * from a low bandwidth guess (and quick zapping, with its cut-off downloads, pushed the guess down
+ * further), so a channel could come back in a lower quality, soft and washed out, and stay there
+ * for a while. Here every player shares one bandwidth meter that starts from a generous guess, and
+ * the quality is allowed to climb back after two seconds instead of ten.
+ */
+@OptIn(UnstableApi::class)
 object Players {
     /**
      * Subtitles as Apple shows them: white letters on a small dark box just around the words. The
