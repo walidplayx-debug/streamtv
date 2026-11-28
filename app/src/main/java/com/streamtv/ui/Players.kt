@@ -27,6 +27,21 @@ import java.net.URLDecoder
  * the quality is allowed to climb back after two seconds instead of ten.
  */
 @OptIn(UnstableApi::class)
+private val XtreamLive = Regex("""^(https?://[^/|]+)/(?:live/)?([^/|]+)/([^/|]+)/(\d+)(?:\.ts)?$""")
+
+/**
+ * The HLS address of an Xtream live channel written as one long .ts download
+ * (".../live/user/pass/123.ts" or ".../user/pass/123"), or null for any other address. HLS comes
+ * in short pieces that mark the provider's restarts, so the picture goes on where one long .ts
+ * download froze; a short drop costs one piece, not the whole connection.
+ */
+fun hlsAddress(address: String): String? {
+    val match = XtreamLive.find(address.substringBefore('|')) ?: return null
+    val (server, user, password, id) = match.destructured
+    val extras = address.substringAfter('|', "")
+    return "$server/live/$user/$password/$id.m3u8" + if (extras.isEmpty()) "" else "|$extras"
+}
+
 object Players {
     /**
      * Subtitles as Apple shows them: white letters on a small dark box just around the words. The
