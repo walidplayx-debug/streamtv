@@ -390,6 +390,22 @@ fun PlayerScreen(
             onStreamProblem()
         }
     }
+    // Picture and sound that stop with no error and no spinner (the stream's clock jumped, often
+    // when the provider restarts the channel) left the player "playing" a still frame for good:
+    // if the position stands still for 8 s, the channel starts again, as when the viewer zaps back.
+    LaunchedEffect(player, channel.url, buffering, failed) {
+        if (buffering || failed) return@LaunchedEffect
+        var last = -1L
+        var still = 0
+        while (true) {
+            delay(2_000)
+            val position = player.currentPosition
+            if (player.playWhenReady && player.playbackState == Player.STATE_READY && position == last) {
+                if (++still >= 4) { onStreamProblem(); return@LaunchedEffect }
+            } else still = 0
+            last = position
+        }
+    }
 
     LaunchedEffect(channel.key) { if (overlayState != OverlayState.ChannelList) showInfoBar() }
     LaunchedEffect(subtitlesShown) {
