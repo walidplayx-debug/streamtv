@@ -19,21 +19,6 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import java.net.URLDecoder
 
-private val XtreamLive = Regex("""^(https?://[^/|]+)/(?:live/)?([^/|]+)/([^/|]+)/(\d+)(?:\.ts)?$""")
-
-/**
- * The HLS address of an Xtream live channel written as one long .ts download
- * (".../live/user/pass/123.ts" or ".../user/pass/123"), or null for any other address. HLS comes
- * in short pieces that mark the provider's restarts, so the picture goes on where one long .ts
- * download froze; a short drop costs one piece, not the whole connection.
- */
-fun hlsAddress(address: String): String? {
-    val match = XtreamLive.find(address.substringBefore('|')) ?: return null
-    val (server, user, password, id) = match.destructured
-    val extras = address.substringAfter('|', "")
-    return "$server/live/$user/$password/$id.m3u8" + if (extras.isEmpty()) "" else "|$extras"
-}
-
 /**
  * Builds the players. Every channel change makes a new player; on their own, each one started
  * from a low bandwidth guess (and quick zapping, with its cut-off downloads, pushed the guess down

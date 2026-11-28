@@ -90,8 +90,6 @@ private const val StallMillis = 15000L
 /** Pauses before each automatic reconnect, then the error card. */
 private val RetryPauses = longArrayOf(300, 1_000, 2_000, 3_000, 5_000, 8_000)
 private val PlayerAccent get() = ActivePalette.current.accent
-/** Channels that did not start as HLS this visit: they open at the playlist's own address. */
-private val hlsRefused = mutableSetOf<String>()
 
 private enum class OverlayState { None, InfoBar, ChannelList }
 
@@ -244,16 +242,12 @@ fun PlayerScreen(
         listTitle = lists[(listIndex + delta + lists.size) % lists.size].first
     }
 
-    // Live channels open as HLS where the address allows it (see hlsAddress); one that does not
-    // start that way falls back to the playlist's own address.
-    var playedOnce by remember { mutableStateOf(false) }
-    fun address() = hlsAddress(channel.url)?.takeIf { isLive && channel.url !in hlsRefused } ?: channel.url
     // A fresh start always joins the stream at its live point, never where it dropped.
     fun restart() {
         failed = false
         buffering = true
         player.stop()
-        player.setMediaSource(Players.stream(context, address()))
+        player.setMediaSource(Players.stream(context, channel.url))
         player.prepare()
         player.playWhenReady = true
     }
@@ -264,7 +258,6 @@ fun PlayerScreen(
     val retryJob = remember { arrayOfNulls<Job>(1) }
     fun onStreamProblem() {
         if (retryJob[0]?.isActive == true) return
-        if (!playedOnce && address() != channel.url) { hlsRefused += channel.url; restart(); return }
         if (autoRetries < RetryPauses.size) {
             val pause = RetryPauses[autoRetries]
             autoRetries++
@@ -305,9 +298,8 @@ fun PlayerScreen(
         trackButton = -1; trackMenu = null
         buffering = true
         autoRetries = 0
-        playedOnce = false
         player.stop()
-        player.setMediaSource(Players.stream(context, address()))
+        player.setMediaSource(Players.stream(context, channel.url))
         player.prepare()
         player.playWhenReady = true
     }
@@ -349,7 +341,7 @@ fun PlayerScreen(
                 when (playbackState) {
                     Player.STATE_BUFFERING -> buffering = true
                     Player.STATE_READY -> {
-                        buffering = false; failed = false; autoRetries = 0; playedOnce = true
+                        buffering = false; failed = false; autoRetries = 0
                         val hasAudio = player.currentTracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }
                         if (!hasAudio) audioWarning = true
                     }
