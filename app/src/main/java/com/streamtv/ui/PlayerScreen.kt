@@ -77,6 +77,17 @@ import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 
 private val PlayerWhite = Color.White
 private val PlayerMuted get() = ActivePalette.current.overlayMuted
@@ -144,7 +155,7 @@ fun PlayerScreen(
     var autoRetries by remember { mutableIntStateOf(0) }
     var overlayState by remember { mutableStateOf(OverlayState.InfoBar) }
     var infoBarTick by remember { mutableIntStateOf(0) }
-    // The channel's sound tracks and subtitles, for the small buttons above the info bar: sound
+    // The channel's sound tracks and subtitles, for the small icons inside the info bar: sound
     // when there are two or more, subtitles when there are any. A second OK on the bar reaches them.
     var liveSounds by remember { mutableStateOf<List<Tracks.Group>>(emptyList()) }
     var liveTextTracks by remember { mutableStateOf<List<Tracks.Group>>(emptyList()) }
@@ -157,7 +168,10 @@ fun PlayerScreen(
     }
     // Subtitles on or off: the text is always read (see above), only shown when on. Kept between channels.
     var subtitlesShown by remember { mutableStateOf(false) }
-    val trackButtons = listOfNotNull("audio".takeIf { liveSounds.size > 1 }, "subtitles".takeIf { liveSubtitles.isNotEmpty() })
+    // Small icons inside the info bar; "more" is always there and opens the channel's options card.
+    val trackButtons = listOfNotNull("subtitles".takeIf { liveSubtitles.isNotEmpty() }, "audio".takeIf { liveSounds.size > 1 }, "more")
+    // Where each icon sits across the screen, so its menu opens right above it.
+    val trackButtonX = remember { mutableStateMapOf<String, Float>() }
     // The button under the remote (-1: none), and the menu open above them ("audio", "subtitles" or null).
     var trackButton by remember { mutableIntStateOf(-1) }
     var trackMenu by remember { mutableStateOf<String?>(null) }
@@ -520,6 +534,10 @@ fun PlayerScreen(
                             val step = if ((event.key == Key.DirectionRight) != rtl) 1 else -1
                             trackButton = (trackButton + step).coerceIn(0, (trackButtons.size - 1).coerceAtLeast(0))
                         }
+                        // "More" opens the same options card as holding OK.
+                        ok && first && trackButtons.getOrNull(trackButton) == "more" -> {
+                            trackButton = -1; overlayState = OverlayState.None; onOptions()
+                        }
                         ok && first -> trackButtons.getOrNull(trackButton)?.let { name ->
                             trackMenu = name
                             trackMenuIndex = if (name == "audio") liveSounds.indexOfFirst { it.isSelected }.coerceAtLeast(0)
@@ -664,9 +682,10 @@ fun PlayerScreen(
                 slideOutVertically(animationSpec = tween(220)) { it / 3 }
         ) {
             val flip = remember(channel.key, infoBarTick) { Animatable(0f) }
-            LaunchedEffect(channel.key, infoBarTick, current != null) {
+            LaunchedEffect(channel.key, infoBarTick, current != null, onTrackButtons) {
                 flip.snapTo(0f)
-                if (current != null) {
+                // The icons are on the front: it stays turned to them while the remote is there.
+                if (current != null && !onTrackButtons) {
                     delay(InfoBarFlipMillis)
                     flip.animateTo(180f, tween(620))
                 }
@@ -709,12 +728,35 @@ fun PlayerScreen(
                     Spacer(Modifier.height(9.dp))
                     Text(channelDisplayName(channel.name), color = PlayerWhite, fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         // The programme itself is in the flap below; here, the channel's group and quality.
                         listOf(channel.group, channelQuality(channel.name))
                             .filter { it.isNotBlank() }.joinToString("  ·  "),
-                        color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    // Subtitles and sound (only when the channel has them) with the language in use, then "more".
+                    trackButtons.forEachIndexed { index, name ->
+                        val lit = trackButton == index || trackMenu == name
+                        val ink = if (lit) ActivePalette.current.onLit else PlayerMuted
+                        val code = when (name) {
+                            "subtitles" -> if (subtitlesShown) liveSubtitles.indexOfFirst { it.isSelected }.let { trackCode(liveSubtitles.getOrNull(it), it) } else t("Off")
+                            "audio" -> liveSounds.indexOfFirst { it.isSelected }.let { trackCode(liveSounds.getOrNull(it), it) }
+                            else -> ""
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Row(
+                            Modifier.onGloballyPositioned { val x = it.positionInRoot().x + it.size.width / 2f; if (trackButtonX[name] != x) trackButtonX[name] = x }
+                                .clip(RoundedCornerShape(7.dp)).background(if (lit) ActivePalette.current.lit else Color.Transparent)
+                                .padding(horizontal = 6.dp, vertical = 1.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TrackGlyph(name, ink)
+                            if (code.isNotEmpty()) Text(code, color = ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+                        }
+                    }
+                    }
                     // The progress line always keeps its room (just hidden without a guide), so the
                     // name sits at the same height on every channel and does not jump while zapping.
                     Spacer(Modifier.height(6.dp))
@@ -761,12 +803,16 @@ fun PlayerScreen(
             }
         }
 
-        // Small see-through sound and subtitle buttons just above the bar, at its end; the menu
-        // of the one picked opens above them.
+        // The sound or subtitle menu opens right above its icon in the bar, in the bar's own style.
+        val wheelHalf = with(androidx.compose.ui.platform.LocalDensity.current) { (TrackWheelWidth / 2).toPx() }
+        // The last menu opened, kept while it fades out so it neither goes blank nor jumps away.
+        val shown = remember { arrayOf("audio") }
+        trackMenu?.let { shown[0] = it }
         AnimatedVisibility(
-            visible = overlayState == OverlayState.InfoBar && trackButtons.isNotEmpty(),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 114.dp).fillMaxWidth(.65f),
-            enter = fadeIn(tween(220)), exit = fadeOut(tween(180))
+            visible = overlayState == OverlayState.InfoBar && trackMenu != null,
+            modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.BottomLeft).padding(bottom = 112.dp)
+                .absoluteOffset { IntOffset(((trackButtonX[shown[0]] ?: 0f) - wheelHalf).roundToInt().coerceAtLeast(0), 0) },
+            enter = fadeIn(tween(160)), exit = fadeOut(tween(140))
         ) {
             val language = LocalAppLanguage.current
             fun label(group: Tracks.Group, index: Int, word: String): String {
@@ -779,22 +825,9 @@ fun PlayerScreen(
             }
             val audioWord = t("Audio")
             val subtitleWord = t("Subtitles")
-            Column(horizontalAlignment = Alignment.End) {
-                trackMenu?.let { menu ->
-                    if (menu == "audio") PlayerMenu(audioWord, liveSounds.mapIndexed { i, g -> MenuRow(label(g, i, audioWord), checked = g.isSelected) }, trackMenuIndex)
-                    else PlayerMenu(subtitleWord, listOf(MenuRow(t("Off"), checked = !subtitlesShown)) +
-                        liveSubtitles.mapIndexed { i, g -> MenuRow(label(g, i, subtitleWord), checked = subtitlesShown && g.isSelected) }, trackMenuIndex)
-                    Spacer(Modifier.height(8.dp))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    trackButtons.forEachIndexed { index, name ->
-                        val lit = trackButton == index || trackMenu == name
-                        Box(Modifier.graphicsLayer { alpha = if (lit) 1f else .6f }) {
-                            RoundIconButton(name, selected = lit, on = name == "audio" || subtitlesShown, diameter = 30.dp)
-                        }
-                    }
-                }
-            }
+            if (shown[0] == "audio") TrackWheel(audioWord, liveSounds.mapIndexed { i, g -> MenuRow(label(g, i, audioWord), checked = g.isSelected) }, trackMenuIndex)
+            else TrackWheel(subtitleWord, listOf(MenuRow(t("Off"), checked = !subtitlesShown)) +
+                liveSubtitles.mapIndexed { i, g -> MenuRow(label(g, i, subtitleWord), checked = subtitlesShown && g.isSelected) }, trackMenuIndex)
         }
 
         AnimatedVisibility(
@@ -1123,3 +1156,77 @@ internal fun channelDisplayName(name: String): String =
 
 internal fun channelQuality(name: String): String =
     Regex("\\b(\\d{3,4}p|4K|HD|SD)\\b", RegexOption.IGNORE_CASE).find(name)?.value?.uppercase().orEmpty()
+
+internal val TrackWheelWidth = 160.dp
+private const val TrackWheelRows = 5
+private val TrackWheelRow = 30.dp
+
+/** Short language of a sound or subtitle track for the bar ("EN", "AR"), or its number when it has none. */
+private fun trackCode(group: Tracks.Group?, index: Int): String {
+    val code = group?.getTrackFormat(0)?.language?.takeIf { it.isNotBlank() && it != "und" }
+    return code?.take(2)?.uppercase() ?: (index + 1).coerceAtLeast(1).toString()
+}
+
+/** The small marks of the bar's icons: a speech bubble for subtitles, a sound wave, three dots for more. */
+@Composable
+private fun TrackGlyph(name: String, ink: Color) {
+    Canvas(Modifier.size(16.dp)) {
+        val w = size.width
+        val h = size.height
+        val line = 1.6.dp.toPx()
+        when (name) {
+            "subtitles" -> {
+                drawRoundRect(ink, androidx.compose.ui.geometry.Offset(w * .08f, h * .2f),
+                    androidx.compose.ui.geometry.Size(w * .84f, h * .6f), CornerRadius(w * .14f), style = Stroke(width = line))
+                drawLine(ink, Offset(w * .28f, h * .43f), Offset(w * .72f, h * .43f), strokeWidth = line, cap = StrokeCap.Round)
+                drawLine(ink, Offset(w * .28f, h * .58f), Offset(w * .6f, h * .58f), strokeWidth = line, cap = StrokeCap.Round)
+            }
+            "audio" -> {
+                val heights = floatArrayOf(.3f, .6f, .85f, .6f, .3f)
+                for (i in heights.indices) {
+                    val x = w * (.14f + .18f * i)
+                    val half = h * heights[i] / 2f
+                    drawLine(ink, Offset(x, h / 2f - half), Offset(x, h / 2f + half), strokeWidth = line, cap = StrokeCap.Round)
+                }
+            }
+            else -> for (i in 0..2) drawCircle(ink, radius = 1.7.dp.toPx(), center = Offset(w * (.2f + .3f * i), h / 2f))
+        }
+    }
+}
+
+/**
+ * The sound or subtitle menu, in the info bar's style and always the same height: the row under
+ * the remote stays in the middle and the list slides past it, the others fading with distance.
+ */
+@Composable
+private fun TrackWheel(title: String, rows: List<MenuRow>, focused: Int) {
+    val shift by animateDpAsState(TrackWheelRow * (TrackWheelRows / 2 - focused), tween(160), label = "trackWheel")
+    Column(
+        Modifier.width(TrackWheelWidth).clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xE626282D), Color(0xE6101115), Color(0xE6222429))))
+            .border(1.dp, PlayerWhite.copy(alpha = .16f), RoundedCornerShape(20.dp))
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(title, color = PlayerMuted, fontSize = 11.sp, maxLines = 1)
+        Box(Modifier.fillMaxWidth().height(TrackWheelRow * TrackWheelRows).clipToBounds()) {
+            Column(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).offset(y = shift)) {
+                rows.forEachIndexed { i, row ->
+                    val distance = kotlin.math.abs(i - focused)
+                    Row(
+                        Modifier.fillMaxWidth().height(TrackWheelRow).padding(horizontal = 10.dp)
+                            .graphicsLayer { alpha = when (distance) { 0 -> 1f; 1 -> .6f; else -> .3f } },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (row.checked) Text("✓ ", color = PlayerWhite, fontSize = 12.sp)
+                        Text(row.label, color = if (distance == 0) PlayerWhite else PlayerMuted,
+                            fontSize = if (distance == 0) 16.sp else 13.sp,
+                            fontWeight = if (distance == 0) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
