@@ -1196,12 +1196,15 @@ private fun TrackGlyph(name: String, ink: Color) {
 }
 
 /**
- * The sound or subtitle menu, in the info bar's style and always the same height: the row under
- * the remote stays in the middle and the list slides past it, the others fading with distance.
+ * The sound or subtitle menu, in the info bar's style: the row under the remote stays in the
+ * middle of a long list and the list slides past it, the others fading with distance.
  */
 @Composable
 private fun TrackWheel(title: String, rows: List<MenuRow>, focused: Int) {
-    val shift by animateDpAsState(TrackWheelRow * (TrackWheelRows / 2 - focused), tween(160), label = "trackWheel")
+    // As tall as its rows, up to five: two subtitles make a small menu, not a tall empty one.
+    // Past five, the row under the remote stays in the middle (and at the ends, the list stops).
+    val visible = rows.size.coerceIn(1, TrackWheelRows)
+    val shift by animateDpAsState(TrackWheelRow * (visible / 2 - focused).coerceIn(visible - rows.size, 0), tween(160), label = "trackWheel")
     Column(
         Modifier.width(TrackWheelWidth).clip(RoundedCornerShape(20.dp))
             .background(Brush.linearGradient(listOf(Color(0xE626282D), Color(0xE6101115), Color(0xE6222429))))
@@ -1210,7 +1213,7 @@ private fun TrackWheel(title: String, rows: List<MenuRow>, focused: Int) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(title, color = PlayerMuted, fontSize = 11.sp, maxLines = 1)
-        Box(Modifier.fillMaxWidth().height(TrackWheelRow * TrackWheelRows).clipToBounds()) {
+        Box(Modifier.fillMaxWidth().height(TrackWheelRow * visible).clipToBounds()) {
             Column(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).offset(y = shift)) {
                 rows.forEachIndexed { i, row ->
                     val distance = kotlin.math.abs(i - focused)
