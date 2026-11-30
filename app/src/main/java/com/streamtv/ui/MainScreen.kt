@@ -1649,7 +1649,37 @@ private fun ChannelGrid(
             runCatching { tileFocus[channels[to].key]?.requestFocus() }
         }
     }
+    // Down / up move straight to the tile in the same column. Left to the system, a held arrow
+    // outran the rows being drawn and the focus fell on whatever tile was nearest, often in the
+    // last column.
+    val stepping = remember { booleanArrayOf(false) }
+    fun step(direction: Int): Boolean {
+        val visible = gridState.layoutInfo.visibleItemsInfo
+        val columns = visible.firstOrNull()?.let { first -> visible.count { it.row == first.row } }?.coerceAtLeast(1) ?: return false
+        val from = channels.indexOfFirst { it.key == focusedKey }
+        if (from < 0) return false
+        var to = from + direction * columns
+        // From a row above a shorter last row, down lands on the last tile.
+        if (to > channels.lastIndex && from / columns < channels.lastIndex / columns) to = channels.lastIndex
+        // Above the first row (the tabs) and below the last one: as before.
+        if (to !in channels.indices) return false
+        if (stepping[0]) return true
+        // Not drawn yet: the request fails (or answers false), and the grid is scrolled to it first.
+        val now: Any? = runCatching { tileFocus[channels[to].key]?.requestFocus() }.getOrNull()
+        if (now != null && now != false) return true
+        stepping[0] = true
+        pageScope.launch {
+            gridState.scrollToItem((to - to % columns - columns).coerceAtLeast(0))
+            withFrameNanos { }
+            runCatching { tileFocus[channels[to].key]?.requestFocus() }
+            stepping[0] = false
+        }
+        return true
+    }
     BoxWithConstraints(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+        if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
+            return@onPreviewKeyEvent event.type == KeyEventType.KeyDown && step(if (event.key == Key.DirectionDown) 1 else -1)
+        }
         val direction = when (event.key) {
             Key.ChannelDown, Key.PageDown -> 1
             Key.ChannelUp, Key.PageUp -> -1
