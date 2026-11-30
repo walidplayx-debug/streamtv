@@ -307,12 +307,21 @@ fun qualityBadges(channels: List<com.streamtv.data.Channel>): Map<String, String
 
 /** The quality badge at the foot of a tile: a dark pill, red for 4K. */
 @Composable
-fun QualityBadge(tag: String, modifier: Modifier = Modifier, onLight: Boolean = false) {
-    // Only a thin frame, like the marks on TV sets: dark on a light tile, light on a dark one.
-    val ink = if (onLight) Color(0xFF2A2C36).copy(alpha = .75f) else Color.White.copy(alpha = .75f)
+fun QualityBadge(tag: String, modifier: Modifier = Modifier) {
+    // A small see-through dark tag with a thin light frame: readable over any logo, light or dark.
     Text(
         tag,
-        modifier.border(1.dp, ink, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp),
-        color = ink, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
+        modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFF14161E).copy(alpha = .6f))
+            .border(1.dp, Color.White.copy(alpha = .35f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        // Without the font's spare room above and below, the tag hugs the letters: low and slim.
+        style = androidx.compose.ui.text.TextStyle(
+            lineHeight = 9.sp,
+            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
+            )
+        )
     )
 }

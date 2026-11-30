@@ -1783,7 +1783,7 @@ private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, qual
         )
         // The same channel in another quality: a small badge in the corner where reading starts
         // (top left, top right in Arabic); the star keeps the other one.
-        if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 7.dp, start = 7.dp), onLight = light)
+        if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
         if (mark != null) TileLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp).height(18.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
     }
