@@ -741,7 +741,8 @@ fun PlayerScreen(
                         val lit = trackButton == index || trackMenu == name
                         val ink = if (lit) ActivePalette.current.onLit else PlayerMuted
                         val code = when (name) {
-                            "subtitles" -> if (subtitlesShown) liveSubtitles.indexOfFirst { it.isSelected }.let { trackCode(liveSubtitles.getOrNull(it), it) } else t("Off")
+                            // Off: the icon alone, as subtitles are mostly off.
+                            "subtitles" -> if (subtitlesShown) liveSubtitles.indexOfFirst { it.isSelected }.let { trackCode(liveSubtitles.getOrNull(it), it) } else ""
                             "audio" -> liveSounds.indexOfFirst { it.isSelected }.let { trackCode(liveSounds.getOrNull(it), it) }
                             else -> ""
                         }
@@ -1167,7 +1168,7 @@ private fun trackCode(group: Tracks.Group?, index: Int): String {
     return code?.take(2)?.uppercase() ?: (index + 1).coerceAtLeast(1).toString()
 }
 
-/** The small marks of the bar's icons: a speech bubble for subtitles, a sound wave, three dots for more. */
+/** The small marks of the bar's icons: a speech bubble for subtitles, a sound wave, three lines for more. */
 @Composable
 private fun TrackGlyph(name: String, ink: Color) {
     Canvas(Modifier.size(16.dp)) {
@@ -1189,7 +1190,7 @@ private fun TrackGlyph(name: String, ink: Color) {
                     drawLine(ink, Offset(x, h / 2f - half), Offset(x, h / 2f + half), strokeWidth = line, cap = StrokeCap.Round)
                 }
             }
-            else -> for (i in 0..2) drawCircle(ink, radius = 1.7.dp.toPx(), center = Offset(w * (.2f + .3f * i), h / 2f))
+            else -> for (i in 0..2) drawLine(ink, Offset(w * .15f, h * (.25f + .25f * i)), Offset(w * .85f, h * (.25f + .25f * i)), strokeWidth = line, cap = StrokeCap.Round)
         }
     }
 }
