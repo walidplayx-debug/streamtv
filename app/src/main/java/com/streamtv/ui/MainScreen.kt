@@ -1752,14 +1752,9 @@ private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, qual
             placeholder = Brush.linearGradient(channelGradient(channel.name)), logoPadding = 2.dp,
             group = channel.group, compact = mark != null, onNeedsLight = { light = it }
         )
-        // The same channel in another quality: a small badge in the star's corner. When the channel
-        // is a favourite the badge glides down to make room for the star above it.
-        if (quality != null) {
-            val badgeTop by androidx.compose.animation.core.animateDpAsState(
-                if (favorite) 27.dp else 8.dp, spring(dampingRatio = .8f, stiffness = 380f), label = "badge"
-            )
-            QualityBadge(quality, Modifier.align(Alignment.TopEnd).padding(top = badgeTop, end = 7.dp))
-        }
+        // The same channel in another quality: a small badge in the corner where reading starts
+        // (top left, top right in Arabic); the star keeps the other one.
+        if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 7.dp, start = 7.dp), onLight = light)
         if (mark != null) TileLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp).height(18.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
     }

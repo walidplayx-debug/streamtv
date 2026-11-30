@@ -307,13 +307,12 @@ fun qualityBadges(channels: List<com.streamtv.data.Channel>): Map<String, String
 
 /** The quality badge at the foot of a tile: a dark pill, red for 4K. */
 @Composable
-fun QualityBadge(tag: String, modifier: Modifier = Modifier) {
+fun QualityBadge(tag: String, modifier: Modifier = Modifier, onLight: Boolean = false) {
+    // Only a thin frame, like the marks on TV sets: dark on a light tile, light on a dark one.
+    val ink = if (onLight) Color(0xFF2A2C36).copy(alpha = .75f) else Color.White.copy(alpha = .75f)
     Text(
         tag,
-        modifier.clip(RoundedCornerShape(6.dp))
-            .background(if (tag == "4K") Color(0xFFE8452F) else Color.Black.copy(alpha = .62f))
-            .border(1.dp, if (tag == "4K") Color(0xFFE8452F) else Color.White.copy(alpha = .30f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 5.dp, vertical = 1.dp),
-        color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1
+        modifier.border(1.dp, ink, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp),
+        color = ink, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
     )
 }
