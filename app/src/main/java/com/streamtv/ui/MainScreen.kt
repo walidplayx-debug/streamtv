@@ -688,8 +688,10 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                         onFocus = {
                             val at = sections.indexOf(item)
                             focusedSection[0] = at
-                            // The lit entry stays where the first country sits; the list moves instead.
-                            if (moving == null && groupsState.firstVisibleItemIndex != at) listScope.launch { groupsState.animateScrollToItem(at) }
+                            // The lit entry stays where the first country sits; the list moves instead, in one
+                            // step and not a glide: a held arrow restarted the glide before it ended, and the
+                            // names smeared while the whole list never stood still.
+                            if (moving == null && groupsState.firstVisibleItemIndex != at) listScope.launch { groupsState.scrollToItem(at) }
                             // Only worth suggesting for an entry a little way down: the first ones are already on top.
                             if (sections.indexOf(item) >= 3) when (mode) {
                                 GroupMode.Country -> Hints.offer(context, "section_country", "Want this country first? Hold OK and move it up")
