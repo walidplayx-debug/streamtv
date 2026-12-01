@@ -1084,15 +1084,25 @@ private fun audioWarningText(language: String): String = when (language) {
 private fun guideClock(millis: Long): String =
     java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(millis))
 
+/**
+ * The channel's id as guides write it: iptv-org playlists add the feed ("AjmanTV.ae@SD"),
+ * guides name only the channel ("AjmanTV.ae").
+ */
+internal fun guideId(id: String): String = id.substringBefore('@')
+
+/** A guide programme belongs to [channel]: by its id (with or without the feed), or by its name. */
+private fun EpgProgram.matches(channel: Channel): Boolean =
+    channelId == channel.id || channelId == guideId(channel.id) || channelId.equals(channel.name, true)
+
 /** The channel's programmes (by id or by name, as [playerProgram] matches them) in time order, each once. */
 internal fun channelGuide(channel: Channel, programs: List<EpgProgram>): List<EpgProgram> =
-    programs.filter { it.channelId == channel.id || it.channelId.equals(channel.name, true) }
+    programs.filter { it.matches(channel) }
         .distinctBy { it.startEpochMillis }.sortedBy { it.startEpochMillis }
 
 private fun playerProgram(channel: Channel, programs: List<EpgProgram>): EpgProgram? {
     val now = System.currentTimeMillis()
     return programs.firstOrNull {
-        (it.channelId == channel.id || it.channelId.equals(channel.name, true)) &&
+        it.matches(channel) &&
             it.startEpochMillis <= now && it.endEpochMillis > now
     }
 }

@@ -17,6 +17,13 @@ class GuideTest {
     @Test fun matchedByNameToo() =
         assertEquals(listOf("By name"), channelGuide(news, listOf(show("falastini tv", "By name", 100))).map { it.title })
 
+    @Test fun aFeedTagInThePlaylistStillMatchesTheGuide() {
+        // iptv-org playlists name the feed ("AjmanTV.ae@SD"); guides name only the channel.
+        val ajman = Channel("AjmanTV.ae@SD", "Ajman TV", "http://h/ajman.m3u8")
+        assertEquals(listOf("News"), channelGuide(ajman, listOf(show("AjmanTV.ae", "News", 100))).map { it.title })
+        assertEquals("AjmanTV.ae", guideId(ajman.id))
+    }
+
     @Test fun aProgrammeListedTwiceShowsOnce() =
         assertEquals(1, channelGuide(news, listOf(show("news.ps", "Same", 100), show("news.ps", "Same", 100))).size)
 

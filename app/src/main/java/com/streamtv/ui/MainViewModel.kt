@@ -497,7 +497,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // Only programmes of this playlist's channels (matched by id or by name, as the player does).
             val channels = _state.value.channels
             val ids = HashSet<String>(channels.size * 2)
-            for (c in channels) if (c.kind() == ChannelKind.Live) { ids += c.id; ids += c.name.lowercase() }
+            for (c in channels) if (c.kind() == ChannelKind.Live) { ids += c.id; ids += guideId(c.id); ids += c.name.lowercase() }
             val wanted: ((String) -> Boolean)? = if (ids.isEmpty()) null else { id -> id in ids || id.lowercase() in ids }
             runCatching { epgRepository.load(url, wanted) }.onSuccess { (guide, items) ->
                 // A playlist given as the guide is replaced by the guide it names.
