@@ -754,13 +754,12 @@ fun PlayerScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             // The guide: its three letters in a frame, like "CH±" over the channel grid.
-                            // As tall as the subtitle mark beside it (16 dp, its frame about 10 dp).
-                            if (name == "guide") Box(Modifier.height(16.dp), contentAlignment = Alignment.Center) {
-                                Box(Modifier.height(11.dp).border(1.dp, ink.copy(alpha = .6f), RoundedCornerShape(3.dp)).padding(horizontal = 2.dp),
-                                    contentAlignment = Alignment.Center) {
-                                    Text("EPG", color = ink, fontSize = 7.sp, lineHeight = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                        style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
-                                }
+                            // As tall as the icons beside it (16 dp): letters about as high as the menu's
+                            // three lines, in a thin, light frame.
+                            if (name == "guide") Box(Modifier.height(16.dp).border(.75.dp, ink.copy(alpha = .45f), RoundedCornerShape(3.dp))
+                                .padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+                                Text("EPG", color = ink, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                    style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
                             }
                             else TrackGlyph(name, ink)
                             if (code.isNotEmpty()) Text(code, color = ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
