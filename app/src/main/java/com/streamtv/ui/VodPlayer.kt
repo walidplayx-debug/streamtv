@@ -673,7 +673,8 @@ private fun TimeBar(
             drawRoundRect(Color(0x47FFFFFF), topLeft = Offset(0f, y - thick / 2f), size = Size(size.width, thick), cornerRadius = corner)
             val x = size.width * fraction
             if (x > 0f) {
-                drawRoundRect(ActivePalette.current.seek, topLeft = Offset(0f, y - thick / 2f), size = Size(x.coerceAtLeast(thick), thick), cornerRadius = corner)
+                // The part watched in the app's green, like the info bar's programme line.
+                drawRoundRect(ActivePalette.current.number, topLeft = Offset(0f, y - thick / 2f), size = Size(x.coerceAtLeast(thick), thick), cornerRadius = corner)
             }
             if (lift > 0f) {
                 val w = 3.dp.toPx()
@@ -824,7 +825,7 @@ internal fun PlayerMenu(title: String, rows: List<MenuRow>, focused: Int) {
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(fill).padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(if (row.checked) "✓" else "", Modifier.width(20.dp), color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(if (row.checked) "✓" else "", Modifier.width(20.dp), color = if (lit) ink else ActivePalette.current.number, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Column(Modifier.weight(1f)) {
                         Text(row.label, color = ink, fontSize = 14.sp, fontWeight = if (row.checked || row.opens) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)

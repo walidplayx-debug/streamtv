@@ -118,7 +118,8 @@ import java.util.Locale
 private val Ink get() = ActivePalette.current.ink
 private val White get() = ActivePalette.current.text
 private val Muted get() = ActivePalette.current.muted
-private val Accent get() = ActivePalette.current.accent
+// The green, kept for what is chosen or on (✓, "Active"), the main button and what plays now.
+private val Accent get() = ActivePalette.current.number
 private val Glass get() = ActivePalette.current.glass
 
 /** Something destructive waiting for the viewer to say yes. */
@@ -436,7 +437,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             "Favorites" -> {
                 ScreenHeading("Favorites", "${state.channels.count { state.favorites.hasFavorite(it) }} ${t("saved channels")}")
                 Spacer(Modifier.height(20.dp))
-                ChannelGrid(state.channels.filter { state.favorites.hasFavorite(it) }, "Favorites", state.programs, state.favorites, model, returnKey, { returnKey = null }, openOptions)
+                ChannelGrid(state.channels.filter { state.favorites.hasFavorite(it) }, "Favorites", state.programs, state.favorites, model, returnKey, { returnKey = null }, openOptions, onAirKey = state.selected?.key)
             }
             "Search" -> SearchContent(state, model, returnKey, { returnKey = null }, openOptions)
             "Settings" -> SettingsContent(state, model, settingsSection, { settingsSection = it }, { request ->
@@ -811,7 +812,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             }
             }
             Spacer(Modifier.height(14.dp))
-            ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions)
+            ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key)
         }
     }
 }
@@ -1186,10 +1187,10 @@ private fun TitleDetails(
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (saved != null) {
-                            SmallRoundButton("▶\uFE0E", t("Resume"), Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }) { onPlay(saved.first) }
+                            SmallRoundButton("▶\uFE0E", t("Resume"), Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }, main = true) { onPlay(saved.first) }
                             SmallRoundButton("↺", t("Start over"), Modifier.weight(1f), { buttonLabel = it }) { onPlay(0L) }
                         } else {
-                            SmallRoundButton("▶\uFE0E", t("Play"), Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }) { onPlay(0L) }
+                            SmallRoundButton("▶\uFE0E", t("Play"), Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }, main = true) { onPlay(0L) }
                         }
                         SmallRoundButton(
                             "", t(if (starred) "Remove from favorites" else "Add to favorites"),
@@ -1356,7 +1357,7 @@ private fun SeriesDetails(
                             next != null -> {
                                 val (episode, start) = next
                                 val label = (if (start > 0L) t("Resume") else t("Play")) + " " + code(episode)
-                                SmallRoundButton("▶\uFE0E", label, Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }) {
+                                SmallRoundButton("▶\uFE0E", label, Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }, main = true) {
                                     onPlay(Shows.playable(show, episode), start, after(episode))
                                 }
                             }
@@ -1467,20 +1468,23 @@ private fun SeriesDetails(
  * dark mark under the remote, see-through otherwise. [onFocus] gets its name, shown under the row.
  */
 @Composable
-private fun SmallRoundButton(mark: String, label: String, modifier: Modifier, onFocus: (String) -> Unit, star: Boolean? = null, onClick: () -> Unit) {
+private fun SmallRoundButton(mark: String, label: String, modifier: Modifier, onFocus: (String) -> Unit, star: Boolean? = null,
+    /** The page's main action (Play, Resume): green, and still green under the remote, ringed in white. */
+    main: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (pressed) .92f else 1f, spring(stiffness = 430f), label = "smallButton")
     Box(
         modifier.height(34.dp).scale(scale).clip(CircleShape)
-            .background(if (focused) White else White.copy(alpha = .14f))
+            .background(if (main) Accent else if (focused) White else White.copy(alpha = .14f))
+            .border(2.dp, if (main && focused) White else Color.Transparent, CircleShape)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus(label) }
             .clickable(onClick = press),
         contentAlignment = Alignment.Center
     ) {
         // The favourite star is cut into the button like the one on channel tiles; deeper once it is a favourite.
         if (star != null) FavoriteStar(Modifier.size(18.dp), onLight = focused, deep = star)
-        else Text(mark, color = if (focused) Ink else White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        else Text(mark, color = if (focused || main) Ink else White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1528,7 +1532,7 @@ private fun EpisodeCard(episode: Episode, fallback: String?, progress: Float?, m
             AsyncImage(model = episode.image ?: fallback, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             if (progress != null) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(White.copy(alpha = .25f))) {
-                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(White))
+                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Accent))
                 }
             }
         }
@@ -1575,7 +1579,7 @@ private fun PosterCard(
             if (favorite) Text("★", Modifier.align(Alignment.TopEnd).padding(6.dp), color = White, fontSize = 15.sp)
             if (progress != null) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(White.copy(alpha = .25f))) {
-                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(White))
+                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Accent))
                 }
             }
         }
@@ -1744,6 +1748,8 @@ private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusReque
 private fun ChannelGrid(
     channels: List<Channel>, title: String, programs: List<EpgProgram>, favorites: Set<String>, model: MainViewModel,
     restoreKey: String? = null, onRestored: () -> Unit = {}, onOptions: (Channel) -> Unit = {},
+    /** The channel playing (or last played): its tile carries a small green dot. */
+    onAirKey: String? = null,
     /** Opens a tile; by default it plays with this grid's channels as the side list. */
     onOpen: ((Channel) -> Unit)? = null
 ) {
@@ -1846,7 +1852,7 @@ private fun ChannelGrid(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             gridItems(channels, key = { it.key }) { channel ->
-                ChannelCard(channel, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
+                ChannelCard(channel, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }
         // A thin, faint bar on the far side of the tiles (the left in Arabic) shows where in the list you are.
@@ -1856,7 +1862,7 @@ private fun ChannelGrid(
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit) {
+private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -1922,6 +1928,7 @@ private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, qual
         if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
         if (mark != null) TileLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp).height(18.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
+        if (onAir) Box(Modifier.align(Alignment.BottomEnd).padding(bottom = 7.dp, end = 8.dp).size(8.dp).clip(CircleShape).background(Accent))
     }
 }
 
@@ -2101,7 +2108,7 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
                 }
                     ScrollIndicator(posterState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 14.dp))
                 }
-                else -> ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions) { channel ->
+                else -> ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key) { channel ->
                     // The player's side list is then the channel's own section in the chosen grouping
                     // (its country, language, genre or category), not the search results.
                     val live = Memo.of("live", state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } }
