@@ -1001,7 +1001,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                 (if (item.key == anchorKey) Modifier.focusRequester(anchor) else Modifier)
                     .focusRequester(rowFocus.getOrPut(item.key) { FocusRequester() })
                     .fillMaxWidth().scale(itemScale).clip(RoundedCornerShape(16.dp))
-                    // A calm blue-grey for the focused row (as elsewhere in the app), not a bright white one.
+                    // The focus colour picked in Settings, as everywhere in the app.
                     .background(
                         if (focused) Brush.verticalGradient(ActivePalette.current.listFocus)
                         else SolidColor(Color.White.copy(alpha = .10f * playingMark))
@@ -1024,7 +1024,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
                     Text(
                         channelDisplayName(item.name),
-                        color = if (focused) Color.White else Color.White.copy(alpha = .80f),
+                        color = if (focused) ActivePalette.current.onLit else Color.White.copy(alpha = .80f),
                         fontSize = 15.sp,
                         lineHeight = 18.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1034,7 +1034,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                     )
                     Text(
                         item.group,
-                        color = Color.White.copy(alpha = if (focused) .72f else .46f),
+                        color = if (focused) ActivePalette.current.onLit.copy(alpha = .7f) else Color.White.copy(alpha = .46f),
                         fontSize = 11.sp,
                         lineHeight = 13.sp,
                         textAlign = TextAlign.Start,
@@ -1047,10 +1047,10 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                     Spacer(Modifier.width(8.dp))
                     Box(
                         Modifier.clip(RoundedCornerShape(6.dp))
-                            .background(Color.White.copy(alpha = if (focused) .16f else .10f))
+                            .background(if (focused) ActivePalette.current.onLit.copy(alpha = .12f) else Color.White.copy(alpha = .10f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(quality, color = Color.White.copy(alpha = if (focused) .85f else .60f), fontSize = 10.sp,
+                        Text(quality, color = if (focused) ActivePalette.current.onLit.copy(alpha = .8f) else Color.White.copy(alpha = .60f), fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }

@@ -127,6 +127,8 @@ private class ConfirmRequest(val question: String, val subject: String, val conf
 
 /** One focus colour for every control: the soft sky blue of the tab pills. */
 private val FocusBrush get() = ActivePalette.current.focusBrush
+/** Text on the focus colour: dark on white, white on blue. */
+private val OnFocus get() = ActivePalette.current.onLit
 private val PressBrush get() = ActivePalette.current.pressBrush
 private val LibraryBackdrop get() = ActivePalette.current.backdropBrush
 /** Dark glass: see-through black with a lit edge, brighter where the light falls (top left). */
@@ -532,7 +534,7 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
         var fontSize by remember(label) { mutableStateOf(16f) }
         Text(
             label,
-            color = White.copy(alpha = if (focused || selected) .98f else .72f),
+            color = if (focused && !pressed) OnFocus else White.copy(alpha = if (selected) .98f else .72f),
             fontSize = fontSize.sp,
             maxLines = 1,
             softWrap = false,
@@ -1098,8 +1100,8 @@ private fun LibrarySearch(text: String, hint: String, large: Boolean = false, on
         if (editing) {
             BasicTextField(
                 value = text, onValueChange = onChange, singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(color = White, fontSize = if (large) 18.sp else 15.sp, fontFamily = StvFont),
-                cursorBrush = SolidColor(White),
+                textStyle = androidx.compose.ui.text.TextStyle(color = OnFocus, fontSize = if (large) 18.sp else 15.sp, fontFamily = StvFont),
+                cursorBrush = SolidColor(OnFocus),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { finish() }),
                 modifier = Modifier.weight(1f).focusRequester(field)
@@ -1111,7 +1113,7 @@ private fun LibrarySearch(text: String, hint: String, large: Boolean = false, on
         } else {
             Text(
                 if (text.isEmpty()) t(hint) else text, Modifier.weight(1f),
-                color = if (text.isEmpty()) White.copy(alpha = .55f) else White, fontSize = if (large) 18.sp else 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                color = (if (focused) OnFocus else White).copy(alpha = if (text.isEmpty()) .55f else 1f), fontSize = if (large) 18.sp else 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -1508,7 +1510,7 @@ private fun SeasonChip(label: String, chosen: Boolean, modifier: Modifier = Modi
             .clickable { onChoose() }
             .padding(horizontal = 18.dp, vertical = 8.dp)
     ) {
-        Text(label, color = White, fontSize = 16.sp, fontWeight = if (chosen || focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        Text(label, color = if (focused) OnFocus else White, fontSize = 16.sp, fontWeight = if (chosen || focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
     }
 }
 
@@ -1662,9 +1664,9 @@ private fun WelcomeCard(title: String, description: String, modifier: Modifier =
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(t(title), color = White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(t(title), color = if (focused && !pressed) OnFocus else White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         Spacer(Modifier.height(6.dp))
-        Text(t(description), color = White.copy(alpha = if (focused) .9f else .6f), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 3)
+        Text(t(description), color = if (focused && !pressed) OnFocus.copy(alpha = .8f) else White.copy(alpha = .6f), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 3)
     }
 }
 
@@ -2028,8 +2030,8 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
                     if (editing) {
                         BasicTextField(
                             value = text, onValueChange = model::setSearchText, singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(color = White, fontSize = 18.sp, fontFamily = StvFont),
-                            cursorBrush = SolidColor(White),
+                            textStyle = androidx.compose.ui.text.TextStyle(color = OnFocus, fontSize = 18.sp, fontFamily = StvFont),
+                            cursorBrush = SolidColor(OnFocus),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { backToBar[0] = true; editing = false }),
                             modifier = Modifier.weight(1f).focusRequester(fieldFocus)
@@ -2042,7 +2044,7 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
                     } else {
                         Text(
                             if (text.isEmpty()) t("Search channels") else text, Modifier.weight(1f),
-                            color = if (text.isEmpty()) White.copy(alpha = .6f) else White, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            color = (if (barFocused) OnFocus else White).copy(alpha = if (text.isEmpty()) .6f else 1f), fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -2136,8 +2138,9 @@ private fun SearchKey(label: String, modifier: Modifier = Modifier, outlined: Bo
             .clickable(onClick = press),
         contentAlignment = Alignment.Center
     ) {
-        if (label == GlobeKey) Globe(White.copy(alpha = if (focused) 1f else .8f), Modifier.size(20.dp))
-        else Text(t(label), color = White.copy(alpha = if (focused) 1f else .8f), fontSize = if (outlined) 15.sp else 19.sp,
+        val ink = if (focused && !pressed) OnFocus else White.copy(alpha = .8f)
+        if (label == GlobeKey) Globe(ink, Modifier.size(20.dp))
+        else Text(t(label), color = ink, fontSize = if (outlined) 15.sp else 19.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
     }
 }
@@ -2172,7 +2175,7 @@ private fun SettingsContent(
         // The sections as a list like Live TV's. Moving onto a section opens it, no press needed;
         // coming back into the list (from the page or the tabs) lands on the open section, so
         // passing over the list never opens another one by accident.
-        val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Parental control", "About")
+        val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Appearance", "Parental control", "About")
         // One focus target per row that never changes, so opening a section does not rebuild its row.
         val rows = remember { sections.associateWith { FocusRequester() } }
         // The list scrolls instead of squeezing: on a short screen the last row ("About") was
@@ -2295,6 +2298,24 @@ private fun SettingsContent(
                         }
                     }
                 }
+                // The focus colour of every list and menu: a colour, then how light it is.
+                "Appearance" -> {
+                    val hue = state.focusColour.substringBefore(':')
+                    val shade = state.focusColour.substringAfter(':').toIntOrNull() ?: 0
+                    Text(t("Highlight colour"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for ((key, label) in FocusHues.zip(listOf("White", "Green", "Blue"))) {
+                            ChoiceBox(t(label), hue == key, Modifier.weight(1f)) { model.setFocusColour(key, shade) }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(t("Shade"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf("Light", "Medium", "Dark").forEachIndexed { i, label ->
+                            ChoiceBox(t(label), shade == i, Modifier.weight(1f)) { model.setFocusColour(hue, i) }
+                        }
+                    }
+                }
                 // Compact rows, each one reachable with the remote; the action sits on its own row.
                 "Parental control" -> {
                     SettingItem("PIN", if (state.pinSet) "Set" else "Not set", if (state.pinSet) "Change PIN" else "Set PIN") { model.changePin() }
@@ -2329,13 +2350,13 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
         ) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(entry.name, Modifier.weight(1f, fill = false), color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(entry.name, Modifier.weight(1f, fill = false), color = if (focused && !pressed) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // The playing list's channel counts, beside its name.
-                    detail?.let { Text("  ·  $it", color = if (focused) White.copy(alpha = .8f) else Muted, fontSize = 14.sp, maxLines = 1) }
+                    detail?.let { Text("  ·  $it", color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1) }
                 }
-                Text(t(playlistLabel(entry.url)), color = if (focused) White.copy(alpha = .8f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t(playlistLabel(entry.url)), color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (active) Text(t("Active"), color = if (focused) White else Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            if (active) Text(t("Active"), color = if (focused) OnFocus else Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(10.dp))
         Box(
@@ -2362,9 +2383,9 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, Modifier.weight(1f), color = if (focused || chosen) White else White.copy(alpha = .7f), fontSize = 17.sp,
+        Text(label, Modifier.weight(1f), color = if (focused && !pressed) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = 17.sp,
             fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-        if (chosen) Text("✓", color = if (focused) White else Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        if (chosen) Text("✓", color = if (focused) OnFocus else Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -2471,13 +2492,13 @@ private fun SettingItem(title: String, value: String, action: String? = null, on
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(t(title), color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(t(value), color = if (focused) White.copy(alpha = .8f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t(title), color = if (focused && !pressed) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(t(value), color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (action != null) {
             Spacer(Modifier.width(12.dp))
-            Text(t(action), color = if (focused) White else Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text("  ›", color = if (focused) White else Muted, fontSize = 18.sp)
+            Text(t(action), color = if (focused) OnFocus else Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text("  ›", color = if (focused) OnFocus else Muted, fontSize = 18.sp)
         }
     }
 }
@@ -2509,8 +2530,8 @@ private fun FocusRow(
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
         .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
-        Text(t(title), Modifier.weight(1f), color = if (focused || selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (alert) AlertBadge(size = 22.dp) else Text(trailing, color = if (focused) White.copy(alpha = .85f) else Muted, fontSize = 16.sp)
+        Text(t(title), Modifier.weight(1f), color = if (focused && !pressed) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (alert) AlertBadge(size = 22.dp) else Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 16.sp)
     }
 }
 
@@ -2527,10 +2548,10 @@ private fun MenuRow(title: String, trailing: String, selected: Boolean, onClick:
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(t(title), Modifier.weight(1f), color = if (focused || selected) White else White.copy(alpha = .62f), fontSize = 15.sp,
+        Text(t(title), Modifier.weight(1f), color = if (focused && !pressed) OnFocus else if (selected) White else White.copy(alpha = .62f), fontSize = 15.sp,
             fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(6.dp))
-        Text(trailing, color = if (focused) White.copy(alpha = .85f) else Muted, fontSize = 12.sp)
+        Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 12.sp)
     }
 }
 
@@ -2571,7 +2592,7 @@ private fun WhiteButton(text: String, modifier: Modifier = Modifier, bright: Boo
         .border(1.dp, if (bright || focused) Color.Transparent else White.copy(alpha = .22f), CircleShape)
         .onFocusChanged { focused = it.isFocused }
         .clickable(onClick = press).padding(horizontal = if (bright) 26.dp else 18.dp, vertical = if (bright) 14.dp else 9.dp)) {
-        Text(t(text), color = if (focused && !pressed) White else if (bright) Ink else White.copy(alpha = .72f),
+        Text(t(text), color = if (focused && !pressed) OnFocus else if (bright) Ink else White.copy(alpha = .72f),
             fontSize = if (bright) 18.sp else 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }

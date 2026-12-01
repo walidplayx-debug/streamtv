@@ -109,7 +109,7 @@ fun HintOverlay() {
                 Text(
                     "OK", Modifier.clip(CircleShape).background(ActivePalette.current.focusBrush)
                         .padding(horizontal = 14.dp, vertical = 5.dp),
-                    color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                    color = ActivePalette.current.onLit, fontSize = 14.sp, fontWeight = FontWeight.Bold
                 )
             }
         }

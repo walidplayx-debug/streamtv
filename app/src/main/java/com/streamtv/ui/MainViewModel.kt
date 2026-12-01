@@ -71,6 +71,8 @@ data class TvState(
     val ready: Boolean = false,
     /** Interface language: "en", "fr" or "ar". */
     val language: String = "en",
+    /** The focus colour picked in Settings, as "hue:shade". */
+    val focusColour: String = "white:0",
     /** How the Live TV side list divides channels: "provider", "language", "country" or "genre". */
     val groupMode: String = "provider",
     /** The side list's order chosen by the user, and the entries hidden, per grouping mode. */
@@ -275,6 +277,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             preferences.language.collect { code -> _state.value = _state.value.copy(language = code) }
         }
         viewModelScope.launch {
+            preferences.focusColour.collect { choice ->
+                _state.value = _state.value.copy(focusColour = choice)
+                ActivePalette.current = paletteWithFocus(choice.substringBefore(':'), choice.substringAfter(':').toIntOrNull() ?: 0)
+            }
+        }
+        viewModelScope.launch {
             preferences.groupMode.collect { mode -> _state.value = _state.value.copy(groupMode = mode) }
         }
         viewModelScope.launch {
@@ -308,6 +316,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // The old choice in the side list belongs to the old sections; start again from the top.
         _state.value = _state.value.copy(groupMode = mode, searchQuery = "")
         viewModelScope.launch { preferences.saveGroupMode(mode) }
+    }
+    fun setFocusColour(hue: String, shade: Int) {
+        viewModelScope.launch { preferences.saveFocusColour("$hue:$shade") }
     }
     fun setLanguage(code: String) {
         _state.value = _state.value.copy(language = code)

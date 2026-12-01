@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 import com.streamtv.R
 
 /** The app's colours, in one place. Screens read them through [ActivePalette]. */
-class StvPalette(
+data class StvPalette(
     /** The deepest tone: page edges, scrims, dark text on light buttons. */
     val ink: Color,
     /** Main text and light marks. */
@@ -85,7 +85,30 @@ object Palettes {
 
 }
 
+/**
+ * The colour of the focused row, button and menu item everywhere, picked in Settings:
+ * white, green or blue ([FocusHues]), each light, medium or dark (0..2).
+ * Gives the fill and the text drawn on it.
+ */
+internal val FocusHues = listOf("white", "green", "blue")
+
+internal fun focusColours(hue: String, shade: Int): Pair<Color, Color> {
+    val dark = Color(0xFF1C1C1E)
+    val i = shade.coerceIn(0, 2)
+    return when (hue) {
+        "green" -> listOf(Color(0xFF21B482) to Color(0xFF0B1F16), Color(0xFF178A62) to Color.White, Color(0xFF0F5A3A) to Color.White)[i]
+        "blue" -> listOf(Color(0xFF8B97AC), Color(0xFF6E7A8F), Color(0xFF515D72))[i] to Color.White
+        else -> Color(0xFFF2F2F7).copy(alpha = listOf(.85f, .70f, .55f)[i]) to dark
+    }
+}
+
+/** [Palettes.Default] with the chosen focus colour in every place a focus is drawn. */
+internal fun paletteWithFocus(hue: String, shade: Int): StvPalette {
+    val (fill, ink) = focusColours(hue, shade)
+    return Palettes.Default.copy(focus = listOf(fill, fill), listFocus = listOf(fill, fill), lit = fill, onLit = ink)
+}
+
 /** The colours in use; read by every screen. */
 object ActivePalette {
-    var current: StvPalette by mutableStateOf(Palettes.Default)
+    var current: StvPalette by mutableStateOf(paletteWithFocus("white", 0))
 }

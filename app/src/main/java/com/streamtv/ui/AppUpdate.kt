@@ -158,7 +158,7 @@ fun AppUpdateSection() {
         ) {
             Text(
                 translate(language, buttonLabel),
-                color = if (focused) Color.White else Color.White.copy(alpha = .72f),
+                color = if (focused) ActivePalette.current.onLit else Color.White.copy(alpha = .72f),
                 fontSize = 15.sp
             )
         }
