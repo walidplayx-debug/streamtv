@@ -68,7 +68,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -90,7 +89,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextDirection
@@ -605,14 +603,31 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         }
         // A long list (countries, languages): CH+ / CH− move six entries at once, and a held arrow
         // steps at a calm pace so the names can still be read on the way.
-        val focusManager = LocalFocusManager.current
+        // As in VLC, past "Favorites" and "All channels" the lit entry keeps its place and the list
+        // slides up under it (at the end it simply runs to the last entry).
+        val listScope = rememberCoroutineScope()
+        val sectionFocus = remember { HashMap<String, FocusRequester>() }
+        val focusedSection = remember { intArrayOf(-1) }
         val lastArrow = remember { longArrayOf(0L) }
+        val lastJump = remember { longArrayOf(0L) }
         Box(Modifier.width(250.dp).fillMaxHeight().onPreviewKeyEvent { event ->
             if (moving != null || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
+                // One jump at a time, at a calm pace: moving the focus six times per press made a
+                // held or hurried CH pile up hundreds of moves, freezing or closing the app.
                 Key.ChannelDown, Key.PageDown, Key.ChannelUp, Key.PageUp -> {
-                    val way = if (event.key == Key.ChannelDown || event.key == Key.PageDown) FocusDirection.Down else FocusDirection.Up
-                    repeat(6) { focusManager.moveFocus(way) }
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (now - lastJump[0] >= 140L && sections.isNotEmpty()) {
+                        lastJump[0] = now
+                        val down = event.key == Key.ChannelDown || event.key == Key.PageDown
+                        val from = focusedSection[0]
+                        val to = (if (from < 0) (if (down) 5 else 0) else from + if (down) 6 else -6).coerceIn(0, sections.lastIndex)
+                        if (to != from) listScope.launch {
+                            groupsState.scrollToItem(to)
+                            withFrameNanos { }
+                            runCatching { sectionFocus[sections[to].token]?.requestFocus() }
+                        }
+                    }
                     true
                 }
                 Key.DirectionDown, Key.DirectionUp -> {
@@ -635,6 +650,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     FocusRow(
                         t(item.title), item.channels.size.toString(), query.equals(item.token, true),
                         modifier = (if (lifted) Modifier.focusRequester(liftFocus) else Modifier)
+                            .focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() })
+                            .onFocusChanged { if (!it.isFocused && focusedSection[0] == sections.indexOf(item)) focusedSection[0] = -1 }
                             .onGloballyPositioned { rowBounds[item.token] = it.boundsInWindow() }
                             .onPreviewKeyEvent { event ->
                             val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
@@ -669,6 +686,10 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                         },
                         leading = item.flag?.let { code -> { CountryFlag(code) } },
                         onFocus = {
+                            val at = sections.indexOf(item)
+                            focusedSection[0] = at
+                            // The lit entry stays where the first country sits; the list moves instead.
+                            if (moving == null && groupsState.firstVisibleItemIndex != at) listScope.launch { groupsState.animateScrollToItem(at) }
                             // Only worth suggesting for an entry a little way down: the first ones are already on top.
                             if (sections.indexOf(item) >= 3) when (mode) {
                                 GroupMode.Country -> Hints.offer(context, "section_country", "Want this country first? Hold OK and move it up")
