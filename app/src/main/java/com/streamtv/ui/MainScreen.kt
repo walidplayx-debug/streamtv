@@ -2372,6 +2372,9 @@ private fun ReminderCard(due: Reminder, channelName: String, auto: Boolean, onGo
         // No dimming: the picture behind stays as it is.
         (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f)
         val card = remember { FocusRequester() }
+        // A dialog starts left-to-right: give it the app's own direction, so Arabic reads right
+        // to left and the card sits in the reading corner.
+        CompositionLocalProvider(LocalLayoutDirection provides if (LocalAppLanguage.current == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.TopEnd) {
             Column(
                 Modifier.width(320.dp).clip(RoundedCornerShape(20.dp)).background(ActivePalette.current.panel)
@@ -2413,6 +2416,7 @@ private fun ReminderCard(due: Reminder, channelName: String, auto: Boolean, onGo
                     Text(t("Back: stay"), color = Muted, fontSize = 13.sp)
                 }
             }
+        }
         }
         LaunchedEffect(Unit) { runCatching { card.requestFocus() } }
     }
