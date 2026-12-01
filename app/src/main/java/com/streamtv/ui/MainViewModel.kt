@@ -80,6 +80,8 @@ data class TvState(
     val hidden: Set<String> = emptySet(),
     /** Programmes to be reminded of (see [reminderRecord]), and the one starting now, shown as a card. */
     val reminders: Set<String> = emptySet(), val reminderDue: Reminder? = null,
+    /** The region open in the country list ("": none); null until the viewer opens or closes one (then the chosen country's). */
+    val openRegion: String? = null,
     /** Channels that need the PIN before they play (by key). */
     val locked: Set<String> = emptySet(),
     /** Names the viewer gave to channels (key -> name). */
@@ -274,6 +276,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             preferences.groupMode.collect { mode -> _state.value = _state.value.copy(groupMode = mode) }
+        }
+        viewModelScope.launch {
+            // The app reopens on the side list's last choice (a country, say).
+            val choice = preferences.liveChoice.first()
+            if (_state.value.searchQuery.isBlank()) _state.value = _state.value.copy(searchQuery = choice)
         }
         viewModelScope.launch {
             preferences.sectionOrder.collect { order -> _state.value = _state.value.copy(sectionOrder = order) }
@@ -548,7 +555,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         const val CacheMaxAgeMillis = 24L * 60 * 60 * 1000
     }
     fun setSearchText(value: String) { _state.value = _state.value.copy(searchText = value) }
-    fun setSearchQuery(value: String) { _state.value = _state.value.copy(searchQuery = value) }
+    fun setSearchQuery(value: String) {
+        _state.value = _state.value.copy(searchQuery = value)
+        viewModelScope.launch { preferences.saveLiveChoice(value) }
+    }
+    fun setOpenRegion(region: String) { _state.value = _state.value.copy(openRegion = region) }
     fun setUrl(value: String) { _state.value = _state.value.copy(playlistUrl = value) }
     fun selectTab(value: String) { _state.value = _state.value.copy(tab = value) }
     fun select(channel: Channel, from: List<Channel>? = null, title: String? = null) {

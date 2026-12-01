@@ -581,6 +581,11 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         "__all" -> live
         else -> section?.channels ?: live
     }
+    // Regions fold: only the open one lists its countries. Until the viewer opens or closes one,
+    // the chosen country's region is open (so it is there again after a channel or a restart).
+    val regions = remember(sections, regionHeads) { regionsOf(sections, regionHeads) }
+    val openRegion = state.openRegion ?: section?.let { regions[it.token] }
+    val shown = if (regionHeads.isEmpty()) sections else shownSections(sections, regionHeads, regions, openRegion)
     val heading = when (query) {
         "__favorites" -> "Favorites"
         "__all" -> "All channels"
@@ -606,7 +611,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             val index = when (query) {
                 "__favorites" -> top - 1
                 "__all" -> top
-                else -> sections.indexOfFirst { it.token.equals(query, true) }.let { if (it < 0) 0 else top + 2 + it }
+                else -> shown.indexOfFirst { it.token.equals(query, true) }.let { if (it < 0) 0 else top + 2 + it }
             }
             if (index > 2) groupsState.scrollToItem(index - 2)
         }
@@ -624,24 +629,24 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                 // held or hurried CH pile up hundreds of moves, freezing or closing the app.
                 Key.ChannelDown, Key.PageDown, Key.ChannelUp, Key.PageUp -> {
                     val now = android.os.SystemClock.uptimeMillis()
-                    if (now - lastJump[0] >= 140L && sections.isNotEmpty()) {
+                    if (now - lastJump[0] >= 140L && shown.isNotEmpty()) {
                         lastJump[0] = now
                         val down = event.key == Key.ChannelDown || event.key == Key.PageDown
                         val from = focusedSection[0]
                         // Gathered by region: to the next region's first country (up: to this region's
                         // start, or the one before); otherwise six entries at a time.
-                        val starts = sections.indices.filter { sections[it].token in regionHeads }
+                        val starts = shown.indices.filter { shown[it].token in regionHeads }
                         val to = when {
                             starts.isNotEmpty() && down -> starts.firstOrNull { it > from } ?: from
                             starts.isNotEmpty() -> starts.lastOrNull { it < from } ?: 0
                             from < 0 -> if (down) 5 else 0
                             else -> from + if (down) 6 else -6
-                        }.coerceIn(0, sections.lastIndex)
+                        }.coerceIn(0, shown.lastIndex)
                         val base = (if (hasFavorites) 1 else 0) + 2
                         if (to != from) listScope.launch {
                             groupsState.scrollToItem((base + to - 2).coerceAtLeast(0))
                             withFrameNanos { }
-                            runCatching { sectionFocus[sections[to].token]?.requestFocus() }
+                            runCatching { sectionFocus[shown[to].token]?.requestFocus() }
                         }
                     }
                     true
@@ -664,16 +669,25 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     if (regionHeads.isEmpty()) Text(t(mode.heading), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp))
                     else Spacer(Modifier.height(4.dp))
                 }
-                items(sections, key = { it.token }) { item ->
+                items(shown, key = { it.token }) { item ->
                     val held = remember { booleanArrayOf(false) }
                     val lifted = moving == item.token
+                    val head = regionHeads[item.token]
                     Column {
-                    regionHeads[item.token]?.let { Text(t(it), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 5.dp)) }
-                    FocusRow(
+                    // A region's own row: OK opens it (and closes the one open) or closes it. CH+ / CH− land here.
+                    head?.let { region ->
+                        val open = region == openRegion
+                        FocusRow(region, "", false, compact = true,
+                            modifier = Modifier.padding(top = 6.dp).focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() }),
+                            leading = { Text(if (open) "▾" else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = 15.sp) },
+                            onFocus = { focusedSection[0] = shown.indexOf(item) }
+                        ) { model.setOpenRegion(if (open) "" else region) }
+                    }
+                    if (head == null || head == openRegion) FocusRow(
                         t(item.title), item.channels.size.toString(), query.equals(item.token, true),
                         modifier = (if (lifted) Modifier.focusRequester(liftFocus) else Modifier)
-                            .focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() })
-                            .onFocusChanged { if (!it.isFocused && focusedSection[0] == sections.indexOf(item)) focusedSection[0] = -1 }
+                            .then(if (head == null) Modifier.focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() }) else Modifier)
+                            .onFocusChanged { if (!it.isFocused && focusedSection[0] == shown.indexOf(item)) focusedSection[0] = -1 }
                             .onGloballyPositioned { rowBounds[item.token] = it.boundsInWindow() }
                             .onPreviewKeyEvent { event ->
                             val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
@@ -708,10 +722,10 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                         },
                         leading = item.flag?.let { code -> { CountryFlag(code) } },
                         onFocus = {
-                            val at = sections.indexOf(item)
+                            val at = shown.indexOf(item)
                             focusedSection[0] = at
                             // Only worth suggesting for an entry a little way down: the first ones are already on top.
-                            if (sections.indexOf(item) >= 3) when (mode) {
+                            if (at >= 3) when (mode) {
                                 GroupMode.Country -> Hints.offer(context, "section_country", "Want this country first? Hold OK and move it up")
                                 GroupMode.Language -> Hints.offer(context, "section_language", "Want this language first? Hold OK and move it up")
                                 else -> Hints.offer(context, "section_list", "Prefer this section higher? Hold OK and arrange the list your way")

@@ -192,8 +192,21 @@ private fun countriesOf(channel: Channel): Set<String> {
     return if (prefix != "AR" && prefix in countryCodes) setOf(prefix) else emptySet()
 }
 
-/** A country named in the app's language: "France", "السعودية". */
-private fun countryName(code: String, shownIn: Locale): String = Locale("", code).getDisplayCountry(shownIn).ifBlank { code }
+/** A country named in the app's language: "France", "السعودية" (the short name when the usual one is long). */
+internal fun countryName(code: String, shownIn: Locale): String =
+    ShortCountryNames[code]?.get(shownIn.language) ?: Locale("", code).getDisplayCountry(shownIn).ifBlank { code }
+
+/** Short names for countries whose usual name is long ("المملكة العربية السعودية"), per app language. */
+private val ShortCountryNames: Map<String, Map<String, String>> = mapOf(
+    "SA" to mapOf("ar" to "السعودية", "zh" to "沙特"),
+    "AE" to mapOf("en" to "UAE", "fr" to "Émirats", "ar" to "الإمارات", "es" to "Emiratos", "ru" to "ОАЭ", "zh" to "阿联酋",
+        "tr" to "BAE", "de" to "VAE", "pt" to "Emirados", "nl" to "VAE"),
+    "US" to mapOf("en" to "USA", "ar" to "أمريكا", "es" to "EE. UU.", "ru" to "США", "tr" to "ABD", "de" to "USA", "pt" to "EUA", "nl" to "VS"),
+    "GB" to mapOf("en" to "UK", "ar" to "بريطانيا", "ru" to "Великобритания", "tr" to "İngiltere", "de" to "Großbritannien", "nl" to "VK"),
+    "BA" to mapOf("en" to "Bosnia", "fr" to "Bosnie", "ar" to "البوسنة", "es" to "Bosnia", "ru" to "Босния", "tr" to "Bosna", "de" to "Bosnien", "pt" to "Bósnia", "nl" to "Bosnië"),
+    "CF" to mapOf("ar" to "أفريقيا الوسطى"),
+    "DO" to mapOf("ar" to "الدومينيكان", "en" to "Dominican Rep.", "fr" to "Rép. dominicaine", "es" to "Rep. Dominicana", "pt" to "Rep. Dominicana")
+)
 
 /** The system's emoji flag, shown only when the flat flag picture cannot be loaded. */
 fun emojiFlag(code: String): String = code.uppercase().map { Character.toChars(0x1F1E6 + (it - 'A')).concatToString() }.joinToString("")
@@ -256,6 +269,24 @@ private val Regions: List<Pair<String, Set<String>>> = listOf(
 
 /** The world region of a country code, for the headings of the country list (unknown codes: null). */
 fun regionOf(code: String?): String? = code?.uppercase()?.let { c -> Regions.firstOrNull { c in it.second }?.first }
+
+/** The region each country section is under, by the headings [byRegion] gives; "Other" is under none. */
+fun regionsOf(sections: List<ChannelSection>, heads: Map<String, String>): Map<String, String> {
+    val result = HashMap<String, String>()
+    var current: String? = null
+    for (section in sections) {
+        heads[section.token]?.let { current = it }
+        if (section.flag != null) current?.let { result[section.token] = it }
+    }
+    return result
+}
+
+/**
+ * What the country list shows with collapsible regions: each region's first entry (it carries the
+ * region's heading), the countries of the [open] region, and what is under no region ("Other").
+ */
+fun shownSections(sections: List<ChannelSection>, heads: Map<String, String>, regions: Map<String, String>, open: String?): List<ChannelSection> =
+    sections.filter { it.token in heads || regions[it.token].let { region -> region == null || region == open } }
 
 /**
  * Country sections gathered by region, so CH+ / CH− can jump from one region to the next. The
