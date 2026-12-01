@@ -725,7 +725,7 @@ fun PlayerScreen(
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                     // The same room above as the progress line takes below, so the name and group sit in the middle.
-                    Spacer(Modifier.height(9.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(channelDisplayName(channel.name), color = PlayerWhite, fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -754,8 +754,14 @@ fun PlayerScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             // The guide: its three letters in a frame, like "CH±" over the channel grid.
-                            if (name == "guide") Text("EPG", Modifier.border(1.dp, ink.copy(alpha = .45f), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp),
-                                color = ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            // As tall as the subtitle mark beside it (16 dp, its frame about 10 dp).
+                            if (name == "guide") Box(Modifier.height(16.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.height(11.dp).border(1.dp, ink.copy(alpha = .6f), RoundedCornerShape(3.dp)).padding(horizontal = 2.dp),
+                                    contentAlignment = Alignment.Center) {
+                                    Text("EPG", color = ink, fontSize = 7.sp, lineHeight = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                        style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
+                                }
+                            }
                             else TrackGlyph(name, ink)
                             if (code.isNotEmpty()) Text(code, color = ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
                         }
@@ -766,10 +772,12 @@ fun PlayerScreen(
                     Spacer(Modifier.height(6.dp))
                     val progress = if (current == null) 0f else ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
                         (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
+                    // Orange for what was shown, white for what is to come; kept clear of the bar's rounded edge.
                     Box(Modifier.fillMaxWidth().height(3.dp).graphicsLayer { alpha = if (current == null) 0f else 1f }
-                        .clip(CircleShape).background(PlayerWhite.copy(alpha = .20f))) {
-                        Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(PlayerAccent))
+                        .clip(CircleShape).background(ActivePalette.current.progressLeft)) {
+                        Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
                     }
+                    Spacer(Modifier.height(4.dp))
                 }
                 Spacer(Modifier.width(14.dp))
                 ChannelLogo(channel.name, channel.logo, Modifier.size(width = 64.dp, height = 44.dp), fontSize = 18.sp)
@@ -1251,8 +1259,8 @@ private fun GuideWheel(programs: List<EpgProgram>, focused: Int, reminded: Set<L
         val program = programs.getOrNull(focused)
         val hint = when {
             program == null || program.startEpochMillis <= now -> ""
-            program.startEpochMillis in reminded -> t("OK: cancel the reminder")
-            else -> t("OK: remind me when it starts")
+            program.startEpochMillis in reminded -> t("Press OK to cancel the reminder")
+            else -> t("Press OK to set a reminder")
         }
         Box(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fillMaxWidth().height(1.dp).background(PlayerWhite.copy(alpha = .10f)))
         Text(listOf(hint, program?.description.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "),
