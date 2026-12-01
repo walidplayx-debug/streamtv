@@ -2338,12 +2338,9 @@ private fun SettingsContent(
                     val hue = state.focusColour.substringBefore(':')
                     val shade = state.focusColour.substringAfter(':').toIntOrNull() ?: 0
                     Text(t("Highlight colour"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    for (row in FocusHues.zip(listOf("White", "Green", "Red", "Blue", "Blue grey")).chunked(3)) {
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            for ((key, label) in row) {
-                                ChoiceBox(t(label), hue == key, Modifier.weight(1f)) { model.setFocusColour(key, shade) }
-                            }
-                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for ((key, label) in FocusHues.zip(listOf("White", "Green", "Red", "Blue", "Blue grey"))) {
+                            ChoiceBox(t(label), hue == key, Modifier.weight(1f), centred = true) { model.setFocusColour(key, shade) }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -2449,7 +2446,7 @@ private fun BackdropPicker(index: Int, onPick: (Int) -> Unit) {
 
 /** A box to pick one of several (a language): a check mark on the chosen one. */
 @Composable
-private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modifier, centred: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
@@ -2461,7 +2458,8 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, Modifier.weight(1f), color = if (focused && !pressed) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = 17.sp,
-            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+            textAlign = if (centred) TextAlign.Center else TextAlign.Start, overflow = TextOverflow.Ellipsis)
         if (chosen) Text("✓", color = if (focused) OnFocus else Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }

@@ -103,7 +103,7 @@ internal fun focusColours(hue: String, shade: Int): Pair<Color, Color> {
     return when (hue) {
         "green" -> listOf(Color(0xFF21B482) to Color(0xFF0B1F16), Color(0xFF178A62) to Color.White, Color(0xFF0F5A3A) to Color.White)[i]
         "blue" -> listOf(Color(0xFF8B97AC), Color(0xFF6E7A8F), Color(0xFF515D72))[i] to Color.White
-        "red" -> listOf(Color(0xFFD0595A), Color(0xFFB03A36), Color(0xFF8A2622))[i] to Color.White
+        "red" -> listOf(Color(0xFFD8636B), Color(0xFFC04A55), Color(0xFF9A3340))[i] to Color.White
         "trueblue" -> listOf(Color(0xFF3D8BFF), Color(0xFF1E6FE0), Color(0xFF1450A8))[i] to Color.White
         else -> Color(0xFFF2F2F7).copy(alpha = listOf(.85f, .70f, .55f)[i]) to dark
     }
