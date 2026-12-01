@@ -763,17 +763,15 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             Spacer(Modifier.height(14.dp))
             ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions)
         }
-        AnimatedVisibility(
-            visible = bubble != null,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp),
-            enter = fadeIn(tween(120)), exit = fadeOut(tween(180))
-        ) {
-            // Kept while it fades out, so it does not go blank on the way.
-            val shown = remember { arrayOfNulls<ChannelSection>(1) }
-            bubble?.let { shown[0] = it }
+        // Fades in and out; the last entry is kept while it fades, so it does not go blank on the way.
+        val bubbleAlpha by animateFloatAsState(if (bubble != null) 1f else 0f, tween(if (bubble != null) 120 else 180), label = "bubble")
+        val shown = remember { arrayOfNulls<ChannelSection>(1) }
+        bubble?.let { shown[0] = it }
+        if (bubbleAlpha > 0f) {
             shown[0]?.let { entry ->
                 Column(
-                    Modifier.widthIn(min = 160.dp).clip(RoundedCornerShape(20.dp)).background(ActivePalette.current.panel)
+                    Modifier.align(Alignment.CenterStart).padding(start = 24.dp).graphicsLayer { alpha = bubbleAlpha }
+                        .widthIn(min = 160.dp).clip(RoundedCornerShape(20.dp)).background(ActivePalette.current.panel)
                         .border(1.dp, White.copy(alpha = .16f), RoundedCornerShape(20.dp))
                         .padding(horizontal = 28.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
