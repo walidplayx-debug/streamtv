@@ -282,11 +282,13 @@ fun regionsOf(sections: List<ChannelSection>, heads: Map<String, String>): Map<S
 }
 
 /**
- * What the country list shows with collapsible regions: each region's first entry (it carries the
- * region's heading), the countries of the [open] region, and what is under no region ("Other").
+ * What the country list shows with collapsible regions: with one [open], only its countries (the
+ * first carries the region's heading); with none, each region's first entry (for its heading) and
+ * what is under no region ("Other").
  */
 fun shownSections(sections: List<ChannelSection>, heads: Map<String, String>, regions: Map<String, String>, open: String?): List<ChannelSection> =
-    sections.filter { it.token in heads || regions[it.token].let { region -> region == null || region == open } }
+    if (!open.isNullOrEmpty() && open in regions.values) sections.filter { regions[it.token] == open }
+    else sections.filter { it.token in heads || regions[it.token] == null }
 
 /**
  * Country sections gathered by region, so CH+ / CH− can jump from one region to the next. The

@@ -28,9 +28,11 @@ class RegionTest {
         val (list, heads) = byRegion(listOf(country("GB"), country("SA"), country("FR"), country("EG"), other))
         val regions = regionsOf(list, heads)
         assertEquals("Arab countries", regions["__country:EG"])
-        // Each region keeps its first entry (it carries the heading); "Other" always shows.
-        assertEquals(listOf("GB", "SA", "EG", "Other"), shownSections(list, heads, regions, "Arab countries").map { it.title })
+        // An open region shows only its own countries (its first one carries the heading).
+        assertEquals(listOf("SA", "EG"), shownSections(list, heads, regions, "Arab countries").map { it.title })
+        // None open: one heading per region, then "Other".
         assertEquals(listOf("GB", "SA", "Other"), shownSections(list, heads, regions, null).map { it.title })
+        assertEquals(listOf("GB", "SA", "Other"), shownSections(list, heads, regions, "").map { it.title })
     }
 
     @Test fun longCountryNamesAreShort() {

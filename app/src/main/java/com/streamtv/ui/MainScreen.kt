@@ -622,9 +622,29 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         val focusedSection = remember { intArrayOf(-1) }
         val lastArrow = remember { longArrayOf(0L) }
         val lastJump = remember { longArrayOf(0L) }
+        // The first country of each region, where the remote goes when the region opens.
+        val firstFocus = remember { HashMap<String, FocusRequester>() }
+        val backArmed = remember { booleanArrayOf(false) }
         Box(Modifier.width(250.dp).fillMaxHeight().onPreviewKeyEvent { event ->
-            if (moving != null || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            if (moving != null) return@onPreviewKeyEvent false
+            // Its release too, or the app would also take it as going back.
+            if (event.type == KeyEventType.KeyUp && event.key == Key.Back && backArmed[0]) { backArmed[0] = false; return@onPreviewKeyEvent true }
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
+                // Back inside an open region closes it, back to the regions, on the one just left.
+                Key.Back -> {
+                    val head = shown.firstOrNull { it.token in regionHeads }?.token
+                    if (openRegion.isNullOrEmpty() || head == null || regionHeads[head] != openRegion) false
+                    else {
+                        backArmed[0] = true
+                        model.setOpenRegion("")
+                        listScope.launch {
+                            withFrameNanos { }
+                            runCatching { sectionFocus[head]?.requestFocus() }
+                        }
+                        true
+                    }
+                }
                 // One jump at a time, at a calm pace: moving the focus six times per press made a
                 // held or hurried CH pile up hundreds of moves, freezing or closing the app.
                 Key.ChannelDown, Key.PageDown, Key.ChannelUp, Key.PageUp -> {
@@ -681,12 +701,19 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                             modifier = Modifier.padding(top = 6.dp).focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() }),
                             leading = { Text(if (open) "▾" else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = 15.sp) },
                             onFocus = { focusedSection[0] = shown.indexOf(item) }
-                        ) { model.setOpenRegion(if (open) "" else region) }
+                        ) {
+                            model.setOpenRegion(if (open) "" else region)
+                            // Opened: straight to its first country, without a jump through the list.
+                            if (!open) listScope.launch {
+                                withFrameNanos { }
+                                runCatching { firstFocus[item.token]?.requestFocus() }
+                            }
+                        }
                     }
                     if (head == null || head == openRegion) FocusRow(
                         t(item.title), item.channels.size.toString(), query.equals(item.token, true),
                         modifier = (if (lifted) Modifier.focusRequester(liftFocus) else Modifier)
-                            .then(if (head == null) Modifier.focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() }) else Modifier)
+                            .focusRequester(if (head == null) sectionFocus.getOrPut(item.token) { FocusRequester() } else firstFocus.getOrPut(item.token) { FocusRequester() })
                             .onFocusChanged { if (!it.isFocused && focusedSection[0] == shown.indexOf(item)) focusedSection[0] = -1 }
                             .onGloballyPositioned { rowBounds[item.token] = it.boundsInWindow() }
                             .onPreviewKeyEvent { event ->
