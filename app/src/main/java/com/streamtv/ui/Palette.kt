@@ -28,7 +28,7 @@ data class StvPalette(
     val press: List<Color>,
     /** The page backdrop, top to bottom. */
     val backdrop: List<Color>,
-    /** Soft colour glows over the backdrop (the "blur" backgrounds): colour, centre and radius as parts of the width. */
+    /** Soft colour glows over the backdrop (the misty blur of the page): colour, centre and radius as parts of the width. */
     val glows: List<Glow> = emptyList(),
     /** See-through glass panels, top to bottom. */
     val glassFill: List<Color>,
@@ -80,7 +80,9 @@ object Palettes {
         ink = Color(0xFF000000), text = Color(0xFFFFFFFF), muted = Color(0xFF99999E), accent = Color(0xFFD5DADF), glass = Color(0xFF29292C),
         focus = listOf(Color(0xFF8290A6), Color(0xFF647187)),
         press = listOf(Color(0xFFC6D1E3), Color(0xFF9FADC6)),
-        backdrop = listOf(Color(0xFF1A1D24), Color(0xFF111318), Color(0xFF0B0C0F)),
+        // A dark misty blur: blue-grey light behind, mostly near-black.
+        backdrop = listOf(Color(0xFF0B0F16), Color(0xFF0B0F16)),
+        glows = listOf(Glow(Color(0x666E7F9C), .2f, .3f, .36f), Glow(Color(0x733D5570), .8f, .8f, .36f)),
         glassFill = listOf(Color(0xB3262931), Color(0xB3131519)),
         tileFocused = listOf(Color(0xFF465064), Color(0xFF2B3240)),
         tile = listOf(Color(0xFF252A33), Color(0xFF171B22)),
@@ -109,12 +111,10 @@ internal fun focusColours(hue: String, shade: Int): Pair<Color, Color> {
     }
 }
 
-/** [Palettes.Default] with the chosen focus colour in every place a focus is drawn, on the chosen [Backdrops] entry. */
-internal fun paletteWithFocus(hue: String, shade: Int, backdrop: Int = 0): StvPalette {
+/** [Palettes.Default] with the chosen focus colour in every place a focus is drawn. */
+internal fun paletteWithFocus(hue: String, shade: Int): StvPalette {
     val (fill, ink) = focusColours(hue, shade)
-    val page = Backdrops.getOrElse(backdrop) { Backdrops[0] }
-    val colours = if (page.colours.size > 1) page.colours else page.colours + page.colours
-    return Palettes.Default.copy(focus = listOf(fill, fill), listFocus = listOf(fill, fill), lit = fill, onLit = ink, backdrop = colours, glows = page.glows)
+    return Palettes.Default.copy(focus = listOf(fill, fill), listFocus = listOf(fill, fill), lit = fill, onLit = ink)
 }
 
 /** The page backdrop with its glows (if any), under a faint dark veil so text stays easy to read. */
@@ -132,24 +132,6 @@ fun Modifier.pageBackdrop(): Modifier = drawBehind {
 /** A soft round glow of colour, fading out to nothing: the look of a blurred picture, drawn cheaply. */
 data class Glow(val colour: Color, val x: Float, val y: Float, val radius: Float)
 
-/** The backgrounds offered in Settings › Appearance: a name, the backdrop top to bottom, and its glows. */
-internal class Backdrop(val name: String, val colours: List<Color>, val glows: List<Glow> = emptyList())
-
-private fun glows(vararg g: Pair<Long, FloatArray>) = g.map { (c, v) -> Glow(Color(c), v[0], v[1], v[2]) }
-
-internal val Backdrops = listOf(
-    // Two for each focus colour: a calm one and a blurred one, in the order of the colours.
-    Backdrop("Charcoal", listOf(Color(0xFF232326), Color(0xFF0C0C0E)), glows(0xFF3A3A40 to floatArrayOf(.85f, 0f, .49f))),
-    Backdrop("Silver", listOf(Color(0xFF1D2028)), glows(0xFF8A93A6 to floatArrayOf(.15f, .15f, .36f), 0xFF4C5466 to floatArrayOf(.85f, .85f, .45f), 0xFFB9C0CC to floatArrayOf(.8f, .2f, .24f))),
-    Backdrop("Forest", listOf(Color(0xFF0F3326), Color(0xFF04100B)), glows(0xFF14513D to floatArrayOf(.85f, 0f, .49f))),
-    Backdrop("Emerald", listOf(Color(0xFF06140F)), glows(0xFF21B482 to floatArrayOf(.2f, .8f, .36f), 0xFF0F6B74 to floatArrayOf(.85f, .2f, .4f), 0xFF1A8F4A to floatArrayOf(.75f, .9f, .28f))),
-    Backdrop("Wine", listOf(Color(0xFF3A1219), Color(0xFF120508)), glows(0xFF5A1F2C to floatArrayOf(.85f, 0f, .49f))),
-    Backdrop("Rose", listOf(Color(0xFF1A0A10)), glows(0xFFD8636B to floatArrayOf(.15f, .75f, .36f), 0xFF8A2F6A to floatArrayOf(.85f, .25f, .4f), 0xFFD08050 to floatArrayOf(.85f, .95f, .24f))),
-    Backdrop("Midnight", listOf(Color(0xFF10224A), Color(0xFF050A18)), glows(0xFF1B3D7A to floatArrayOf(.85f, 0f, .49f))),
-    Backdrop("Electric", listOf(Color(0xFF070D1F)), glows(0xFF2F7BFF to floatArrayOf(.2f, .25f, .36f), 0xFF18B5D8 to floatArrayOf(.8f, .8f, .36f), 0xFF4B3FD0 to floatArrayOf(.85f, .15f, .32f))),
-    Backdrop("Slate", listOf(Color(0xFF283142), Color(0xFF0D1118)), glows(0xFF3E4A5E to floatArrayOf(.85f, 0f, .49f))),
-    Backdrop("Mist", listOf(Color(0xFF141A24)), glows(0xFF6E7F9C to floatArrayOf(.2f, .3f, .4f), 0xFF3D5570 to floatArrayOf(.8f, .8f, .4f), 0xFF8FA0B8 to floatArrayOf(.8f, .15f, .24f)))
-)
 
 /** The colours in use; read by every screen. */
 object ActivePalette {

@@ -24,7 +24,6 @@ import com.streamtv.data.Shows
 import com.streamtv.data.isShow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -74,8 +73,6 @@ data class TvState(
     val language: String = "en",
     /** The focus colour picked in Settings, as "hue:shade". */
     val focusColour: String = "white:0",
-    /** The background picked in Settings (its place in [Backdrops]). */
-    val backdrop: Int = 0,
     /** How the Live TV side list divides channels: "provider", "language", "country" or "genre". */
     val groupMode: String = "provider",
     /** The side list's order chosen by the user, and the entries hidden, per grouping mode. */
@@ -280,9 +277,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             preferences.language.collect { code -> _state.value = _state.value.copy(language = code) }
         }
         viewModelScope.launch {
-            preferences.focusColour.combine(preferences.backdrop) { choice, page -> choice to page }.collect { (choice, page) ->
-                _state.value = _state.value.copy(focusColour = choice, backdrop = page)
-                ActivePalette.current = paletteWithFocus(choice.substringBefore(':'), choice.substringAfter(':').toIntOrNull() ?: 0, page)
+            preferences.focusColour.collect { choice ->
+                _state.value = _state.value.copy(focusColour = choice)
+                ActivePalette.current = paletteWithFocus(choice.substringBefore(':'), choice.substringAfter(':').toIntOrNull() ?: 0)
             }
         }
         viewModelScope.launch {
@@ -322,9 +319,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun setFocusColour(hue: String, shade: Int) {
         viewModelScope.launch { preferences.saveFocusColour("$hue:$shade") }
-    }
-    fun setBackdrop(index: Int) {
-        viewModelScope.launch { preferences.saveBackdrop(index) }
     }
     fun setLanguage(code: String) {
         _state.value = _state.value.copy(language = code)

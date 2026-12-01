@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import kotlinx.coroutines.CancellationException
@@ -2350,9 +2351,6 @@ private fun SettingsContent(
                             ChoiceBox(t(label), shade == i, Modifier.weight(1f)) { model.setFocusColour(hue, i) }
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Text(t("Background"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    BackdropPicker(state.backdrop, model::setBackdrop)
                     Spacer(Modifier.height(24.dp))
                 }
                 // Compact rows, each one reachable with the remote; the action sits on its own row.
@@ -2405,41 +2403,6 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             contentAlignment = Alignment.Center
         ) {
             Text(t("Remove"), color = if (removeFocused) White else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-/**
- * The background, one row: left and right step through [Backdrops] and the page changes at once,
- * so the screen itself is the preview.
- */
-@Composable
-private fun BackdropPicker(index: Int, onPick: (Int) -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val count = Backdrops.size
-    val ink = if (focused) OnFocus else White
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).height(52.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (focused) FocusBrush else SolidColor(White.copy(alpha = .05f)))
-            .border(1.dp, White.copy(alpha = if (focused) .4f else .07f), RoundedCornerShape(14.dp))
-            .onFocusChanged { focused = it.isFocused }
-            .onPreviewKeyEvent { event ->
-                val step = when (event.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
-                if (step != 0 && event.type == KeyEventType.KeyDown) onPick((index + step + count) % count)
-                step != 0
-            }
-            .focusable().padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", color = ink.copy(alpha = .7f), fontSize = 22.sp)
-                Text(t(Backdrops.getOrElse(index) { Backdrops[0] }.name), Modifier.weight(1f), color = ink, fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
-                Text("${index + 1} / $count", color = ink.copy(alpha = .6f), fontSize = 14.sp)
-                Spacer(Modifier.width(12.dp))
-                Text("›", color = ink.copy(alpha = .7f), fontSize = 22.sp)
-            }
         }
     }
 }
@@ -2684,22 +2647,34 @@ fun StartCover(state: TvState) {
     LaunchedEffect(Unit) { delay(8000); waited = true }
     val starting = !state.ready ||
         (state.playlistUrl.isNotBlank() && state.channels.isEmpty() && state.error == null && !waited)
+    // The thin line under the wordmark: it creeps on while the list loads and fills when it is in.
+    val progress = remember { Animatable(0f) }
     LaunchedEffect(starting) {
-        // A short minimum, so a fast start does not just blink.
-        if (!starting) { delay(250); done = true }
+        if (starting) progress.animateTo(.9f, tween(6000, easing = LinearOutSlowInEasing))
+        else {
+            progress.animateTo(1f, tween(220))
+            // A short minimum, so a fast start does not just blink.
+            delay(150); done = true
+        }
     }
     Hints.paused = !done
     AnimatedVisibility(visible = !done, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
         Box(Modifier.fillMaxSize().pageBackdrop(), contentAlignment = Alignment.Center) {
-            val pulse = remember { Animatable(.55f) }
-            LaunchedEffect(Unit) {
-                while (true) {
-                    pulse.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
-                    pulse.animateTo(.55f, tween(900, easing = FastOutSlowInEasing))
+            // Apple-like: the wordmark comes in quietly, growing a touch, once; then only the line moves.
+            val appear = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { appear.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV",
+                    modifier = Modifier.height(66.dp).graphicsLayer {
+                        alpha = appear.value
+                        val grow = .94f + .06f * appear.value
+                        scaleX = grow; scaleY = grow
+                    })
+                Spacer(Modifier.height(26.dp))
+                Box(Modifier.width(120.dp).height(3.dp).clip(CircleShape).background(White.copy(alpha = .12f))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(progress.value).clip(CircleShape).background(ActivePalette.current.number))
                 }
             }
-            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV",
-                modifier = Modifier.height(66.dp).graphicsLayer { alpha = pulse.value })
         }
     }
 }
