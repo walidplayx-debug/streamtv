@@ -433,8 +433,9 @@ fun PlayerScreen(
     // Subtitles move up above the info bar (and its small buttons) while it shows.
     LaunchedEffect(overlayState) {
         captionView[0]?.setBottomPaddingFraction(
-            // Live channels put news tickers and logos at the bottom: subtitles sit a little higher.
-            if (overlayState == OverlayState.InfoBar) .29f else .14f
+            // Live channels put news tickers and headline bands in their bottom quarter:
+            // subtitles sit just above it, where the picture is free.
+            if (overlayState == OverlayState.InfoBar) .30f else .27f
         )
     }
     // The bar stays up while the remote is on the sound/subtitle buttons or their menu.
