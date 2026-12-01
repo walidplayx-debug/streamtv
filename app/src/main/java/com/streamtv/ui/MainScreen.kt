@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -180,7 +181,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     if (sleepWarning) SleepWarning(onMore = { model.setSleepTimer(30) }, onDismiss = { sleepWarning = false })
     state.reminderDue?.let { due ->
         val channel = state.channels.firstOrNull { it.key == due.channelKey }
-        ReminderCard(due, channel?.name.orEmpty(), onGo = { model.dismissReminder(); channel?.let { model.select(it) } }, onDismiss = model::dismissReminder)
+        // Over a film or an episode it only asks; anywhere else it moves to the channel by itself.
+        val watchingTitle = state.playing && state.selected?.kind()?.let { it != ChannelKind.Live } == true
+        ReminderCard(due, channel?.name.orEmpty(), auto = channel != null && !watchingTitle,
+            onGo = { model.dismissReminder(); channel?.let { model.select(it) } }, onDismiss = model::dismissReminder)
     }
     // The Movies and Series pages keep their place (menu choice, open title) while a title plays.
     val movieUi = remember { LibraryUi() }
@@ -2359,10 +2363,11 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
 
 /**
  * A programme with a reminder starts: a card in the top corner over whatever is on screen.
- * OK goes to its channel, Back stays.
+ * OK goes to its channel, Back stays. With [auto], its "go now" button fills over ten seconds
+ * and then goes by itself.
  */
 @Composable
-private fun ReminderCard(due: Reminder, channelName: String, onGo: () -> Unit, onDismiss: () -> Unit) {
+private fun ReminderCard(due: Reminder, channelName: String, auto: Boolean, onGo: () -> Unit, onDismiss: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         // No dimming: the picture behind stays as it is.
         (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f)
@@ -2387,12 +2392,34 @@ private fun ReminderCard(due: Reminder, channelName: String, onGo: () -> Unit, o
                 }
                 Text(due.title, Modifier.padding(top = 4.dp, bottom = 8.dp), color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(t("OK: go to the channel · Back: stay"), color = Muted, fontSize = 13.sp)
+                if (!auto) Text(t("OK: go to the channel · Back: stay"), color = Muted, fontSize = 13.sp)
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    val fill = remember { androidx.compose.animation.core.Animatable(0f) }
+                    val accent = ActivePalette.current.number
+                    LaunchedEffect(Unit) {
+                        fill.animateTo(1f, androidx.compose.animation.core.tween(ReminderCountdownMillis, easing = androidx.compose.animation.core.LinearEasing))
+                        onGo()
+                    }
+                    Box(Modifier.clip(RoundedCornerShape(50)).background(White.copy(alpha = .12f))) {
+                        Box(Modifier.matchParentSize().drawBehind {
+                            val w = size.width * fill.value
+                            // Fills from the reading side: right in Arabic, left otherwise.
+                            val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - w else 0f
+                            drawRect(accent, Offset(x, 0f), androidx.compose.ui.geometry.Size(w, size.height))
+                        })
+                        Text(t("OK: go now"), Modifier.padding(horizontal = 14.dp, vertical = 5.dp), color = White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(t("Back: stay"), color = Muted, fontSize = 13.sp)
+                }
             }
         }
         LaunchedEffect(Unit) { runCatching { card.requestFocus() } }
     }
 }
+
+/** How long a reminder's "go now" button takes to fill before it goes by itself. */
+private const val ReminderCountdownMillis = 10_000
 
 /** A minute before the sleep timer stops playback: OK adds half an hour, Back lets it stop. */
 @Composable
