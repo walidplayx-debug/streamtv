@@ -31,6 +31,15 @@ object M3uParser {
     @Volatile var lastGuideUrl: String? = null
         private set
 
+    /** The TV guide a playlist's first line ("#EXTM3U …") names, or null. */
+    fun guideUrl(header: String): String? {
+        val values = attribute.findAll(header).associate { m ->
+            m.groupValues[1].lowercase() to (m.groupValues[2].ifEmpty { m.groupValues[3].ifEmpty { m.groupValues[4] } })
+        }
+        return (values["url-tvg"] ?: values["x-tvg-url"])
+            ?.split(',')?.map { it.trim() }?.firstOrNull { it.startsWith("http") }
+    }
+
     private fun parse(source: Sequence<String>, keep: (String) -> Boolean = { true }): List<Channel> {
         lastGuideUrl = null
         // A byte-order mark may start the first line; it is not whitespace, so trim() keeps it.
@@ -44,13 +53,7 @@ object M3uParser {
         while (lines.hasNext()) {
             val line = lines.next()
             when {
-                line.startsWith("#EXTM3U", true) -> {
-                    val header = attribute.findAll(line).associate { m ->
-                        m.groupValues[1].lowercase() to (m.groupValues[2].ifEmpty { m.groupValues[3].ifEmpty { m.groupValues[4] } })
-                    }
-                    lastGuideUrl = (header["url-tvg"] ?: header["x-tvg-url"])
-                        ?.split(',')?.map { it.trim() }?.firstOrNull { it.startsWith("http") }
-                }
+                line.startsWith("#EXTM3U", true) -> lastGuideUrl = guideUrl(line)
                 line.startsWith("#EXTINF", true) -> { info = line; options.clear() }
                 line.startsWith("#EXTVLCOPT", true) -> {
                     val option = line.substringAfter(':')

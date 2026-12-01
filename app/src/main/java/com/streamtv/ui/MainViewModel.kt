@@ -487,10 +487,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val ids = HashSet<String>(channels.size * 2)
             for (c in channels) if (c.kind() == ChannelKind.Live) { ids += c.id; ids += c.name.lowercase() }
             val wanted: ((String) -> Boolean)? = if (ids.isEmpty()) null else { id -> id in ids || id.lowercase() in ids }
-            runCatching { epgRepository.load(url, wanted) }.onSuccess { items ->
-                _state.value = _state.value.copy(programs = items)
+            runCatching { epgRepository.load(url, wanted) }.onSuccess { (guide, items) ->
+                // A playlist given as the guide is replaced by the guide it names.
+                _state.value = _state.value.copy(programs = items, epgUrl = guide)
                 epgLoadedAt = System.currentTimeMillis()
-                preferences.saveEpg(url)
+                preferences.saveEpg(guide)
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 if (!silent) _state.value = _state.value.copy(error = e.message ?: "Unable to load EPG")
