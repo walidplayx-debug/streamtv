@@ -98,6 +98,15 @@ class PlaylistRepository {
             return live.filter { it.kind() != ChannelKind.Live || sign(it) !in films } + more
         }
 
+        /**
+         * A quiet refresh of an Xtream account: films or series the server failed to send this time
+         * stay as [before] had them, instead of leaving the app without them until the next day.
+         */
+        fun refreshed(live: List<Channel>, more: List<Channel>, before: List<Channel>): List<Channel> {
+            val got = (live.asSequence() + more.asSequence()).mapTo(HashSet()) { it.kind() }
+            return merge(live, more + before.filter { it.kind().let { k -> k != ChannelKind.Live && k !in got } })
+        }
+
         /** What the app says it is to servers; accepted by most IPTV servers. */
         const val PlayerAgent = "VLC/3.0.20 LibVLC/3.0.20"
     }

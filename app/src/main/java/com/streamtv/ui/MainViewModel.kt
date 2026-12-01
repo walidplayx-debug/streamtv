@@ -725,7 +725,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val keep = quiet || _state.value.playing
                 var channels = first
                 if (quiet) {
-                    channels = PlaylistRepository.merge(first, repository.loadMore(url, first))
+                    val before = if (XtreamAccount.from(url) != null) _state.value.channels else emptyList()
+                    channels = PlaylistRepository.refreshed(first, repository.loadMore(url, first), before)
                     _state.value = _state.value.copy(channels = channels)
                 } else {
                     _state.value = _state.value.copy(channels = channels, loading = false, selected = if (keep) _state.value.selected else channels.firstOrNull())

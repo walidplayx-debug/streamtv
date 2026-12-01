@@ -104,4 +104,17 @@ class M3uParserTest {
         assertEquals(listOf("News", "Spring"), PlaylistRepository.merge(live, films).map { it.name })
         assertEquals(ChannelKind.Movie, PlaylistRepository.merge(live, films).last().kind())
     }
+
+    private val news = Channel("2", "News", "http://h/live/u/p/2.ts")
+    private val spring = Channel("Spring|m", "Spring", "http://h/movie/u/p/9.mp4")
+    private val story = Channel("Story|s", "Story S01E01", "http://h/series/u/p/5.mp4")
+
+    @Test fun refreshKeepsFilmsAndSeriesTheServerFailedToSend() {
+        assertEquals(listOf("News", "Spring", "Story S01E01"), PlaylistRepository.refreshed(listOf(news), emptyList(), listOf(news, spring, story)).map { it.name })
+    }
+    @Test fun refreshKeepsOnlyTheKindThatFailed() {
+        val summer = Channel("Summer|m", "Summer", "http://h/movie/u/p/10.mp4")
+        assertEquals(listOf("News", "Summer", "Story S01E01"), PlaylistRepository.refreshed(listOf(news), listOf(summer), listOf(news, spring, story)).map { it.name })
+    }
+
 }
