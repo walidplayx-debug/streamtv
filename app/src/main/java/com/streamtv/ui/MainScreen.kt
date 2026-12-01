@@ -603,8 +603,6 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         }
         // A long list (countries, languages): CH+ / CH− move six entries at once, and a held arrow
         // steps at a calm pace so the names can still be read on the way.
-        // As in VLC, past "Favorites" and "All channels" the lit entry keeps its place and the list
-        // slides up under it (at the end it simply runs to the last entry).
         val listScope = rememberCoroutineScope()
         val sectionFocus = remember { HashMap<String, FocusRequester>() }
         val focusedSection = remember { intArrayOf(-1) }
@@ -688,10 +686,6 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                         onFocus = {
                             val at = sections.indexOf(item)
                             focusedSection[0] = at
-                            // The lit entry stays where the first country sits; the list moves instead, in one
-                            // step and not a glide: a held arrow restarted the glide before it ended, and the
-                            // names smeared while the whole list never stood still.
-                            if (moving == null && groupsState.firstVisibleItemIndex != at) listScope.launch { groupsState.scrollToItem(at) }
                             // Only worth suggesting for an entry a little way down: the first ones are already on top.
                             if (sections.indexOf(item) >= 3) when (mode) {
                                 GroupMode.Country -> Hints.offer(context, "section_country", "Want this country first? Hold OK and move it up")
