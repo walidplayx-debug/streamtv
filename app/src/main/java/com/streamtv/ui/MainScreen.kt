@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import kotlinx.coroutines.CancellationException
@@ -2647,33 +2646,34 @@ fun StartCover(state: TvState) {
     LaunchedEffect(Unit) { delay(8000); waited = true }
     val starting = !state.ready ||
         (state.playlistUrl.isNotBlank() && state.channels.isEmpty() && state.error == null && !waited)
-    // The thin line under the wordmark: it creeps on while the list loads and fills when it is in.
-    val progress = remember { Animatable(0f) }
+    // Out of focus into focus, once; the cover stays at least until the wordmark is sharp.
+    val focus = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { focus.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
     LaunchedEffect(starting) {
-        if (starting) progress.animateTo(.9f, tween(6000, easing = LinearOutSlowInEasing))
-        else {
-            progress.animateTo(1f, tween(220))
+        if (!starting) {
+            while (focus.value < 1f) delay(50)
             // A short minimum, so a fast start does not just blink.
-            delay(150); done = true
+            delay(250); done = true
         }
     }
     Hints.paused = !done
     AnimatedVisibility(visible = !done, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
         Box(Modifier.fillMaxSize().pageBackdrop(), contentAlignment = Alignment.Center) {
-            // Apple-like: the wordmark comes in quietly, growing a touch, once; then only the line moves.
-            val appear = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { appear.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV",
-                    modifier = Modifier.height(66.dp).graphicsLayer {
-                        alpha = appear.value
-                        val grow = .94f + .06f * appear.value
+            // A ready-made blurred copy (real blur needs Android 12) fades out while the sharp
+            // wordmark comes in, both settling from a little larger.
+            Box(contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.stv_wordmark_soft), contentDescription = null,
+                    modifier = Modifier.height(99.dp).graphicsLayer {
+                        alpha = 1f - focus.value
+                        val grow = 1.25f - .25f * focus.value
                         scaleX = grow; scaleY = grow
                     })
-                Spacer(Modifier.height(26.dp))
-                Box(Modifier.width(120.dp).height(3.dp).clip(CircleShape).background(White.copy(alpha = .12f))) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(progress.value).clip(CircleShape).background(ActivePalette.current.number))
-                }
+                Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV",
+                    modifier = Modifier.height(66.dp).graphicsLayer {
+                        alpha = focus.value
+                        val grow = 1.25f - .25f * focus.value
+                        scaleX = grow; scaleY = grow
+                    })
             }
         }
     }
