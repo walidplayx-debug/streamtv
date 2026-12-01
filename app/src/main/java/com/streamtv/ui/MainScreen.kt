@@ -684,8 +684,20 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         }
         Spacer(Modifier.width(30.dp))
         Column(Modifier.weight(1f)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            BoxWithConstraints {
+            // How many channels CH+ / CH− jump (four rows of the grid below: same tile size,
+            // spacing and side room), shown quietly beside the count once the list is longer than a jump.
+            val jump = 4 * (((maxWidth - 36.dp + 16.dp) / 128.dp).toInt()).coerceAtLeast(1)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (filtered.size > jump) {
+                    Text("CH±", Modifier.border(1.dp, Muted.copy(alpha = .35f), RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+                        color = Muted.copy(alpha = .7f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(6.dp))
+                    Text("$jump", color = Muted.copy(alpha = .6f), fontSize = 12.sp)
+                }
+                Spacer(Modifier.weight(1f))
                 Text("${filtered.size} ${t("channels")}", color = Muted, fontSize = 17.sp)
+            }
             }
             Spacer(Modifier.height(14.dp))
             ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions)
