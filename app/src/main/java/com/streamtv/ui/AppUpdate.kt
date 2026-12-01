@@ -184,6 +184,9 @@ private fun checkAndDownloadUpdate(context: android.content.Context): Downloaded
             throw IOException("Release lookup failed")
         }
         val release = JSONObject(releaseConnection.inputStream.bufferedReader().use { it.readText() })
+        // The build writes "Version code: N" into the notes: nothing to download when it is not newer.
+        val notedCode = Regex("""Version code:\s*(\d+)""").find(release.optString("body"))?.groupValues?.get(1)?.toLongOrNull()
+        if (notedCode != null && notedCode <= BuildConfig.VERSION_CODE.toLong()) return null
         val assets = release.getJSONArray("assets")
         (0 until assets.length())
             .map { assets.getJSONObject(it) }
