@@ -35,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -77,6 +78,8 @@ data class TvState(
     val sectionHidden: Map<String, List<String>> = emptyMap(),
     /** Channels the viewer removed from every list (by key). */
     val hidden: Set<String> = emptySet(),
+    /** Programmes to be reminded of (see [reminderRecord]), and the one starting now, shown as a card. */
+    val reminders: Set<String> = emptySet(), val reminderDue: Reminder? = null,
     /** Channels that need the PIN before they play (by key). */
     val locked: Set<String> = emptySet(),
     /** Names the viewer gave to channels (key -> name). */
@@ -147,6 +150,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     private var playlistJob: Job? = null
     private var epgJob: Job? = null
+    private var reminderJob: Job? = null
     /** When the guide was last loaded; it holds only the next day, so it is refreshed when older. */
     private var epgLoadedAt = 0L
 
@@ -175,6 +179,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (LogoIndex.load(getApplication())) _state.value = _state.value.copy(logoVersion = _state.value.logoVersion + 1)
         }
         viewModelScope.launch { preferences.hiddenKeys.collect { keys -> _state.value = _state.value.copy(hidden = keys) } }
+        viewModelScope.launch {
+            // Reminders of programmes that started while the app was closed are dropped.
+            val saved = preferences.reminders.first()
+            val missed = saved.filter { (Reminder.of(it)?.start ?: 0L) < System.currentTimeMillis() - ReminderLateMillis }.toSet()
+            _state.value = _state.value.copy(reminders = saved - missed)
+            if (missed.isNotEmpty()) preferences.saveReminders(saved - missed)
+            scheduleReminders()
+        }
         viewModelScope.launch { preferences.lockedKeys.collect { keys -> _state.value = _state.value.copy(locked = keys) } }
         viewModelScope.launch { preferences.channelNames.collect { names -> _state.value = _state.value.copy(names = names) } }
         viewModelScope.launch { preferences.channelLogos.collect { logos -> _state.value = _state.value.copy(logos = logos) } }
@@ -498,6 +510,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+    /** OK on a coming programme in the player's guide list: remind of it, or no longer. */
+    fun toggleReminder(channel: Channel, program: EpgProgram) {
+        val record = reminderRecord(channel, program)
+        val reminders = _state.value.reminders.let { if (record in it) it - record else it + record }
+        _state.value = _state.value.copy(reminders = reminders)
+        viewModelScope.launch { preferences.saveReminders(reminders) }
+        scheduleReminders()
+    }
+    fun dismissReminder() { _state.value = _state.value.copy(reminderDue = null) }
+    /** Waits for the next reminder (only while the app runs), then shows it and waits for the one after. */
+    private fun scheduleReminders() {
+        reminderJob?.cancel()
+        val next = _state.value.reminders.mapNotNull { record -> Reminder.of(record)?.let { record to it } }.minByOrNull { it.second.start } ?: return
+        reminderJob = viewModelScope.launch {
+            delay((next.second.start - System.currentTimeMillis()).coerceAtLeast(0L))
+            val reminders = _state.value.reminders - next.first
+            _state.value = _state.value.copy(reminders = reminders, reminderDue = next.second)
+            preferences.saveReminders(reminders)
+            scheduleReminders()
+        }
+    }
     /**
      * Called whenever the app comes back on screen. The guide holds only the next 24 hours, and a
      * TV keeps the app in memory for days, so a guide loaded long ago is quietly loaded again.
@@ -509,6 +542,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     private companion object {
         const val EpgMaxAgeMillis = 6L * 60 * 60 * 1000
+        /** A reminder still shows this long after its programme started (the app was opened just then). */
+        const val ReminderLateMillis = 5L * 60 * 1000
         /** A cached playlist older than this is downloaded again (quietly) at start. */
         const val CacheMaxAgeMillis = 24L * 60 * 60 * 1000
     }
@@ -757,6 +792,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 }
+
+/** A programme the viewer asked to be reminded of: its channel (by key), when it starts, its name. */
+data class Reminder(val channelKey: String, val start: Long, val title: String) {
+    companion object {
+        fun of(record: String): Reminder? = record.split('\t').takeIf { it.size == 3 }
+            ?.let { (key, start, title) -> start.toLongOrNull()?.let { Reminder(key, it, title) } }
+    }
+}
+
+/** How a reminder is saved: "channel key<TAB>start<TAB>title". */
+internal fun reminderRecord(channel: Channel, program: EpgProgram): String =
+    channel.key + "\t" + program.startEpochMillis + "\t" + program.title.replace('\t', ' ')
 
 /** True when [epgUrl] is the guide of the Xtream account behind [playlistUrl]. */
 internal fun cameWithPlaylist(epgUrl: String, playlistUrl: String): Boolean =

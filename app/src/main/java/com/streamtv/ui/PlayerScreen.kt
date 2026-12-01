@@ -95,7 +95,6 @@ private val PlayerGlass get() = ActivePalette.current.panel
 private val PlayerGlassBorder = Color(0x33FFFFFF)
 private const val InfoBarMillis = 4000L
 /** With a guide, the info bar turns over to its back after this long. */
-private const val InfoBarFlipMillis = 1_800L
 private const val ListIdleMillis = 8000L
 private const val StallMillis = 15000L
 /** Pauses before each automatic reconnect, then the error card. */
@@ -127,7 +126,10 @@ fun PlayerScreen(
     onZap: (Int) -> Unit,
     onSelect: (Channel, List<Channel>, String) -> Unit,
     /** Holding OK opens the channel card (the same one as on the channel tiles). */
-    onOptions: () -> Unit = {}
+    onOptions: () -> Unit = {},
+    /** Programmes to be reminded of (see [reminderRecord]); OK on a coming one in the guide list toggles it. */
+    reminders: Set<String> = emptySet(),
+    onRemind: (EpgProgram) -> Unit = {}
 ) {
     val context = LocalContext.current
     // Live channels: a first-times tip on the remote's keys while watching.
@@ -168,8 +170,11 @@ fun PlayerScreen(
     }
     // Subtitles on or off: the text is always read (see above), only shown when on. Kept between channels.
     var subtitlesShown by remember { mutableStateOf(false) }
+    // The channel's programmes, for the guide list above the bar's "EPG" button.
+    val guide = remember(channel.key, programs) { channelGuide(channel, programs) }
     // Small icons inside the info bar; "more" is always there and opens the channel's options card.
-    val trackButtons = listOfNotNull("subtitles".takeIf { liveSubtitles.isNotEmpty() }, "audio".takeIf { liveSounds.size > 1 }, "more")
+    val trackButtons = listOfNotNull("subtitles".takeIf { liveSubtitles.isNotEmpty() }, "audio".takeIf { liveSounds.size > 1 },
+        "guide".takeIf { guide.isNotEmpty() }, "more")
     // Where each icon sits across the screen, so its menu opens right above it.
     val trackButtonX = remember { mutableStateMapOf<String, Float>() }
     // The button under the remote (-1: none), and the menu open above them ("audio", "subtitles" or null).
@@ -193,8 +198,6 @@ fun PlayerScreen(
     val retryFocusRequester = remember { FocusRequester() }
     val currentChannelIndex = channels.indexOfFirst { it.key == channel.key }.coerceAtLeast(0)
     val current = playerProgram(channel, programs)
-    // The programme after the current one, for the guide flap under the info bar.
-    val upcoming = remember(channel.key, programs, current) { current?.let { nextProgram(it, programs) } }
 
     // The lists the side panel can page through with left/right: only the list the channel was
     // opened from, Favorites and Last watched. Fewer pages, no going round in circles.
@@ -436,8 +439,7 @@ fun PlayerScreen(
     val onTrackButtons = trackButton >= 0 || trackMenu != null
     LaunchedEffect(overlayState, infoBarTick, onTrackButtons) {
         if (overlayState == OverlayState.InfoBar && !onTrackButtons) {
-            // With a guide the bar turns over to show it, so it stays two seconds longer.
-            delay(if (current != null) InfoBarMillis + 2_000L else InfoBarMillis)
+            delay(InfoBarMillis)
             if (overlayState == OverlayState.InfoBar) overlayState = OverlayState.None
         }
     }
@@ -524,10 +526,13 @@ fun PlayerScreen(
                     val first = event.nativeKeyEvent.repeatCount == 0
                     val menu = trackMenu
                     if (menu != null) {
-                        val rows = if (menu == "audio") liveSounds.size else liveSubtitles.size + 1
+                        val rows = when (menu) { "audio" -> liveSounds.size; "guide" -> guide.size; else -> liveSubtitles.size + 1 }
                         when {
                             event.key == Key.DirectionUp -> trackMenuIndex = (trackMenuIndex - 1).coerceAtLeast(0)
                             event.key == Key.DirectionDown -> trackMenuIndex = (trackMenuIndex + 1).coerceAtMost((rows - 1).coerceAtLeast(0))
+                            // In the guide, OK on a coming programme sets (or clears) a reminder; on others it closes the list.
+                            ok && first && menu == "guide" -> guide.getOrNull(trackMenuIndex)
+                                ?.takeIf { it.startEpochMillis > System.currentTimeMillis() }?.let(onRemind) ?: run { trackMenu = null }
                             ok && first -> { chooseTrack(menu, trackMenuIndex); trackMenu = null }
                         }
                     } else when {
@@ -542,6 +547,8 @@ fun PlayerScreen(
                         ok && first -> trackButtons.getOrNull(trackButton)?.let { name ->
                             trackMenu = name
                             trackMenuIndex = if (name == "audio") liveSounds.indexOfFirst { it.isSelected }.coerceAtLeast(0)
+                                // The guide opens on what is on now (or the first to come).
+                                else if (name == "guide") guide.indexOfFirst { it.endEpochMillis > System.currentTimeMillis() }.coerceAtLeast(0)
                                 else if (subtitlesShown) liveSubtitles.indexOfFirst { it.isSelected } + 1 else 0
                         }
                         // Up or down leaves the buttons; channels change again from the next press.
@@ -676,10 +683,8 @@ fun PlayerScreen(
             }
         }
 
-        // The info bar never coexists with the channel list and never changes size. With a guide,
-        // the bar turns over on its horizontal axis after a moment: its back shows what is on now
-        // (bright) and what comes next (dimmer), and it stays two seconds longer. Without a guide
-        // it never turns.
+        // The info bar never coexists with the channel list and never changes size. The channel's
+        // guide is behind its "EPG" button (a list above the bar), so the bar itself never turns over.
         if (overlayState != OverlayState.ChannelList) AnimatedVisibility(
             visible = overlayState == OverlayState.InfoBar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp).fillMaxWidth(.65f).height(72.dp),
@@ -688,23 +693,11 @@ fun PlayerScreen(
             exit = fadeOut(animationSpec = tween(220)) +
                 slideOutVertically(animationSpec = tween(220)) { it / 3 }
         ) {
-            val flip = remember(channel.key, infoBarTick) { Animatable(0f) }
-            LaunchedEffect(channel.key, infoBarTick, current != null, onTrackButtons) {
-                flip.snapTo(0f)
-                // The icons are on the front: it stays turned to them while the remote is there.
-                if (current != null && !onTrackButtons) {
-                    delay(InfoBarFlipMillis)
-                    flip.animateTo(180f, tween(620))
-                }
-            }
-            val density = androidx.compose.ui.platform.LocalDensity.current.density
             val card = Modifier.fillMaxSize()
                 .clip(RoundedCornerShape(28.dp))
                 .background(Brush.linearGradient(listOf(Color(0xE626282D), Color(0xE6101115), Color(0xE6222429))))
                 .border(1.dp, PlayerWhite.copy(alpha = .16f), RoundedCornerShape(28.dp))
                 .padding(horizontal = 20.dp)
-            Box(Modifier.fillMaxSize().graphicsLayer { rotationX = flip.value; cameraDistance = 16f * density }) {
-                if (flip.value <= 90f) {
             Row(card, verticalAlignment = Alignment.CenterVertically) {
                 // "Ch" centred over the number; a longer number widens the column smoothly.
                 Column(
@@ -760,7 +753,10 @@ fun PlayerScreen(
                                 .padding(horizontal = 6.dp, vertical = 1.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TrackGlyph(name, ink)
+                            // The guide: its three letters in a frame, like "CH±" over the channel grid.
+                            if (name == "guide") Text("EPG", Modifier.border(1.dp, ink.copy(alpha = .45f), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp),
+                                color = ink, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            else TrackGlyph(name, ink)
                             if (code.isNotEmpty()) Text(code, color = ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
                         }
                     }
@@ -778,44 +774,13 @@ fun PlayerScreen(
                 Spacer(Modifier.width(14.dp))
                 ChannelLogo(channel.name, channel.logo, Modifier.size(width = 64.dp, height = 44.dp), fontSize = 18.sp)
             }
-                } else if (current != null) {
-                    // The back, turned the right way round: now, its progress, and next. It reads in the
-                    // app's language: from the right in Arabic ("الآن" first, the time last, on the left),
-                    // from the left in the others.
-                    val language = LocalAppLanguage.current
-                    CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                    Row(card.graphicsLayer { rotationX = 180f }, verticalAlignment = Alignment.CenterVertically) {
-                        // The two words in one column as wide as the longer one, right beside the titles.
-                        Column(Modifier.width(IntrinsicSize.Max)) {
-                            GuideLabel(t("Now"), bright = true, height = 24.dp)
-                            Spacer(Modifier.height(13.dp))
-                            if (upcoming != null) GuideLabel(t("Next"), bright = false, height = 22.dp)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            GuideTitle(current.title, guideTimes(current), bright = true, height = 24.dp)
-                            Spacer(Modifier.height(5.dp))
-                            val done = ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
-                                (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
-                            Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(PlayerWhite.copy(alpha = .20f))) {
-                                Box(Modifier.fillMaxWidth(done).height(3.dp).clip(CircleShape).background(PlayerAccent))
-                            }
-                            Spacer(Modifier.height(5.dp))
-                            upcoming?.let { GuideTitle(it.title, guideClock(it.startEpochMillis), bright = false, height = 22.dp) }
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        ChannelLogo(channel.name, channel.logo, Modifier.size(width = 64.dp, height = 44.dp), fontSize = 18.sp)
-                    }
-                    }
-                }
-            }
         }
 
         // The sound or subtitle menu opens right above its icon in the bar, in the bar's own style.
-        val wheelHalf = with(androidx.compose.ui.platform.LocalDensity.current) { (TrackWheelWidth / 2).toPx() }
         // The last menu opened, kept while it fades out so it neither goes blank nor jumps away.
         val shown = remember { arrayOf("audio") }
         trackMenu?.let { shown[0] = it }
+        val wheelHalf = with(androidx.compose.ui.platform.LocalDensity.current) { ((if (shown[0] == "guide") GuideWheelWidth else TrackWheelWidth) / 2).toPx() }
         AnimatedVisibility(
             visible = overlayState == OverlayState.InfoBar && trackMenu != null,
             modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.BottomLeft).padding(bottom = 112.dp)
@@ -833,7 +798,8 @@ fun PlayerScreen(
             }
             val audioWord = t("Audio")
             val subtitleWord = t("Subtitles")
-            if (shown[0] == "audio") TrackWheel(audioWord, liveSounds.mapIndexed { i, g -> MenuRow(label(g, i, audioWord), checked = g.isSelected) }, trackMenuIndex)
+            if (shown[0] == "guide") GuideWheel(guide, trackMenuIndex, reminders.filter { it.startsWith(channel.key + "\t") }.mapNotNullTo(HashSet()) { Reminder.of(it)?.start })
+            else if (shown[0] == "audio") TrackWheel(audioWord, liveSounds.mapIndexed { i, g -> MenuRow(label(g, i, audioWord), checked = g.isSelected) }, trackMenuIndex)
             else TrackWheel(subtitleWord, listOf(MenuRow(t("Off"), checked = !subtitlesShown)) +
                 liveSubtitles.mapIndexed { i, g -> MenuRow(label(g, i, subtitleWord), checked = subtitlesShown && g.isSelected) }, trackMenuIndex)
         }
@@ -1114,42 +1080,14 @@ private fun audioWarningText(language: String): String = when (language) {
     else -> "No audio from source"
 }
 
-/** "Now" or "Next" on the back of the info bar, at the height of its line. */
-@Composable
-private fun GuideLabel(label: String, bright: Boolean, height: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.height(height), contentAlignment = Alignment.CenterStart) {
-        Text(label, color = if (bright) PlayerAccent else PlayerMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-    }
-}
-
-/** A programme on the back of the info bar: its name (bright for now, dimmer for next) and its time. */
-@Composable
-private fun GuideTitle(title: String, time: String, bright: Boolean, height: androidx.compose.ui.unit.Dp) {
-    Row(Modifier.height(height), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), color = PlayerWhite.copy(alpha = if (bright) 1f else .55f),
-            fontSize = if (bright) 16.sp else 15.sp, fontWeight = if (bright) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.width(12.dp))
-        // Times keep Western digits and their own left-to-right order, as on the clock.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(time, color = PlayerMuted.copy(alpha = if (bright) 1f else .75f), fontSize = 14.sp, maxLines = 1,
-                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
-        }
-    }
-}
-
 /** 24-hour clock with Western digits, like the clock on the main screen. */
 private fun guideClock(millis: Long): String =
     java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(millis))
 
-private fun guideTimes(program: EpgProgram): String =
-    guideClock(program.startEpochMillis) + " – " + guideClock(program.endEpochMillis)
-
-/** The first programme on the same channel that starts once [current] ends. */
-private fun nextProgram(current: EpgProgram, programs: List<EpgProgram>): EpgProgram? =
-    programs.asSequence()
-        .filter { it.channelId == current.channelId && it.startEpochMillis >= current.endEpochMillis - 60_000L && it !== current }
-        .minByOrNull { it.startEpochMillis }
+/** The channel's programmes (by id or by name, as [playerProgram] matches them) in time order, each once. */
+internal fun channelGuide(channel: Channel, programs: List<EpgProgram>): List<EpgProgram> =
+    programs.filter { it.channelId == channel.id || it.channelId.equals(channel.name, true) }
+        .distinctBy { it.startEpochMillis }.sortedBy { it.startEpochMillis }
 
 private fun playerProgram(channel: Channel, programs: List<EpgProgram>): EpgProgram? {
     val now = System.currentTimeMillis()
@@ -1168,6 +1106,8 @@ internal fun channelQuality(name: String): String =
 internal val TrackWheelWidth = 160.dp
 private const val TrackWheelRows = 5
 private val TrackWheelRow = 30.dp
+private val GuideWheelWidth = 300.dp
+private val GuideWheelRow = 34.dp
 
 /** Short language of a sound or subtitle track for the bar ("EN", "AR"), or its number when it has none. */
 private fun trackCode(group: Tracks.Group?, index: Int): String {
@@ -1239,5 +1179,95 @@ private fun TrackWheel(title: String, rows: List<MenuRow>, focused: Int) {
                 }
             }
         }
+    }
+}
+
+/**
+ * The guide list above the bar's "EPG" button: the channel's programmes, five at a time around the
+ * one under the remote, in the style of the sound and subtitle menus. Below, what that programme
+ * is about and, for one still to come, what OK does (remind of it). Reads in the app's language.
+ */
+@Composable
+private fun GuideWheel(programs: List<EpgProgram>, focused: Int, reminded: Set<Long>) {
+    val now = System.currentTimeMillis()
+    val visible = programs.size.coerceIn(1, TrackWheelRows)
+    val shift by animateDpAsState(GuideWheelRow * (visible / 2 - focused).coerceIn(visible - programs.size, 0), tween(160), label = "guideWheel")
+    val rtl = LocalAppLanguage.current == "ar"
+    CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+    Column(
+        Modifier.width(GuideWheelWidth).clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(Color(0xE626282D), Color(0xE6101115), Color(0xE6222429))))
+            .border(1.dp, PlayerWhite.copy(alpha = .16f), RoundedCornerShape(20.dp))
+            .padding(vertical = 8.dp)
+    ) {
+        Text(t("TV guide"), Modifier.align(Alignment.CenterHorizontally), color = PlayerMuted, fontSize = 11.sp, maxLines = 1)
+        Box(Modifier.fillMaxWidth().height(GuideWheelRow * visible).clipToBounds()) {
+            Column(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).offset(y = shift)) {
+                programs.forEachIndexed { i, program ->
+                    val distance = kotlin.math.abs(i - focused)
+                    val lit = distance == 0
+                    val onNow = program.startEpochMillis <= now && now < program.endEpochMillis
+                    // Lit: dark on the light pill. Programmes already over are dimmer than the ones to come.
+                    val ink = if (lit) ActivePalette.current.onLit else if (program.endEpochMillis <= now) PlayerMuted else PlayerWhite
+                    Row(
+                        Modifier.fillMaxWidth().height(GuideWheelRow).padding(horizontal = 8.dp).clip(RoundedCornerShape(10.dp))
+                            .background(if (lit) ActivePalette.current.lit else Color.Transparent)
+                            .graphicsLayer { alpha = when (distance) { 0 -> 1f; 1 -> .6f; else -> .3f } }
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Times keep Western digits and their own left-to-right order, as on the clock.
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(guideClock(program.startEpochMillis), color = if (lit) ink else PlayerMuted, fontSize = if (lit) 14.sp else 12.sp,
+                                maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(program.title, Modifier.weight(1f), color = ink, fontSize = if (lit) 16.sp else 13.sp,
+                            fontWeight = if (lit) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (program.startEpochMillis in reminded) {
+                            Spacer(Modifier.width(6.dp))
+                            BellGlyph(if (lit) ink else ActivePalette.current.number)
+                        }
+                        if (onNow) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(t("Now"), Modifier.clip(RoundedCornerShape(5.dp))
+                                .background(if (lit) ActivePalette.current.onLit else ActivePalette.current.number).padding(horizontal = 5.dp),
+                                color = PlayerWhite, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        val program = programs.getOrNull(focused)
+        val hint = when {
+            program == null || program.startEpochMillis <= now -> ""
+            program.startEpochMillis in reminded -> t("OK: cancel the reminder")
+            else -> t("OK: remind me when it starts")
+        }
+        Box(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fillMaxWidth().height(1.dp).background(PlayerWhite.copy(alpha = .10f)))
+        Text(listOf(hint, program?.description.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "),
+            Modifier.padding(horizontal = 16.dp).padding(top = 6.dp).height(34.dp),
+            color = PlayerMuted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    }
+}
+
+/** A small bell: a programme with a reminder, in the guide list and on the reminder card. */
+@Composable
+internal fun BellGlyph(ink: Color, size: androidx.compose.ui.unit.Dp = 13.dp) {
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val body = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * .16f, h * .76f)
+            lineTo(w * .26f, h * .62f)
+            lineTo(w * .26f, h * .44f)
+            cubicTo(w * .26f, h * .10f, w * .74f, h * .10f, w * .74f, h * .44f)
+            lineTo(w * .74f, h * .62f)
+            lineTo(w * .84f, h * .76f)
+            close()
+        }
+        drawPath(body, ink)
+        drawCircle(ink, radius = w * .09f, center = Offset(w * .5f, h * .86f))
     }
 }

@@ -178,6 +178,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         activity?.moveTaskToBack(true)
     }
     if (sleepWarning) SleepWarning(onMore = { model.setSleepTimer(30) }, onDismiss = { sleepWarning = false })
+    state.reminderDue?.let { due ->
+        val channel = state.channels.firstOrNull { it.key == due.channelKey }
+        ReminderCard(due, channel?.name.orEmpty(), onGo = { model.dismissReminder(); channel?.let { model.select(it) } }, onDismiss = model::dismissReminder)
+    }
     // The Movies and Series pages keep their place (menu choice, open title) while a title plays.
     val movieUi = remember { LibraryUi() }
     val seriesUi = remember { LibraryUi() }
@@ -331,7 +335,9 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             onBack = model::stopPlaying,
             onZap = model::zap,
             onSelect = { item, list, title -> model.select(item, list, title) },
-            onOptions = { optionsFor = state.selected }
+            onOptions = { optionsFor = state.selected },
+            reminders = state.reminders,
+            onRemind = { program -> model.toggleReminder(state.selected, program) }
         )
         }
         return
@@ -2322,6 +2328,43 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
         Text(label, Modifier.weight(1f), color = if (focused || chosen) White else White.copy(alpha = .7f), fontSize = 17.sp,
             fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
         if (chosen) Text("✓", color = if (focused) White else Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/**
+ * A programme with a reminder starts: a card in the top corner over whatever is on screen.
+ * OK goes to its channel, Back stays.
+ */
+@Composable
+private fun ReminderCard(due: Reminder, channelName: String, onGo: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        // No dimming: the picture behind stays as it is.
+        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f)
+        val card = remember { FocusRequester() }
+        Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.TopEnd) {
+            Column(
+                Modifier.width(320.dp).clip(RoundedCornerShape(20.dp)).background(ActivePalette.current.panel)
+                    .border(1.dp, White.copy(alpha = .2f), RoundedCornerShape(20.dp))
+                    .focusRequester(card).focusable()
+                    .onPreviewKeyEvent { event ->
+                        val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
+                        if (ok && event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) onGo()
+                        ok
+                    }
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BellGlyph(ActivePalette.current.number, 15.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(listOf(t("Starts now"), channelName).filter { it.isNotBlank() }.joinToString(" · "),
+                        color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(due.title, Modifier.padding(top = 4.dp, bottom = 8.dp), color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(t("OK: go to the channel · Back: stay"), color = Muted, fontSize = 13.sp)
+            }
+        }
+        LaunchedEffect(Unit) { runCatching { card.requestFocus() } }
     }
 }
 

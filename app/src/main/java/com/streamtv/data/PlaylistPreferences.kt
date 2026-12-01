@@ -24,6 +24,7 @@ class PlaylistPreferences(private val context: Context) {
     private val sectionHiddenKey = stringPreferencesKey("section_hidden")
     private val recentKey = stringPreferencesKey("recent_channel_keys")
     private val hiddenKey = stringSetPreferencesKey("hidden_channel_keys")
+    private val remindersKey = stringSetPreferencesKey("programme_reminders")
     private val lockedKey = stringSetPreferencesKey("locked_channel_keys")
     private val pinKey = stringPreferencesKey("parental_pin")
     private val namesKey = stringPreferencesKey("channel_names")
@@ -71,6 +72,9 @@ class PlaylistPreferences(private val context: Context) {
         text.orEmpty().lines().filter { '\t' in it }.associate { line -> line.substringBefore('\t') to line.substringAfter('\t').split('\u001f').filter { it.isNotEmpty() } }
     val hiddenKeys: Flow<Set<String>> = context.dataStore.data.map { it[hiddenKey] ?: emptySet() }
     suspend fun saveHidden(keys: Set<String>) { context.dataStore.edit { it[hiddenKey] = keys } }
+    /** Programmes to be reminded of, one line each: "channel key<TAB>start<TAB>title". */
+    val reminders: Flow<Set<String>> = context.dataStore.data.map { it[remindersKey] ?: emptySet() }
+    suspend fun saveReminders(records: Set<String>) { context.dataStore.edit { it[remindersKey] = records } }
     val lockedKeys: Flow<Set<String>> = context.dataStore.data.map { it[lockedKey] ?: emptySet() }
     suspend fun saveLocked(keys: Set<String>) { context.dataStore.edit { it[lockedKey] = keys } }
     val pin: Flow<String> = context.dataStore.data.map { it[pinKey].orEmpty() }
