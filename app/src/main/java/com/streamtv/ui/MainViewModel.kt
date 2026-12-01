@@ -533,7 +533,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         reminderJob = viewModelScope.launch {
             delay((next.second.start - System.currentTimeMillis()).coerceAtLeast(0L))
             val reminders = _state.value.reminders - next.first
-            _state.value = _state.value.copy(reminders = reminders, reminderDue = next.second)
+            val needed = reminderNeeded(next.second, _state.value.playing, _state.value.selected)
+            _state.value = _state.value.copy(reminders = reminders, reminderDue = if (needed) next.second else _state.value.reminderDue)
             preferences.saveReminders(reminders)
             scheduleReminders()
         }
@@ -811,6 +812,10 @@ data class Reminder(val channelKey: String, val start: Long, val title: String) 
             ?.let { (key, start, title) -> start.toLongOrNull()?.let { Reminder(key, it, title) } }
     }
 }
+
+/** A reminder is worth showing unless its channel is the one already playing. */
+internal fun reminderNeeded(due: Reminder, playing: Boolean, watching: Channel?): Boolean =
+    !(playing && watching?.key == due.channelKey)
 
 /** How a reminder is saved: "channel key<TAB>start<TAB>title". */
 internal fun reminderRecord(channel: Channel, program: EpgProgram): String =

@@ -35,6 +35,15 @@ class GuideTest {
     @Test fun aProgrammeListedTwiceShowsOnce() =
         assertEquals(1, channelGuide(news, listOf(show("news.ps", "Same", 100), show("news.ps", "Same", 100))).size)
 
+    @Test fun noReminderForTheChannelAlreadyOn() {
+        val due = Reminder(news.key, 300, "Late")
+        val other = Channel("other", "Other", "http://h/live/u/p/9.ts")
+        assertEquals(false, reminderNeeded(due, playing = true, watching = news))
+        assertEquals(true, reminderNeeded(due, playing = true, watching = other))
+        // Not watching (in the menus): the same channel still needs it.
+        assertEquals(true, reminderNeeded(due, playing = false, watching = news))
+    }
+
     @Test fun aReminderIsKeptPerChannelAndStart() {
         val record = reminderRecord(news, show("news.ps", "Late", 300))
         assertEquals(Reminder(news.key, 300, "Late"), Reminder.of(record))
