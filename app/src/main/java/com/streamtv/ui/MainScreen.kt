@@ -1623,7 +1623,9 @@ private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusReque
 @Composable
 private fun ChannelGrid(
     channels: List<Channel>, title: String, programs: List<EpgProgram>, favorites: Set<String>, model: MainViewModel,
-    restoreKey: String? = null, onRestored: () -> Unit = {}, onOptions: (Channel) -> Unit = {}
+    restoreKey: String? = null, onRestored: () -> Unit = {}, onOptions: (Channel) -> Unit = {},
+    /** Opens a tile; by default it plays with this grid's channels as the side list. */
+    onOpen: ((Channel) -> Unit)? = null
 ) {
     if (channels.isEmpty()) {
         EmptyState("No channels yet", "Add a playlist or choose another group.", "Settings") { model.selectTab("Settings") }
@@ -1724,7 +1726,7 @@ private fun ChannelGrid(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             gridItems(channels, key = { it.key }) { channel ->
-                ChannelCard(channel, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { model.select(channel, channels, title) }
+                ChannelCard(channel, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }
         // A thin, faint bar on the far side of the tiles (the left in Arabic) shows where in the list you are.
@@ -1979,7 +1981,15 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
                 }
                     ScrollIndicator(posterState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 14.dp))
                 }
-                else -> ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions)
+                else -> ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions) { channel ->
+                    // The player's side list is then the channel's own section in the chosen grouping
+                    // (its country, language, genre or category), not the search results.
+                    val live = Memo.of("live", state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } }
+                    val mode = GroupMode.of(state.groupMode)
+                    val home = Memo.of("sections", live, mode, state.language) { channelSections(live, mode, state.language) }
+                        .firstOrNull { section -> section.channels.any { it.key == channel.key } }
+                    if (home != null) model.select(channel, home.channels, home.title) else model.select(channel, matches, "Search results")
+                }
             }
         }
     }
