@@ -738,7 +738,8 @@ fun PlayerScreen(
                     // "More" in its fixed place, then sound and subtitles with the language in use, then the guide.
                     trackButtons.forEachIndexed { index, name ->
                         val lit = trackButton == index || trackMenu == name
-                        val ink = if (lit) ActivePalette.current.onLit else PlayerMuted
+                        // Quiet until the remote comes: dimmer marks and a fainter frame.
+                        val ink = if (lit) ActivePalette.current.onLit else PlayerMuted.copy(alpha = .65f)
                         val code = when (name) {
                             // Off: the icon alone, as subtitles are mostly off.
                             "subtitles" -> if (subtitlesShown) liveSubtitles.indexOfFirst { it.isSelected }.let { trackCode(liveSubtitles.getOrNull(it), it) } else ""
@@ -756,7 +757,7 @@ fun PlayerScreen(
                                 .graphicsLayer { scaleX = scale; scaleY = scale }
                                 .size(width = BarButtonWidth, height = 20.dp).clip(RoundedCornerShape(4.dp))
                                 .background(if (lit) ActivePalette.current.lit else Color.Transparent)
-                                .border(.75.dp, ink.copy(alpha = .45f), RoundedCornerShape(4.dp)),
+                                .border(.75.dp, ink.copy(alpha = if (lit) .45f else .22f), RoundedCornerShape(4.dp)),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
