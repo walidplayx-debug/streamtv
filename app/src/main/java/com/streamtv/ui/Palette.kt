@@ -138,18 +138,17 @@ internal class Backdrop(val name: String, val colours: List<Color>, val glows: L
 private fun glows(vararg g: Pair<Long, FloatArray>) = g.map { (c, v) -> Glow(Color(c), v[0], v[1], v[2]) }
 
 internal val Backdrops = listOf(
-    Backdrop("Navy", listOf(Color(0xFF1A1D24), Color(0xFF111318), Color(0xFF0B0C0F))),
-    Backdrop("Charcoal", listOf(Color(0xFF1C1C1E), Color(0xFF0D0D0F))),
-    Backdrop("Night green", listOf(Color(0xFF0F2A22), Color(0xFF0A1713), Color(0xFF060C0A))),
-    Backdrop("Night blue", listOf(Color(0xFF14233F), Color(0xFF0C1628), Color(0xFF070C16))),
-    Backdrop("Night violet", listOf(Color(0xFF241A3A), Color(0xFF161025), Color(0xFF0C0914))),
-    Backdrop("Burgundy", listOf(Color(0xFF3A1518), Color(0xFF220C0E), Color(0xFF120708))),
-    Backdrop("Aurora", listOf(Color(0xFF141826)), glows(0xFF1F8F78 to floatArrayOf(.2f, .25f, .45f), 0xFF5B3FA0 to floatArrayOf(.8f, .7f, .5f), 0xFF1D4F8F to floatArrayOf(.7f, .1f, .37f))),
-    Backdrop("Sunset", listOf(Color(0xFF1A1420)), glows(0xFFB0493C to floatArrayOf(.15f, .8f, .45f), 0xFF7A3C86 to floatArrayOf(.75f, .25f, .45f), 0xFFC27A3A to floatArrayOf(.85f, .9f, .33f))),
-    Backdrop("Ocean", listOf(Color(0xFF0F1A26)), glows(0xFF1C6FA8 to floatArrayOf(.25f, .3f, .45f), 0xFF178A72 to floatArrayOf(.75f, .75f, .45f), 0xFF2B3F8F to floatArrayOf(.85f, .15f, .37f))),
-    Backdrop("Silver", listOf(Color(0xFF262B35)), glows(0xFF5D6B82 to floatArrayOf(.2f, .2f, .5f), 0xFF3F4A5C to floatArrayOf(.8f, .8f, .5f), 0xFF7A8599 to floatArrayOf(.7f, .3f, .33f))),
-    Backdrop("Mint", listOf(Color(0xFF0C1A16)), glows(0xFF21B482 to floatArrayOf(.25f, .7f, .4f), 0xFF0F5A3A to floatArrayOf(.8f, .25f, .5f), 0xFF2B6F8F to floatArrayOf(.75f, .85f, .33f))),
-    Backdrop("Lilac", listOf(Color(0xFF1A1626)), glows(0xFF8A5FC0 to floatArrayOf(.2f, .25f, .4f), 0xFFC0608A to floatArrayOf(.8f, .8f, .4f), 0xFF4A5FC0 to floatArrayOf(.8f, .15f, .37f)))
+    // Two for each focus colour: a calm one and a blurred one, in the order of the colours.
+    Backdrop("Charcoal", listOf(Color(0xFF232326), Color(0xFF0C0C0E)), glows(0xFF3A3A40 to floatArrayOf(.85f, 0f, .49f))),
+    Backdrop("Silver", listOf(Color(0xFF1D2028)), glows(0xFF8A93A6 to floatArrayOf(.15f, .15f, .36f), 0xFF4C5466 to floatArrayOf(.85f, .85f, .45f), 0xFFB9C0CC to floatArrayOf(.8f, .2f, .24f))),
+    Backdrop("Forest", listOf(Color(0xFF0F3326), Color(0xFF04100B)), glows(0xFF14513D to floatArrayOf(.85f, 0f, .49f))),
+    Backdrop("Emerald", listOf(Color(0xFF06140F)), glows(0xFF21B482 to floatArrayOf(.2f, .8f, .36f), 0xFF0F6B74 to floatArrayOf(.85f, .2f, .4f), 0xFF1A8F4A to floatArrayOf(.75f, .9f, .28f))),
+    Backdrop("Wine", listOf(Color(0xFF3A1219), Color(0xFF120508)), glows(0xFF5A1F2C to floatArrayOf(.85f, 0f, .49f))),
+    Backdrop("Rose", listOf(Color(0xFF1A0A10)), glows(0xFFD8636B to floatArrayOf(.15f, .75f, .36f), 0xFF8A2F6A to floatArrayOf(.85f, .25f, .4f), 0xFFD08050 to floatArrayOf(.85f, .95f, .24f))),
+    Backdrop("Midnight", listOf(Color(0xFF10224A), Color(0xFF050A18)), glows(0xFF1B3D7A to floatArrayOf(.85f, 0f, .49f))),
+    Backdrop("Electric", listOf(Color(0xFF070D1F)), glows(0xFF2F7BFF to floatArrayOf(.2f, .25f, .36f), 0xFF18B5D8 to floatArrayOf(.8f, .8f, .36f), 0xFF4B3FD0 to floatArrayOf(.85f, .15f, .32f))),
+    Backdrop("Slate", listOf(Color(0xFF283142), Color(0xFF0D1118)), glows(0xFF3E4A5E to floatArrayOf(.85f, 0f, .49f))),
+    Backdrop("Mist", listOf(Color(0xFF141A24)), glows(0xFF6E7F9C to floatArrayOf(.2f, .3f, .4f), 0xFF3D5570 to floatArrayOf(.8f, .8f, .4f), 0xFF8FA0B8 to floatArrayOf(.8f, .15f, .24f)))
 )
 
 /** The colours in use; read by every screen. */
