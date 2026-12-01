@@ -28,7 +28,7 @@ data class StvPalette(
     val press: List<Color>,
     /** The page backdrop, top to bottom. */
     val backdrop: List<Color>,
-    /** Soft colour glows over the backdrop (the misty blur of the page): colour, centre and radius as parts of the width. */
+    /** Soft colour glows over the backdrop (none on the plain black page): colour, centre and radius as parts of the width. */
     val glows: List<Glow> = emptyList(),
     /** See-through glass panels, top to bottom. */
     val glassFill: List<Color>,
@@ -80,9 +80,8 @@ object Palettes {
         ink = Color(0xFF000000), text = Color(0xFFFFFFFF), muted = Color(0xFF99999E), accent = Color(0xFFD5DADF), glass = Color(0xFF29292C),
         focus = listOf(Color(0xFF8290A6), Color(0xFF647187)),
         press = listOf(Color(0xFFC6D1E3), Color(0xFF9FADC6)),
-        // A dark misty blur: blue-grey light behind, mostly near-black.
-        backdrop = listOf(Color(0xFF0B0F16), Color(0xFF0B0F16)),
-        glows = listOf(Glow(Color(0x666E7F9C), .2f, .3f, .36f), Glow(Color(0x733D5570), .8f, .8f, .36f)),
+        // Black, a touch lighter at the top.
+        backdrop = listOf(Color(0xFF1A1B1E), Color(0xFF0A0A0B), Color(0xFF000000)),
         glassFill = listOf(Color(0xB3262931), Color(0xB3131519)),
         tileFocused = listOf(Color(0xFF465064), Color(0xFF2B3240)),
         tile = listOf(Color(0xFF252A33), Color(0xFF171B22)),
