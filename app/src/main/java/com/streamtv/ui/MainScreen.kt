@@ -2039,7 +2039,7 @@ private fun SettingsContent(
         // The list scrolls instead of squeezing: on a short screen the last row ("About") was
         // pressed into a sliver and its name was cut down to a few marks.
         Column(
-            Modifier.width(250.dp).fillMaxHeight().padding(end = 8.dp)
+            Modifier.width(220.dp).fillMaxHeight().padding(end = 8.dp)
                 .focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()
                 .verticalScroll(rememberScrollState())
         ) {
@@ -2048,11 +2048,14 @@ private fun SettingsContent(
                     item, "", item == section,
                     modifier = Modifier.focusRequester(rows.getValue(item)),
                     onFocus = { if (item != section) onSection(item) },
-                    alert = item == "About" && UpdateNotice.available
+                    alert = item == "About" && UpdateNotice.available, compact = true
                 ) { onSection(item) }
             }
         }
-        Spacer(Modifier.width(30.dp))
+        // A thin line between the sections and the page, as beside Live TV's lists.
+        Spacer(Modifier.width(14.dp))
+        Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 6.dp).background(White.copy(alpha = .10f)))
+        Spacer(Modifier.width(22.dp))
         val pageScroll = rememberScrollState()
         Box(Modifier.weight(1f).fillMaxHeight()) {
         ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -2063,9 +2066,23 @@ private fun SettingsContent(
             when (section) {
                 "Playlist" -> {
                     val counts = remember(state.channels) { state.channels.groupingBy { it.kind() }.eachCount() }
-                    val activeName = state.playlists.firstOrNull { it.url == state.playlistUrl }?.name
-                    Text(t("Add a playlist"), color = White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(10.dp))
+                    // Your playlists first; the one playing carries its counts (no separate "now playing" line).
+                    if (state.playlists.isNotEmpty()) {
+                        Text(t("Your playlists"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(4.dp))
+                        for (item in state.playlists) {
+                            val active = item.url == state.playlistUrl
+                            val detail = if (!active) null else if (state.loading) t("Loading…")
+                                else "${counts[ChannelKind.Live] ?: 0} ${t("live")}  ·  ${counts[ChannelKind.Movie] ?: 0} ${t("movies")}  ·  ${counts[ChannelKind.Series] ?: 0} ${t("series")}"
+                            PlaylistRow(item, active, { model.selectPlaylist(item) }, detail) {
+                                onConfirm(ConfirmRequest("Remove this playlist?", item.name, "Remove") { model.removePlaylist(item) })
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    } else {
+                        Text(t("Add a playlist"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(8.dp))
+                    }
                     Row(
                         Modifier.fillMaxWidth().clip(CircleShape)
                             .background(Glass.copy(alpha = .72f)).padding(5.dp),
@@ -2084,45 +2101,12 @@ private fun SettingsContent(
                             FocusPill("Reload", false, Modifier.weight(1f)) { if (!state.loading) model.loadPlaylist() }
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
-                    // Slim summary of the active playlist, the same width as the bar above it.
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .background(White.copy(alpha = .07f))
-                            .border(1.dp, White.copy(alpha = .10f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 18.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(t("NOW PLAYING FROM"), color = Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        Spacer(Modifier.width(12.dp))
-                        Text(activeName ?: t("Playlist"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Spacer(Modifier.width(12.dp))
-                        // An address is Latin text: laid out left to right, so an Arabic page does not shuffle or cut its words.
-                        Text(t(playlistLabel(state.playlistUrl)), Modifier.weight(1f), color = Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            if (state.loading) t("Loading…")
-                            else "${counts[ChannelKind.Live] ?: 0} ${t("live")}  ·  ${counts[ChannelKind.Movie] ?: 0} ${t("movies")}  ·  ${counts[ChannelKind.Series] ?: 0} ${t("series")}",
-                            color = White.copy(alpha = .86f), fontSize = 14.sp, maxLines = 1
-                        )
-                    }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
-                    if (state.playlists.isNotEmpty()) {
-                        Spacer(Modifier.height(22.dp))
-                        Text(t("Your playlists"), color = White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(6.dp))
-                        for (item in state.playlists) {
-                            PlaylistRow(item, item.url == state.playlistUrl, { model.selectPlaylist(item) }) {
-                                onConfirm(ConfirmRequest("Remove this playlist?", item.name, "Remove") { model.removePlaylist(item) })
-                            }
-                        }
-                    }
                     // How the Live TV side list divides the channels.
-                    Spacer(Modifier.height(22.dp))
-                    Text(t("Group channels by"), color = White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(6.dp))
-                    for (pair in GroupMode.entries.chunked(2)) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(t("Group channels by"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(4.dp))
+                    for (pair in GroupMode.entries.chunked(4)) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             for (choice in pair) {
                                 ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f)) { model.setGroupMode(choice.key) }
@@ -2192,7 +2176,7 @@ private fun SettingsContent(
 }
 
 @Composable
-private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, onRemove: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     var removeFocused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onOpen)
@@ -2205,7 +2189,11 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text(entry.name, color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(entry.name, Modifier.weight(1f, fill = false), color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // The playing list's channel counts, beside its name.
+                    detail?.let { Text("  ·  $it", color = if (focused) White.copy(alpha = .8f) else Muted, fontSize = 14.sp, maxLines = 1) }
+                }
                 Text(t(playlistLabel(entry.url)), color = if (focused) White.copy(alpha = .8f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (active) Text(t("Active"), color = if (focused) White else Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -2305,18 +2293,20 @@ private fun FocusRow(
     leading: (@Composable () -> Unit)? = null,
     /** Picked up to be moved: larger, with a light frame. */
     lifted: Boolean = false,
+    /** Lower rows with smaller text (the Settings sections). */
+    compact: Boolean = false,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (lifted) 1.06f else if (pressed) .97f else if (focused) 1.025f else 1f, spring(stiffness = 430f), label = "rowScale")
-    Row(modifier.fillMaxWidth().padding(vertical = 4.dp).scale(scale).clip(RoundedCornerShape(15.dp))
+    Row(modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 4.dp).scale(scale).clip(RoundedCornerShape(15.dp))
         .border(if (lifted) 2.dp else 0.dp, if (lifted) White.copy(alpha = .85f) else Color.Transparent, RoundedCornerShape(15.dp))
         .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .10f) else Color.Transparent))
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
-        .padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
-        Text(t(title), Modifier.weight(1f), color = if (focused || selected) White else White.copy(alpha = .58f), fontSize = 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(t(title), Modifier.weight(1f), color = if (focused || selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (alert) AlertBadge(size = 22.dp) else Text(trailing, color = if (focused) White.copy(alpha = .85f) else Muted, fontSize = 16.sp)
     }
 }
