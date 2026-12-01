@@ -1600,8 +1600,19 @@ private fun WelcomeCard(title: String, description: String, modifier: Modifier =
  */
 @Composable
 private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?) {
+    val lastGlide = remember { longArrayOf(0L) }
     LaunchedEffect(focusedKey) {
         val key = focusedKey ?: return@LaunchedEffect
+        // A single press eases in and out and stops. With an arrow held, each step's glide used to
+        // speed up and slow down again, so the grid shook; now each step glides at a steady speed
+        // for just as long as the gap to the next one, and the steps join into one smooth scroll,
+        // like a mouse wheel on a web page.
+        val now = android.os.SystemClock.uptimeMillis()
+        val gap = now - lastGlide[0]
+        lastGlide[0] = now
+        val glide: androidx.compose.animation.core.AnimationSpec<Float> =
+            if (gap < 250L) tween(gap.toInt().coerceIn(60, 220), easing = androidx.compose.animation.core.LinearEasing)
+            else tween(320, easing = FastOutSlowInEasing)
         repeat(3) {
             val info = gridState.layoutInfo
             val item = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@LaunchedEffect
@@ -1610,7 +1621,7 @@ private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?) {
             val delta = (item.offset.y - pivot).toFloat()
             if (kotlin.math.abs(delta) < 1f) return@LaunchedEffect
             try {
-                gridState.animateScrollBy(delta, tween(320, easing = FastOutSlowInEasing))
+                gridState.animateScrollBy(delta, glide)
                 return@LaunchedEffect
             } catch (e: CancellationException) {
                 // The built-in "keep the focus visible" scroll took over; try again on the next frame.
