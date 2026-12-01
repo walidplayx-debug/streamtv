@@ -171,13 +171,16 @@ fun PlayerScreen(
     // The channel's programmes, for the guide list above the bar's "EPG" button.
     val guide = remember(channel.key, programs) { channelGuide(channel, programs) }
     // Small icons inside the info bar; "more" is always there and opens the channel's options card.
-    // Sound first, then the two lettered marks side by side (CC, EPG), then "more".
-    val trackButtons = listOfNotNull("audio".takeIf { liveSounds.size > 1 }, "subtitles".takeIf { liveSubtitles.isNotEmpty() },
-        "guide".takeIf { guide.isNotEmpty() }, "more")
+    // "More" first, always in the same place; then sound, CC and EPG when the channel has them.
+    val trackButtons = listOfNotNull("more", "audio".takeIf { liveSounds.size > 1 }, "subtitles".takeIf { liveSubtitles.isNotEmpty() },
+        "guide".takeIf { guide.isNotEmpty() })
     // Where each icon sits across the screen, so its menu opens right above it.
     val trackButtonX = remember { mutableStateMapOf<String, Float>() }
     // The button under the remote (-1: none), and the menu open above them ("audio", "subtitles" or null).
     var trackButton by remember { mutableIntStateOf(-1) }
+    // The button just pressed with OK, sunk for a moment.
+    var pressedButton by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(pressedButton) { if (pressedButton != null) { delay(140); pressedButton = null } }
     var trackMenu by remember { mutableStateOf<String?>(null) }
     var trackMenuIndex by remember { mutableIntStateOf(0) }
     /** Plays sound [index], or shows subtitles [index] (0: none, then the channel's subtitles). */
@@ -544,6 +547,7 @@ fun PlayerScreen(
                             trackButton = -1; overlayState = OverlayState.None; onOptions()
                         }
                         ok && first -> trackButtons.getOrNull(trackButton)?.let { name ->
+                            pressedButton = name
                             trackMenu = name
                             trackMenuIndex = if (name == "audio") liveSounds.indexOfFirst { it.isSelected }.coerceAtLeast(0)
                                 // The guide opens on what is on now (or the first to come).
@@ -726,14 +730,12 @@ fun PlayerScreen(
                     Text(channelDisplayName(channel.name), color = PlayerWhite, fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        // The channel's group (kept short, so it never pushes the buttons away) and quality.
-                        listOf(barGroup(channel.group), channelQuality(channel.name))
-                            .filter { it.isNotBlank() }.joinToString("  ·  "),
-                        color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    // Subtitles and sound (only when the channel has them) with the language in use, then "more".
+                    // The group (and the quality, when both fit) in a room of its own width, so the
+                    // buttons start at the same place on every channel.
+                    Text(barLabel(channel.group, channelQuality(channel.name)), Modifier.width(BarLabelWidth),
+                        color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("·", color = PlayerMuted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                    // "More" in its fixed place, then sound and subtitles with the language in use, then the guide.
                     trackButtons.forEachIndexed { index, name ->
                         val lit = trackButton == index || trackMenu == name
                         val ink = if (lit) ActivePalette.current.onLit else PlayerMuted
@@ -743,11 +745,18 @@ fun PlayerScreen(
                             "audio" -> liveSounds.indexOfFirst { it.isSelected }.let { trackCode(liveSounds.getOrNull(it), it) }
                             else -> ""
                         }
-                        Spacer(Modifier.width(8.dp))
+                        if (index > 0) Spacer(Modifier.width(8.dp))
+                        // Every button in the same thin frame; under the remote the frame itself fills
+                        // (nothing outside it) and grows 5%, and sinks for a moment when pressed.
+                        val scale by animateFloatAsState(if (pressedButton == name) .95f else if (trackButton == index) 1.05f else 1f,
+                            spring(stiffness = 500f), label = "barButton")
                         Row(
                             Modifier.onGloballyPositioned { val x = it.positionInRoot().x + it.size.width / 2f; if (trackButtonX[name] != x) trackButtonX[name] = x }
-                                .clip(RoundedCornerShape(7.dp)).background(if (lit) ActivePalette.current.lit else Color.Transparent)
-                                .padding(horizontal = 6.dp, vertical = 1.dp),
+                                .graphicsLayer { scaleX = scale; scaleY = scale }
+                                .height(18.dp).clip(RoundedCornerShape(4.dp))
+                                .background(if (lit) ActivePalette.current.lit else Color.Transparent)
+                                .border(.75.dp, ink.copy(alpha = .45f), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             when (name) {
@@ -758,13 +767,13 @@ fun PlayerScreen(
                             if (code.isNotEmpty()) Text(code, color = ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
                         }
                     }
-                    // How far the programme on now has gone: a thin, faint line in the room the
-                    // buttons leave, so it grows or shrinks with them. Without a guide, nothing.
+                    // How far the programme on now has gone: a thin, faint line of fixed length, always
+                    // the same distance after the last button. Without a guide, nothing.
                     if (current != null) {
                         val progress = ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
                             (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
                         Spacer(Modifier.width(14.dp))
-                        Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
+                        Box(Modifier.width(BarProgressWidth).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
                             Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
                         }
                     }
@@ -1118,20 +1127,29 @@ private val TrackWheelRow = 30.dp
 private val GuideWheelWidth = 300.dp
 private val GuideWheelRow = 34.dp
 
-/** A bar mark made of letters ("EPG", "CC") in a thin, light frame, as tall as the icons beside it. */
+/** The room of the group under the channel's name, and the length of the programme line. */
+private val BarLabelWidth = 110.dp
+private val BarProgressWidth = 80.dp
+
+/** A bar mark made of letters ("EPG", "CC"), drawn inside the button's frame. */
 @Composable
 private fun BarLetters(text: String, ink: Color) {
-    Box(Modifier.height(16.dp).border(.75.dp, ink.copy(alpha = .45f), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp),
-        contentAlignment = Alignment.Center) {
-        Text(text, color = ink, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
-    }
+    Text(text, color = ink, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
 }
 
-/** The channel's group as the bar shows it: "Movies;Series" as "Movies · Series", at most 16 characters. */
-internal fun barGroup(group: String): String {
+/**
+ * The group under the channel's name: "Movies;Series" as "Movies · Series", with the quality after
+ * it only when both fit the room (about 16 characters); longer is cut with "…".
+ */
+internal fun barLabel(group: String, quality: String): String {
     val text = group.split(';').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" · ")
-    return if (text.length <= 16) text else text.take(15).trimEnd(' ', '·') + "…"
+    val both = listOf(text, quality).filter { it.isNotBlank() }.joinToString(" · ")
+    return when {
+        both.length <= 16 -> both
+        text.length <= 16 -> text
+        else -> text.take(15).trimEnd(' ', '·') + "…"
+    }
 }
 
 /** Short language of a sound or subtitle track for the bar ("EN", "AR"), or its number when it has none. */

@@ -24,10 +24,12 @@ class GuideTest {
         assertEquals("AjmanTV.ae", guideId(ajman.id))
     }
 
-    @Test fun theBarShowsAShortGroup() {
-        assertEquals("Movies · Series", barGroup("Movies;Series"))
-        assertEquals("Kids", barGroup("Kids"))
-        assertEquals("Entertainment…", barGroup("Entertainment; Kids"))
+    @Test fun theBarShowsAShortGroupAndTheQualityWhenItFits() {
+        assertEquals("Movies · Series", barLabel("Movies;Series", ""))
+        assertEquals("News · 1080P", barLabel("News", "1080P"))
+        // No room for both: the group alone.
+        assertEquals("Documentary", barLabel("Documentary", "1080P"))
+        assertEquals("Entertainment…", barLabel("Entertainment; Kids", "720P"))
     }
 
     @Test fun aProgrammeListedTwiceShowsOnce() =
