@@ -428,7 +428,8 @@ fun PlayerScreen(
     // Subtitles move up above the info bar (and its small buttons) while it shows.
     LaunchedEffect(overlayState) {
         captionView[0]?.setBottomPaddingFraction(
-            if (overlayState == OverlayState.InfoBar) .29f else androidx.media3.ui.SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION
+            // Live channels put news tickers and logos at the bottom: subtitles sit a little higher.
+            if (overlayState == OverlayState.InfoBar) .29f else .14f
         )
     }
     // The bar stays up while the remote is on the sound/subtitle buttons or their menu.
@@ -620,6 +621,12 @@ fun PlayerScreen(
                 androidx.media3.ui.SubtitleView(it).apply {
                     captionView[0] = this
                     Players.styleSubtitles(this)
+                    // On live channels: smaller, on a light see-through dark box, readable over any picture.
+                    setStyle(androidx.media3.ui.CaptionStyleCompat(
+                        android.graphics.Color.WHITE, 0x73000000, android.graphics.Color.TRANSPARENT,
+                        androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE, android.graphics.Color.TRANSPARENT, null
+                    ))
+                    setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * .72f)
                     visibility = if (subtitlesShown) android.view.View.VISIBLE else android.view.View.GONE
                 }
             }
