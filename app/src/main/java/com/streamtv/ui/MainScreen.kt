@@ -68,6 +68,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -89,6 +90,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextDirection
@@ -601,12 +603,31 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             }
             if (index > 2) groupsState.scrollToItem(index - 2)
         }
-        Box(Modifier.width(250.dp).fillMaxHeight()) {
+        // A long list (countries, languages): CH+ / CH− move six entries at once, and a held arrow
+        // steps at a calm pace so the names can still be read on the way.
+        val focusManager = LocalFocusManager.current
+        val lastArrow = remember { longArrayOf(0L) }
+        Box(Modifier.width(250.dp).fillMaxHeight().onPreviewKeyEvent { event ->
+            if (moving != null || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (event.key) {
+                Key.ChannelDown, Key.PageDown, Key.ChannelUp, Key.PageUp -> {
+                    val way = if (event.key == Key.ChannelDown || event.key == Key.PageDown) FocusDirection.Down else FocusDirection.Up
+                    repeat(6) { focusManager.moveFocus(way) }
+                    true
+                }
+                Key.DirectionDown, Key.DirectionUp -> {
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (event.nativeKeyEvent.repeatCount > 0 && now - lastArrow[0] < 125L) true
+                    else { lastArrow[0] = now; false }
+                }
+                else -> false
+            }
+        }) {
             LazyColumn(state = groupsState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (live.any { state.favorites.hasFavorite(it) }) {
-                    item { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites") { model.setSearchQuery("__favorites") } }
+                    item { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", compact = true) { model.setSearchQuery("__favorites") } }
                 }
-                item { FocusRow("All channels", live.size.toString(), query == "__all") { model.setSearchQuery("__all") } }
+                item { FocusRow("All channels", live.size.toString(), query == "__all", compact = true) { model.setSearchQuery("__all") } }
                 item { Text(t(mode.heading), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
                 items(sections, key = { it.token }) { item ->
                     val held = remember { booleanArrayOf(false) }
@@ -655,7 +676,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                                 else -> Hints.offer(context, "section_list", "Prefer this section higher? Hold OK and arrange the list your way")
                             }
                         },
-                        lifted = lifted
+                        lifted = lifted, compact = true
                     ) { if (!lifted) model.setSearchQuery(item.token) }
                 }
             }
