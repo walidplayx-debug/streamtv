@@ -48,9 +48,9 @@ class StvPalette(
     val onLit: Color = Color(0xFF1C1C1E),
     /** The big channel number in the player and the typed number. */
     val number: Color = Color(0xFFE8452F),
-    /** The info bar's programme line: the part already shown (the channel number's colour), and the part to come. */
-    val progressDone: Color = Color(0xFFE8452F),
-    val progressLeft: Color = Color(0xE6FFFFFF),
+    /** The info bar's programme line, faint: the part already shown (the channel number's colour), and the part to come. */
+    val progressDone: Color = Color(0x99E8452F),
+    val progressLeft: Color = Color(0x2EFFFFFF),
     /** Error messages. */
     val error: Color = Color(0xFFFF8B7B),
     /** Secondary text over video. */

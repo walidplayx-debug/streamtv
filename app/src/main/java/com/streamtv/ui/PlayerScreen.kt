@@ -80,10 +80,8 @@ import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntOffset
@@ -173,7 +171,8 @@ fun PlayerScreen(
     // The channel's programmes, for the guide list above the bar's "EPG" button.
     val guide = remember(channel.key, programs) { channelGuide(channel, programs) }
     // Small icons inside the info bar; "more" is always there and opens the channel's options card.
-    val trackButtons = listOfNotNull("subtitles".takeIf { liveSubtitles.isNotEmpty() }, "audio".takeIf { liveSounds.size > 1 },
+    // Sound first, then the two lettered marks side by side (CC, EPG), then "more".
+    val trackButtons = listOfNotNull("audio".takeIf { liveSounds.size > 1 }, "subtitles".takeIf { liveSubtitles.isNotEmpty() },
         "guide".takeIf { guide.isNotEmpty() }, "more")
     // Where each icon sits across the screen, so its menu opens right above it.
     val trackButtonX = remember { mutableStateMapOf<String, Float>() }
@@ -724,14 +723,12 @@ fun PlayerScreen(
                 Box(Modifier.width(1.dp).height(46.dp).background(PlayerWhite.copy(alpha = .22f)))
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                    // The same room above as the progress line takes below, so the name and group sit in the middle.
-                    Spacer(Modifier.height(5.dp))
                     Text(channelDisplayName(channel.name), color = PlayerWhite, fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        // The programme itself is in the flap below; here, the channel's group and quality.
-                        listOf(channel.group, channelQuality(channel.name))
+                        // The channel's group (kept short, so it never pushes the buttons away) and quality.
+                        listOf(barGroup(channel.group), channelQuality(channel.name))
                             .filter { it.isNotBlank() }.joinToString("  ·  "),
                         color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -753,30 +750,25 @@ fun PlayerScreen(
                                 .padding(horizontal = 6.dp, vertical = 1.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // The guide: its three letters in a frame, like "CH±" over the channel grid.
-                            // As tall as the icons beside it (16 dp): letters about as high as the menu's
-                            // three lines, in a thin, light frame.
-                            if (name == "guide") Box(Modifier.height(16.dp).border(.75.dp, ink.copy(alpha = .45f), RoundedCornerShape(3.dp))
-                                .padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
-                                Text("EPG", color = ink, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                    style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
+                            when (name) {
+                                "guide" -> BarLetters("EPG", ink)
+                                "subtitles" -> BarLetters("CC", ink)
+                                else -> TrackGlyph(name, ink)
                             }
-                            else TrackGlyph(name, ink)
                             if (code.isNotEmpty()) Text(code, color = ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
                         }
                     }
+                    // How far the programme on now has gone: a thin, faint line in the room the
+                    // buttons leave, so it grows or shrinks with them. Without a guide, nothing.
+                    if (current != null) {
+                        val progress = ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
+                            (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
+                        Spacer(Modifier.width(14.dp))
+                        Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
+                            Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
+                        }
                     }
-                    // The progress line always keeps its room (just hidden without a guide), so the
-                    // name sits at the same height on every channel and does not jump while zapping.
-                    Spacer(Modifier.height(6.dp))
-                    val progress = if (current == null) 0f else ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
-                        (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
-                    // Orange for what was shown, white for what is to come; kept clear of the bar's rounded edge.
-                    Box(Modifier.fillMaxWidth().height(3.dp).graphicsLayer { alpha = if (current == null) 0f else 1f }
-                        .clip(CircleShape).background(ActivePalette.current.progressLeft)) {
-                        Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
                     }
-                    Spacer(Modifier.height(4.dp))
                 }
                 Spacer(Modifier.width(14.dp))
                 ChannelLogo(channel.name, channel.logo, Modifier.size(width = 64.dp, height = 44.dp), fontSize = 18.sp)
@@ -1126,13 +1118,29 @@ private val TrackWheelRow = 30.dp
 private val GuideWheelWidth = 300.dp
 private val GuideWheelRow = 34.dp
 
+/** A bar mark made of letters ("EPG", "CC") in a thin, light frame, as tall as the icons beside it. */
+@Composable
+private fun BarLetters(text: String, ink: Color) {
+    Box(Modifier.height(16.dp).border(.75.dp, ink.copy(alpha = .45f), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp),
+        contentAlignment = Alignment.Center) {
+        Text(text, color = ink, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
+    }
+}
+
+/** The channel's group as the bar shows it: "Movies;Series" as "Movies · Series", at most 16 characters. */
+internal fun barGroup(group: String): String {
+    val text = group.split(';').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" · ")
+    return if (text.length <= 16) text else text.take(15).trimEnd(' ', '·') + "…"
+}
+
 /** Short language of a sound or subtitle track for the bar ("EN", "AR"), or its number when it has none. */
 private fun trackCode(group: Tracks.Group?, index: Int): String {
     val code = group?.getTrackFormat(0)?.language?.takeIf { it.isNotBlank() && it != "und" }
     return code?.take(2)?.uppercase() ?: (index + 1).coerceAtLeast(1).toString()
 }
 
-/** The small marks of the bar's icons: a speech bubble for subtitles, a sound wave, three lines for more. */
+/** The small marks of the bar's icons: a sound wave, three lines for more. */
 @Composable
 private fun TrackGlyph(name: String, ink: Color) {
     Canvas(Modifier.size(16.dp)) {
@@ -1140,12 +1148,6 @@ private fun TrackGlyph(name: String, ink: Color) {
         val h = size.height
         val line = 1.6.dp.toPx()
         when (name) {
-            "subtitles" -> {
-                drawRoundRect(ink, androidx.compose.ui.geometry.Offset(w * .08f, h * .2f),
-                    androidx.compose.ui.geometry.Size(w * .84f, h * .6f), CornerRadius(w * .14f), style = Stroke(width = line))
-                drawLine(ink, Offset(w * .28f, h * .43f), Offset(w * .72f, h * .43f), strokeWidth = line, cap = StrokeCap.Round)
-                drawLine(ink, Offset(w * .28f, h * .58f), Offset(w * .6f, h * .58f), strokeWidth = line, cap = StrokeCap.Round)
-            }
             "audio" -> {
                 val heights = floatArrayOf(.3f, .6f, .85f, .6f, .3f)
                 for (i in heights.indices) {

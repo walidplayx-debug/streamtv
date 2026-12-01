@@ -24,6 +24,12 @@ class GuideTest {
         assertEquals("AjmanTV.ae", guideId(ajman.id))
     }
 
+    @Test fun theBarShowsAShortGroup() {
+        assertEquals("Movies · Series", barGroup("Movies;Series"))
+        assertEquals("Kids", barGroup("Kids"))
+        assertEquals("Entertainment…", barGroup("Entertainment; Kids"))
+    }
+
     @Test fun aProgrammeListedTwiceShowsOnce() =
         assertEquals(1, channelGuide(news, listOf(show("news.ps", "Same", 100), show("news.ps", "Same", 100))).size)
 
