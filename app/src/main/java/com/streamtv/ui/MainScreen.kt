@@ -553,7 +553,19 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     // Where each entry is on screen, so its card can open right over it.
     val rowBounds = remember { HashMap<String, androidx.compose.ui.geometry.Rect>() }
     val liftFocus = remember { FocusRequester() }
-    val sections = draft ?: arranged
+    // Countries come gathered by region (not while an entry is being moved).
+    val grouped = if (mode == GroupMode.Country && draft == null) byRegion(arranged) else null
+    val sections = draft ?: grouped?.first ?: arranged
+    val regionHeads = grouped?.second.orEmpty()
+    // The last three entries opened, pinned under "All channels" in a long list.
+    val recentPrefs = remember { context.getSharedPreferences("stv_recent_sections", android.content.Context.MODE_PRIVATE) }
+    var recentTokens by remember(mode) { mutableStateOf(recentPrefs.getString(mode.key, "").orEmpty().split('\n').filter { it.isNotBlank() }) }
+    fun noteRecent(token: String) {
+        recentTokens = (listOf(token) + recentTokens.filter { it != token }).take(3)
+        recentPrefs.edit().putString(mode.key, recentTokens.joinToString("\n")).apply()
+    }
+    val recent = if (draft == null && sections.size > 8) recentTokens.mapNotNull { token -> sections.firstOrNull { it.token == token } } else emptyList()
+    val recentRows = if (recent.isEmpty()) 0 else recent.size + 1
     // "Last watched" is not in this list (it is in the player's side panel), to leave room for more lists.
     // Nothing chosen yet (app just opened): start on Favorites when there are some, else All channels.
     // A choice that no longer matches anything falls back to the default list instead of "no channels".
@@ -582,7 +594,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         // While moving: keep the lifted entry focused and on screen as it travels.
         LaunchedEffect(moving, draft) {
             val token = moving ?: return@LaunchedEffect
-            val top = (if (hasFavorites) 1 else 0) + 2
+            val top = (if (hasFavorites) 1 else 0) + 2 + recentRows
             val index = top + sections.indexOfFirst { it.token == token }
             val visible = groupsState.layoutInfo.visibleItemsInfo
             if (visible.isNotEmpty() && (index <= visible.first().index || index >= visible.last().index)) {
@@ -597,7 +609,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             val index = when (query) {
                 "__favorites" -> top - 1
                 "__all" -> top
-                else -> sections.indexOfFirst { it.token.equals(query, true) }.let { if (it < 0) 0 else top + 2 + it }
+                else -> sections.indexOfFirst { it.token.equals(query, true) }.let { if (it < 0) 0 else top + 2 + recentRows + it }
             }
             if (index > 2) groupsState.scrollToItem(index - 2)
         }
@@ -619,9 +631,18 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                         lastJump[0] = now
                         val down = event.key == Key.ChannelDown || event.key == Key.PageDown
                         val from = focusedSection[0]
-                        val to = (if (from < 0) (if (down) 5 else 0) else from + if (down) 6 else -6).coerceIn(0, sections.lastIndex)
+                        // Gathered by region: to the next region's first country (up: to this region's
+                        // start, or the one before); otherwise six entries at a time.
+                        val starts = sections.indices.filter { sections[it].token in regionHeads }
+                        val to = when {
+                            starts.isNotEmpty() && down -> starts.firstOrNull { it > from } ?: from
+                            starts.isNotEmpty() -> starts.lastOrNull { it < from } ?: 0
+                            from < 0 -> if (down) 5 else 0
+                            else -> from + if (down) 6 else -6
+                        }.coerceIn(0, sections.lastIndex)
+                        val base = (if (hasFavorites) 1 else 0) + 2 + recentRows
                         if (to != from) listScope.launch {
-                            groupsState.scrollToItem(to)
+                            groupsState.scrollToItem((base + to - 2).coerceAtLeast(0))
                             withFrameNanos { }
                             runCatching { sectionFocus[sections[to].token]?.requestFocus() }
                         }
@@ -641,10 +662,23 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     item { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", compact = true) { model.setSearchQuery("__favorites") } }
                 }
                 item { FocusRow("All channels", live.size.toString(), query == "__all", compact = true) { model.setSearchQuery("__all") } }
-                item { Text(t(mode.heading), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
+                if (recent.isNotEmpty()) {
+                    item { Text(t("Recently opened"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
+                    items(recent, key = { "recent:" + it.token }) { entry ->
+                        FocusRow(t(entry.title), entry.channels.size.toString(), query.equals(entry.token, true),
+                            leading = entry.flag?.let { code -> { CountryFlag(code) } }, compact = true) { model.setSearchQuery(entry.token) }
+                    }
+                }
+                // With region headings, the mode's own heading ("Countries") would only repeat them.
+                item {
+                    if (regionHeads.isEmpty()) Text(t(mode.heading), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp))
+                    else Spacer(Modifier.height(4.dp))
+                }
                 items(sections, key = { it.token }) { item ->
                     val held = remember { booleanArrayOf(false) }
                     val lifted = moving == item.token
+                    Column {
+                    regionHeads[item.token]?.let { Text(t(it), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 5.dp)) }
                     FocusRow(
                         t(item.title), item.channels.size.toString(), query.equals(item.token, true),
                         modifier = (if (lifted) Modifier.focusRequester(liftFocus) else Modifier)
@@ -694,7 +728,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                             }
                         },
                         lifted = lifted, compact = true
-                    ) { if (!lifted) model.setSearchQuery(item.token) }
+                    ) { if (!lifted) { noteRecent(item.token); model.setSearchQuery(item.token) } }
+                    }
                 }
             }
             // While moving, a line at the foot of the list says how.
@@ -713,7 +748,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     onDismiss = { menuFor = null }, onIdle = { menuFor = null }, options = null,
                     menu = CardMenu(t(picked.title), listOf(Triple("Move section", "move", "move"), Triple("Hide this section", "hide", "hide")), rowBounds[picked.token]) { id ->
                         menuFor = null
-                        if (id == "move") { draft = arranged; moving = picked.token }
+                        if (id == "move") { draft = sections; moving = picked.token }
                         else model.hideSection(mode.key, picked.token)
                     }
                 )

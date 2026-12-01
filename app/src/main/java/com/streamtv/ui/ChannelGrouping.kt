@@ -244,3 +244,31 @@ fun CountryFlag(code: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
+private val Regions: List<Pair<String, Set<String>>> = listOf(
+    "Arab countries" to "SA AE IQ LB PS QA JO EG SY KW MA TN DZ LY YE OM BH SD MR SO DJ KM",
+    "Europe" to "GB IE FR DE IT ES PT NL BE LU CH AT LI MC SM VA AD MT GR CY TR AL MK RS ME BA HR SI HU CZ SK PL RO BG MD UA BY RU LT LV EE FI SE NO DK IS FO XK GE AM AZ GI IM JE GG AX",
+    "Americas" to "US CA MX GT BZ SV HN NI CR PA CU DO HT JM PR TT BB BS AG DM GD KN LC VC AW CW SX BQ VG VI KY BM TC GP MQ GF CO VE EC PE BO CL AR UY PY BR SR GY FK",
+    "Asia" to "CN HK MO TW JP KR KP MN IN PK BD LK NP BT MV AF IR IL KZ UZ TM KG TJ TH VN LA KH MM MY SG ID PH BN TL",
+    "Africa" to "NG GH KE ZA ET TZ UG RW BI CD CG CM CI SN ML BF NE TD CF GA GQ GN GW SL LR TG BJ GM CV ST AO ZM ZW MW MZ MG MU SC NA BW LS SZ ER SS RE YT",
+    "Oceania" to "AU NZ FJ PG WS TO VU SB KI NR TV PF NC GU FM MH PW AS CK"
+).map { (name, codes) -> name to codes.split(' ').toSet() }
+
+/** The world region of a country code, for the headings of the country list (unknown codes: null). */
+fun regionOf(code: String?): String? = code?.uppercase()?.let { c -> Regions.firstOrNull { c in it.second }?.first }
+
+/**
+ * Country sections gathered by region, so CH+ / CH− can jump from one region to the next. The
+ * regions come in the order of their first country and keep their countries' order (so the
+ * app's language and the viewer's own arrangement still decide what comes first); countries of
+ * no known region come together after them, and "Other" stays last. Also returns the heading
+ * shown above the first country of each region, keyed by that country's token.
+ */
+fun byRegion(sections: List<ChannelSection>): Pair<List<ChannelSection>, Map<String, String>> {
+    val other = sections.filter { it.flag == null }
+    val groups = LinkedHashMap<String, MutableList<ChannelSection>>()
+    for (section in sections) if (section.flag != null) groups.getOrPut(regionOf(section.flag) ?: "") { mutableListOf() } += section
+    groups.remove("")?.let { groups["More countries"] = it }
+    val heads = groups.map { (region, list) -> list.first().token to region }.toMap()
+    return (groups.values.flatten() + other) to heads
+}
