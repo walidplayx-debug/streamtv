@@ -690,8 +690,10 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             val jump = 4 * (((maxWidth - 36.dp + 16.dp) / 128.dp).toInt()).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (filtered.size > jump) {
+                    // Laid out left to right in every language: in Arabic it read "±CH".
                     Text("CH±", Modifier.border(1.dp, Muted.copy(alpha = .35f), RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
-                        color = Muted.copy(alpha = .7f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        color = Muted.copy(alpha = .7f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                        style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr))
                     Spacer(Modifier.width(6.dp))
                     Text("$jump", color = Muted.copy(alpha = .6f), fontSize = 12.sp)
                 }
