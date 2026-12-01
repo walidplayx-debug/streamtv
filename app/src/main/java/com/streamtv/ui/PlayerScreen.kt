@@ -730,11 +730,11 @@ fun PlayerScreen(
                     Text(channelDisplayName(channel.name), color = PlayerWhite, fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    // The group (and the quality, when both fit) in a room of its own width, so the
-                    // buttons start at the same place on every channel.
-                    Text(barLabel(channel.group, channelQuality(channel.name)), Modifier.width(BarLabelWidth),
+                    // The group (and the quality, when both fit), never wider than its room; the buttons
+                    // follow it a short, fixed step away.
+                    Text(barLabel(channel.group, channelQuality(channel.name)), Modifier.widthIn(max = BarLabelWidth),
                         color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("·", color = PlayerMuted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                    Spacer(Modifier.width(10.dp))
                     // "More" in its fixed place, then sound and subtitles with the language in use, then the guide.
                     trackButtons.forEachIndexed { index, name ->
                         val lit = trackButton == index || trackMenu == name
@@ -746,25 +746,28 @@ fun PlayerScreen(
                             else -> ""
                         }
                         if (index > 0) Spacer(Modifier.width(8.dp))
-                        // Every button in the same thin frame; under the remote the frame itself fills
-                        // (nothing outside it) and grows 5%, and sinks for a moment when pressed.
+                        // Every button the same size in the same thin frame, its content in the middle; under
+                        // the remote the frame itself fills (nothing outside it) and grows 5%, and sinks
+                        // for a moment when pressed.
                         val scale by animateFloatAsState(if (pressedButton == name) .95f else if (trackButton == index) 1.05f else 1f,
                             spring(stiffness = 500f), label = "barButton")
                         Row(
                             Modifier.onGloballyPositioned { val x = it.positionInRoot().x + it.size.width / 2f; if (trackButtonX[name] != x) trackButtonX[name] = x }
                                 .graphicsLayer { scaleX = scale; scaleY = scale }
-                                .height(18.dp).clip(RoundedCornerShape(4.dp))
+                                .size(width = BarButtonWidth, height = 20.dp).clip(RoundedCornerShape(4.dp))
                                 .background(if (lit) ActivePalette.current.lit else Color.Transparent)
-                                .border(.75.dp, ink.copy(alpha = .45f), RoundedCornerShape(4.dp))
-                                .padding(horizontal = 4.dp),
+                                .border(.75.dp, ink.copy(alpha = .45f), RoundedCornerShape(4.dp)),
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             when (name) {
                                 "guide" -> BarLetters("EPG", ink)
                                 "subtitles" -> BarLetters("CC", ink)
-                                else -> TrackGlyph(name, ink)
+                                // Smaller beside a language, so both fit the button.
+                                else -> TrackGlyph(name, ink, if (code.isNotEmpty()) 13.dp else 16.dp)
                             }
-                            if (code.isNotEmpty()) Text(code, color = ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+                            if (code.isNotEmpty()) Text(code, Modifier.padding(start = 3.dp), color = ink, fontSize = 11.sp, lineHeight = 11.sp, maxLines = 1,
+                                style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
                         }
                     }
                     // How far the programme on now has gone: a thin, faint line of fixed length, always
@@ -1127,8 +1130,9 @@ private val TrackWheelRow = 30.dp
 private val GuideWheelWidth = 300.dp
 private val GuideWheelRow = 34.dp
 
-/** The room of the group under the channel's name, and the length of the programme line. */
+/** The most room of the group under the channel's name, every button's size, and the length of the programme line. */
 private val BarLabelWidth = 110.dp
+private val BarButtonWidth = 40.dp
 private val BarProgressWidth = 80.dp
 
 /** A bar mark made of letters ("EPG", "CC"), drawn inside the button's frame. */
@@ -1160,8 +1164,8 @@ private fun trackCode(group: Tracks.Group?, index: Int): String {
 
 /** The small marks of the bar's icons: a sound wave, three lines for more. */
 @Composable
-private fun TrackGlyph(name: String, ink: Color) {
-    Canvas(Modifier.size(16.dp)) {
+private fun TrackGlyph(name: String, ink: Color, glyph: androidx.compose.ui.unit.Dp = 16.dp) {
+    Canvas(Modifier.size(glyph)) {
         val w = size.width
         val h = size.height
         val line = 1.6.dp.toPx()
