@@ -276,7 +276,8 @@ fun regionsOf(sections: List<ChannelSection>, heads: Map<String, String>): Map<S
     var current: String? = null
     for (section in sections) {
         heads[section.token]?.let { current = it }
-        if (section.flag != null) current?.let { result[section.token] = it }
+        val placed = section.flag != null || (section.token.startsWith("__lang:") && section.token != "__lang:$OTHER")
+        if (placed) current?.let { result[section.token] = it }
     }
     return result
 }
@@ -289,6 +290,17 @@ fun regionsOf(sections: List<ChannelSection>, heads: Map<String, String>): Map<S
 fun shownSections(sections: List<ChannelSection>, heads: Map<String, String>, regions: Map<String, String>, open: String?): List<ChannelSection> =
     if (!open.isNullOrEmpty() && open in regions.values) sections.filter { regions[it.token] == open }
     else sections.filter { it.token in heads || regions[it.token] == null }
+
+/**
+ * Languages beyond the first [top] fold under one "More languages" heading (opened like a
+ * region), so a playlist with a hundred languages keeps a short list. The first ones are the
+ * app's language and the largest (the order of [sections]); "Other" stays last, outside the fold.
+ */
+fun foldLanguages(sections: List<ChannelSection>, top: Int = 10): Pair<List<ChannelSection>, Map<String, String>> {
+    val (known, other) = sections.partition { !it.token.endsWith(":$OTHER") }
+    if (known.size <= top + 1) return sections to emptyMap()
+    return (known + other) to mapOf(known[top].token to "More languages")
+}
 
 /**
  * Country sections gathered by region, so CH+ / CH− can jump from one region to the next. The

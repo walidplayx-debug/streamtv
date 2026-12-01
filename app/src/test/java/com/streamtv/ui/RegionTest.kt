@@ -47,4 +47,22 @@ class RegionTest {
         assertEquals(listOf("SA", "ZZ", "Other"), list.map { it.title })
         assertEquals("More countries", heads["__country:ZZ"])
     }
+
+    private fun language(code: String) = ChannelSection("__lang:$code", code, emptyList())
+
+    @Test fun languagesPastTheFirstTenFoldUnderOneHeading() {
+        val all = (1..14).map { language("l$it") } + language("zz")
+        val (list, heads) = foldLanguages(all)
+        assertEquals(mapOf("__lang:l11" to "More languages"), heads)
+        val regions = regionsOf(list, heads)
+        val closed = shownSections(list, heads, regions, null).map { it.title }
+        assertEquals((1..11).map { "l$it" } + "zz", closed)
+        val open = shownSections(list, heads, regions, "More languages").map { it.title }
+        assertEquals(listOf("l11", "l12", "l13", "l14"), open)
+    }
+
+    @Test fun fewLanguagesDoNotFold() {
+        val all = (1..11).map { language("l$it") }
+        assertEquals(emptyMap<String, String>(), foldLanguages(all).second)
+    }
 }

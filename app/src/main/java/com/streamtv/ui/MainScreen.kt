@@ -130,7 +130,6 @@ private val FocusBrush get() = ActivePalette.current.focusBrush
 /** Text on the focus colour: dark on white, white on blue. */
 private val OnFocus get() = ActivePalette.current.onLit
 private val PressBrush get() = ActivePalette.current.pressBrush
-private val LibraryBackdrop get() = ActivePalette.current.backdropBrush
 /** Dark glass: see-through black with a lit edge, brighter where the light falls (top left). */
 private val GlassFill get() = ActivePalette.current.glassFillBrush
 private val GlassEdge = Brush.linearGradient(listOf(Color(0x5CFFFFFF), Color(0x0FFFFFFF), Color(0x14FFFFFF), Color(0x38FFFFFF)))
@@ -414,7 +413,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     // Every page sits on the softer, less black backdrop.
     Column(
         Modifier.fillMaxSize()
-            .background(LibraryBackdrop)
+            .pageBackdrop()
             .padding(start = 48.dp, end = 48.dp, top = 27.dp, bottom = 27.dp)
     ) {
         // Back first returns to the tab bar; from the tab bar it leaves the app.
@@ -567,8 +566,12 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     // Where each entry is on screen, so its card can open right over it.
     val rowBounds = remember { HashMap<String, androidx.compose.ui.geometry.Rect>() }
     val liftFocus = remember { FocusRequester() }
-    // Countries come gathered by region (not while an entry is being moved).
-    val grouped = if (mode == GroupMode.Country && draft == null) byRegion(arranged) else null
+    // Countries come gathered by region, and languages past the first ten under one heading (not while an entry is being moved).
+    val grouped = if (draft != null) null else when (mode) {
+        GroupMode.Country -> byRegion(arranged)
+        GroupMode.Language -> foldLanguages(arranged)
+        else -> null
+    }
     val sections = draft ?: grouped?.first ?: arranged
     val regionHeads = grouped?.second.orEmpty()
     // "Last watched" is not in this list (it is in the player's side panel), to leave room for more lists.
@@ -601,6 +604,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     }
     Row(Modifier.fillMaxSize()) {
         val groupsState = rememberLazyListState()
+        var centreKey by remember { mutableStateOf<Any?>(null) }
+        CentreFocus(groupsState, centreKey)
         // While moving: keep the lifted entry focused and on screen as it travels.
         LaunchedEffect(moving, draft) {
             val token = moving ?: return@LaunchedEffect
@@ -689,9 +694,9 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         }) {
             LazyColumn(state = groupsState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (live.any { state.favorites.hasFavorite(it) }) {
-                    item { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", compact = true) { model.setSearchQuery("__favorites") } }
+                    item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }, compact = true) { model.setSearchQuery("__favorites") } }
                 }
-                item { FocusRow("All channels", live.size.toString(), query == "__all", compact = true) { model.setSearchQuery("__all") } }
+                item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }, compact = true) { model.setSearchQuery("__all") } }
                 // With region headings, the mode's own heading ("Countries") would only repeat them.
                 item {
                     if (regionHeads.isEmpty()) Text(t(mode.heading), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp))
@@ -701,7 +706,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     val held = remember { booleanArrayOf(false) }
                     val lifted = moving == item.token
                     val head = regionHeads[item.token]
-                    Column {
+                    Column(Modifier.onFocusChanged { if (it.hasFocus) centreKey = item.token }) {
                     // A region's own row: OK opens it (and closes the one open) or closes it. CH+ / CH− land here.
                     head?.let { region ->
                         val open = region == openRegion
@@ -905,6 +910,9 @@ private fun LibraryContent(
     }
     Row(Modifier.fillMaxSize()) {
         val menuState = rememberLazyListState()
+        var centreKey by remember { mutableStateOf<Any?>(null) }
+        CentreFocus(menuState, centreKey)
+        fun Modifier.centred(key: String) = onFocusChanged { if (it.hasFocus) centreKey = key }
         // Back from a title or the player, the chosen genre is brought back into view.
         LaunchedEffect(Unit) {
             val genreIndex = genres.keys.indexOf(section)
@@ -930,8 +938,8 @@ private fun LibraryContent(
                         item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites") { ui.search = ""; ui.section = "__favorites" } }
                     }
                     item { Text(t("GENRES"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
-                    items(genres.toList()) { (genre, list) ->
-                        FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre) { ui.search = ""; ui.section = genre }
+                    items(genres.toList(), key = { it.first }) { (genre, list) ->
+                        FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre)) { ui.search = ""; ui.section = genre }
                     }
                 }
                 ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -961,8 +969,10 @@ private fun LibraryContent(
                     item { MenuRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites") { ui.search = ""; ui.section = "__favorites" } }
                 }
                 item { Text(t("GENRES"), color = Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp)) }
-                items(genres.toList()) { (genre, list) ->
-                    MenuRow(genre, list.size.toString(), query.isEmpty() && section == genre) { ui.search = ""; ui.section = genre }
+                items(genres.toList(), key = { it.first }) { (genre, list) ->
+                    Box(Modifier.centred(genre)) {
+                        MenuRow(genre, list.size.toString(), query.isEmpty() && section == genre) { ui.search = ""; ui.section = genre }
+                    }
                 }
             }
             ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(top = 18.dp, bottom = 18.dp, end = 4.dp))
@@ -1731,6 +1741,31 @@ private fun GlideRow(state: LazyListState, focusedIndex: Int?) {
     }
 }
 
+/**
+ * Keeps the focused row of a side list in the middle while moving through it, so the eyes stay
+ * in one place and the rows coming next are in view. At the ends the list stops and the focus
+ * moves on. [key] is the focused row's item key.
+ */
+@Composable
+private fun CentreFocus(state: LazyListState, key: Any?) {
+    LaunchedEffect(key) {
+        if (key == null) return@LaunchedEffect
+        repeat(4) {
+            withFrameNanos { }
+            val info = state.layoutInfo
+            val row = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@LaunchedEffect
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+            try {
+                state.animateScrollBy((row.offset + row.size / 2 - middle).toFloat(), tween(180))
+                return@LaunchedEffect
+            } catch (e: CancellationException) {
+                // The built-in "keep the focus visible" scroll took over; try again on the next frame.
+                ensureActive()
+            }
+        }
+    }
+}
+
 /** After the player closes, puts focus back on the channel that was opened. */
 @Composable
 private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusRequester, onRestored: () -> Unit) {
@@ -2303,9 +2338,12 @@ private fun SettingsContent(
                     val hue = state.focusColour.substringBefore(':')
                     val shade = state.focusColour.substringAfter(':').toIntOrNull() ?: 0
                     Text(t("Highlight colour"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        for ((key, label) in FocusHues.zip(listOf("White", "Green", "Blue"))) {
-                            ChoiceBox(t(label), hue == key, Modifier.weight(1f)) { model.setFocusColour(key, shade) }
+                    for (row in FocusHues.zip(listOf("White", "Green", "Red", "Blue", "Blue grey")).chunked(3)) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            for ((key, label) in row) {
+                                ChoiceBox(t(label), hue == key, Modifier.weight(1f)) { model.setFocusColour(key, shade) }
+                            }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -2315,6 +2353,10 @@ private fun SettingsContent(
                             ChoiceBox(t(label), shade == i, Modifier.weight(1f)) { model.setFocusColour(hue, i) }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    Text(t("Background"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    BackdropPicker(state.backdrop, model::setBackdrop)
+                    Spacer(Modifier.height(24.dp))
                 }
                 // Compact rows, each one reachable with the remote; the action sits on its own row.
                 "Parental control" -> {
@@ -2366,6 +2408,41 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             contentAlignment = Alignment.Center
         ) {
             Text(t("Remove"), color = if (removeFocused) White else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/**
+ * The background, one row: left and right step through [Backdrops] and the page changes at once,
+ * so the screen itself is the preview.
+ */
+@Composable
+private fun BackdropPicker(index: Int, onPick: (Int) -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val count = Backdrops.size
+    val ink = if (focused) OnFocus else White
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).height(52.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (focused) FocusBrush else SolidColor(White.copy(alpha = .05f)))
+            .border(1.dp, White.copy(alpha = if (focused) .4f else .07f), RoundedCornerShape(14.dp))
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                val step = when (event.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
+                if (step != 0 && event.type == KeyEventType.KeyDown) onPick((index + step + count) % count)
+                step != 0
+            }
+            .focusable().padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("‹", color = ink.copy(alpha = .7f), fontSize = 22.sp)
+                Text(t(Backdrops.getOrElse(index) { Backdrops[0] }.name), Modifier.weight(1f), color = ink, fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
+                Text("${index + 1} / $count", color = ink.copy(alpha = .6f), fontSize = 14.sp)
+                Spacer(Modifier.width(12.dp))
+                Text("›", color = ink.copy(alpha = .7f), fontSize = 22.sp)
+            }
         }
     }
 }
@@ -2615,7 +2692,7 @@ fun StartCover(state: TvState) {
     }
     Hints.paused = !done
     AnimatedVisibility(visible = !done, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
-        Box(Modifier.fillMaxSize().background(LibraryBackdrop), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().pageBackdrop(), contentAlignment = Alignment.Center) {
             val pulse = remember { Animatable(.55f) }
             LaunchedEffect(Unit) {
                 while (true) {
