@@ -608,8 +608,22 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         val focusedSection = remember { intArrayOf(-1) }
         val lastArrow = remember { longArrayOf(0L) }
         val lastJump = remember { longArrayOf(0L) }
+        // While an arrow is held, a big card beside the list names the entry reached (flag, name,
+        // channels), as phones do when flicking through contacts: the moving list need not be read.
+        var bubble by remember { mutableStateOf<ChannelSection?>(null) }
+        val holding = remember { booleanArrayOf(false) }
+        val bubbleHide = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
         Box(Modifier.width(250.dp).fillMaxHeight().onPreviewKeyEvent { event ->
-            if (moving != null || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            if (moving != null) return@onPreviewKeyEvent false
+            if (event.type == KeyEventType.KeyUp && (event.key == Key.DirectionDown || event.key == Key.DirectionUp)) {
+                if (holding[0]) {
+                    holding[0] = false
+                    bubbleHide[0]?.cancel()
+                    bubbleHide[0] = listScope.launch { delay(600); bubble = null }
+                }
+                return@onPreviewKeyEvent false
+            }
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
                 // One jump at a time, at a calm pace: moving the focus six times per press made a
                 // held or hurried CH pile up hundreds of moves, freezing or closing the app.
@@ -629,6 +643,11 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     true
                 }
                 Key.DirectionDown, Key.DirectionUp -> {
+                    if (event.nativeKeyEvent.repeatCount > 0 && !holding[0]) {
+                        holding[0] = true
+                        bubbleHide[0]?.cancel()
+                        bubble = sections.getOrNull(focusedSection[0])
+                    }
                     val now = android.os.SystemClock.uptimeMillis()
                     if (event.nativeKeyEvent.repeatCount > 0 && now - lastArrow[0] < 125L) true
                     else { lastArrow[0] = now; false }
@@ -686,6 +705,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                         onFocus = {
                             val at = sections.indexOf(item)
                             focusedSection[0] = at
+                            if (holding[0]) bubble = item
                             // Only worth suggesting for an entry a little way down: the first ones are already on top.
                             if (sections.indexOf(item) >= 3) when (mode) {
                                 GroupMode.Country -> Hints.offer(context, "section_country", "Want this country first? Hold OK and move it up")
@@ -721,7 +741,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             ScrollIndicator(groupsState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
         }
         Spacer(Modifier.width(30.dp))
-        Column(Modifier.weight(1f)) {
+        Box(Modifier.weight(1f)) {
+        Column(Modifier.fillMaxSize()) {
             BoxWithConstraints {
             // How many channels CH+ / CH− jump (four rows of the grid below: same tile size,
             // spacing and side room), shown quietly beside the count once the list is longer than a jump.
@@ -741,6 +762,28 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             }
             Spacer(Modifier.height(14.dp))
             ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions)
+        }
+        AnimatedVisibility(
+            visible = bubble != null,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp),
+            enter = fadeIn(tween(120)), exit = fadeOut(tween(180))
+        ) {
+            // Kept while it fades out, so it does not go blank on the way.
+            val shown = remember { arrayOfNulls<ChannelSection>(1) }
+            bubble?.let { shown[0] = it }
+            shown[0]?.let { entry ->
+                Column(
+                    Modifier.widthIn(min = 160.dp).clip(RoundedCornerShape(20.dp)).background(ActivePalette.current.panel)
+                        .border(1.dp, White.copy(alpha = .16f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 28.dp, vertical = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    entry.flag?.let { CountryFlag(it, Modifier.size(60.dp, 40.dp)); Spacer(Modifier.height(10.dp)) }
+                    Text(t(entry.title), color = White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text("${entry.channels.size} ${t("channels")}", color = Muted, fontSize = 14.sp, maxLines = 1)
+                }
+            }
+        }
         }
     }
 }
