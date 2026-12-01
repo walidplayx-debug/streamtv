@@ -470,8 +470,9 @@ private fun TopNavigation(tab: String, onSelect: (String) -> Unit, tabFocus: Foc
             }
         }
         Box(Modifier.width(124.dp), contentAlignment = Alignment.CenterEnd) {
-            // Quiet in the corner: a little smaller and dimmed, so the eye goes to the content.
-            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(20.dp).graphicsLayer { alpha = .6f })
+            // Quiet in the corner: a little smaller, plain white and see-through, so the eye goes to the content.
+            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(20.dp).graphicsLayer { alpha = .6f },
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(White))
         }
     }
 }
