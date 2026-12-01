@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,10 +89,9 @@ fun AppUpdateSection() {
         }
         androidx.compose.foundation.layout.Box(
             Modifier.clip(RoundedCornerShape(50))
-                .background(
-                    if (focused) ActivePalette.current.focusBrush
-                    else SolidColor(Color.White.copy(alpha = .82f))
-                )
+                // Quiet like Settings' other buttons: a thin frame, lit only under the remote.
+                .background(if (focused) ActivePalette.current.focusBrush else SolidColor(Color.Transparent))
+                .border(1.dp, if (focused) Color.Transparent else Color.White.copy(alpha = .22f), RoundedCornerShape(50))
                 .onFocusChanged { focused = it.isFocused }
                 // Stays focusable while busy: a disabled button drops focus and it jumps to the tabs.
                 .clickable {
@@ -154,12 +154,12 @@ fun AppUpdateSection() {
                         }
                     }
                 }
-                .padding(horizontal = 25.dp, vertical = 14.dp)
+                .padding(horizontal = 18.dp, vertical = 9.dp)
         ) {
             Text(
                 translate(language, buttonLabel),
-                color = if (focused) Color.White else Color(0xFF101014),
-                fontSize = 17.sp
+                color = if (focused) Color.White else Color.White.copy(alpha = .72f),
+                fontSize = 15.sp
             )
         }
     }

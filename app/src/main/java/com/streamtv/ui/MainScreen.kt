@@ -2245,7 +2245,7 @@ private fun SleepWarning(onMore: () -> Unit, onDismiss: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(t("Playback stops in a minute"), color = Muted, fontSize = 16.sp)
             Spacer(Modifier.height(20.dp))
-            WhiteButton("30 more minutes", Modifier.focusRequester(button)) { onMore() }
+            WhiteButton("30 more minutes", Modifier.focusRequester(button), bright = true) { onMore() }
         }
         LaunchedEffect(Unit) { runCatching { button.requestFocus() } }
     }
@@ -2359,15 +2359,19 @@ private fun EmptyState(title: String, message: String, button: String, onClick: 
 }
 
 @Composable
-private fun WhiteButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun WhiteButton(text: String, modifier: Modifier = Modifier, bright: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (pressed) .95f else if (focused) 1.04f else 1f, spring(stiffness = 430f), label = "buttonScale")
+    // Settings' buttons are secondary: small, see-through with a thin frame, lit only under the
+    // remote. [bright] keeps the white one for a lone action that must be seen at once.
     Box(modifier.scale(scale).clip(CircleShape)
-        .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .82f)))
+        .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (bright) White.copy(alpha = .82f) else Color.Transparent))
+        .border(1.dp, if (bright || focused) Color.Transparent else White.copy(alpha = .22f), CircleShape)
         .onFocusChanged { focused = it.isFocused }
-        .clickable(onClick = press).padding(horizontal = 26.dp, vertical = 14.dp)) {
-        Text(t(text), color = if (focused && !pressed) White else Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        .clickable(onClick = press).padding(horizontal = if (bright) 26.dp else 18.dp, vertical = if (bright) 14.dp else 9.dp)) {
+        Text(t(text), color = if (focused && !pressed) White else if (bright) Ink else White.copy(alpha = .72f),
+            fontSize = if (bright) 18.sp else 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 
