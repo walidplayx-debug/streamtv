@@ -1201,8 +1201,8 @@ private fun TrackWheel(title: String, rows: List<MenuRow>, focused: Int) {
 
 /**
  * The guide list above the bar's "EPG" button: the channel's programmes, five at a time around the
- * one under the remote, in the style of the sound and subtitle menus. Below, what that programme
- * is about and, for one still to come, what OK does (remind of it). Reads in the app's language.
+ * one under the remote, in the style of the sound and subtitle menus. Below, for one still to come,
+ * what OK does (set or cancel a reminder). Reads in the app's language.
  */
 @Composable
 private fun GuideWheel(programs: List<EpgProgram>, focused: Int, reminded: Set<Long>) {
@@ -1262,9 +1262,9 @@ private fun GuideWheel(programs: List<EpgProgram>, focused: Int, reminded: Set<L
             else -> t("Press OK to set a reminder")
         }
         Box(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fillMaxWidth().height(1.dp).background(PlayerWhite.copy(alpha = .10f)))
-        Text(listOf(hint, program?.description.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "),
-            Modifier.padding(horizontal = 16.dp).padding(top = 6.dp).height(34.dp),
-            color = PlayerMuted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // Only what OK does, in the middle; the line keeps its room so the list does not jump.
+        Text(hint, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 6.dp).height(18.dp),
+            color = PlayerMuted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
     }
 }
