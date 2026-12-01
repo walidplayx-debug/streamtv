@@ -14,6 +14,7 @@ import com.streamtv.data.EpgRepository
 import com.streamtv.data.ChannelKind
 import com.streamtv.data.kind
 import com.streamtv.data.hasFavorite
+import com.streamtv.data.lastWatched
 import com.streamtv.data.LogoIndex
 import com.streamtv.data.XtreamAccount
 import com.streamtv.data.Season
@@ -187,7 +188,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // (It used to be downloaded again at every start, before anything could be watched.)
             val cached = withContext(Dispatchers.IO) { dao.getAll().map { it.toChannel() } }
             if (cached.isNotEmpty() && _state.value.channels.isEmpty()) {
-                _state.value = _state.value.copy(channels = cached, selected = cached.firstOrNull { it.id == lastChannelId } ?: cached.firstOrNull())
+                _state.value = _state.value.copy(channels = cached, selected = cached.lastWatched(lastChannelId) ?: cached.firstOrNull())
             }
             preferences.playlistUrl.collect { saved ->
                 // No playlist is bundled: a fresh install shows the welcome screen instead.
@@ -226,7 +227,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.lastChannelId.collect { id ->
                 lastChannelId = id
-                val last = _state.value.channels.firstOrNull { it.id == id }
+                val last = _state.value.channels.lastWatched(id)
                 // Never swap out what is playing: a movie open on screen stays the movie.
                 if (last != null && !_state.value.playing) _state.value = _state.value.copy(selected = last)
             }
@@ -382,7 +383,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val localUrl = "local://$fileName"
                     val updated = (_state.value.playlists.filterNot { it.url == localUrl } + PlaylistEntry(name, localUrl))
                     _state.value = _state.value.copy(
-                        channels = channels, selected = channels.firstOrNull { it.id == lastChannelId } ?: channels.firstOrNull(), loading = false,
+                        channels = channels, selected = channels.lastWatched(lastChannelId) ?: channels.firstOrNull(), loading = false,
                         tab = "Live TV", playlistName = name, playlistUrl = localUrl, playlists = updated
                     )
                     preferences.savePlaylists(updated.map { "${it.name}\t${it.url}" }.toSet())
@@ -466,7 +467,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         startPlaylistJob {
             _state.value = _state.value.copy(loading = true, error = null)
             runCatching { readChannels(entry.url) }.onSuccess { channels ->
-                _state.value = _state.value.copy(channels = channels, selected = channels.firstOrNull { it.id == lastChannelId } ?: channels.firstOrNull(), loading = false, tab = "Live TV")
+                _state.value = _state.value.copy(channels = channels, selected = channels.lastWatched(lastChannelId) ?: channels.firstOrNull(), loading = false, tab = "Live TV")
                 // Remembered as the active playlist, so the app reopens on it.
                 preferences.savePlaylist(entry.url)
                 dao.replaceAll(channels)
@@ -534,7 +535,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             rememberWatched(channel)
             return
         }
-        lastChannelId = channel.id
+        lastChannelId = channel.key
         val current = _state.value.queue
         val queue = from ?: if (current.any { it.key == channel.key }) current else _state.value.channels
         _state.value = _state.value.copy(
@@ -542,7 +543,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             queueTitle = title ?: if (from == null && queue === current) _state.value.queueTitle else "All channels"
         )
         rememberWatched(channel)
-        viewModelScope.launch { preferences.saveLastChannel(channel.id) }
+        viewModelScope.launch { preferences.saveLastChannel(channel.key) }
     }
     fun stopPlaying() { _state.value = _state.value.copy(playing = false) }
     /** Stops playback in [minutes] from now (0 turns it off). For tonight only: nothing is saved. */
@@ -562,10 +563,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (channels[next].key !in skip) { selected = channels[next]; break }
         }
         if (selected == null || selected.key == _state.value.selected?.key) return
-        lastChannelId = selected.id
+        lastChannelId = selected.key
         _state.value = _state.value.copy(selected = selected)
         rememberWatched(selected)
-        viewModelScope.launch { preferences.saveLastChannel(selected.id) }
+        viewModelScope.launch { preferences.saveLastChannel(selected.key) }
     }
     /** Remembers where a movie was left, so it can be resumed. Very start or very end: nothing to resume. */
     fun savePosition(channel: Channel, position: Long, duration: Long) {
@@ -587,7 +588,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             preferences.savePositions(_state.value.positions)
             preferences.saveRecent(updated)
             // It is also remembered as "the last channel"; forget that too.
-            if (lastChannelId == channel.id) { lastChannelId = ""; preferences.saveLastChannel("") }
+            if (lastChannelId == channel.key || lastChannelId == channel.id) { lastChannelId = ""; preferences.saveLastChannel("") }
         }
     }
     fun hideChannel(channel: Channel) {

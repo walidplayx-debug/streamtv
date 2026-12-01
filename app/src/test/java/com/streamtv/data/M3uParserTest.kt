@@ -117,4 +117,11 @@ class M3uParserTest {
         assertEquals(listOf("News", "Summer", "Story S01E01"), PlaylistRepository.refreshed(listOf(news), listOf(summer), listOf(news, spring, story)).map { it.name })
     }
 
+    @Test fun lastChannelIsTheStreamWatchedNotTheFirstWithItsId() {
+        val hd = Channel("bein1", "beIN 1 HD", "http://h/live/u/p/1.ts")
+        val fhd = Channel("bein1", "beIN 1 FHD", "http://h/live/u/p/2.ts")
+        assertEquals(fhd, listOf(hd, fhd).lastWatched(fhd.key))
+        // Older versions saved the shared id.
+        assertEquals(hd, listOf(hd, fhd).lastWatched("bein1"))
+    }
 }

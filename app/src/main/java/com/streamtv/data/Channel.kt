@@ -21,6 +21,9 @@ data class Channel(
  */
 fun Set<String>.hasFavorite(channel: Channel): Boolean = channel.key in this || channel.id in this
 
+/** The last channel watched, saved by its [Channel.key]; older versions saved the shared id. */
+fun List<Channel>.lastWatched(saved: String): Channel? = firstOrNull { it.key == saved } ?: firstOrNull { it.id == saved }
+
 
 fun Channel.detectedLanguage(): String {
     val explicit = language.lowercase()
