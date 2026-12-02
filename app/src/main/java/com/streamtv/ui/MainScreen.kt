@@ -2018,20 +2018,8 @@ private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, qual
         if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
         if (mark != null) TileLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp).height(18.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
-        // Playing now: three small sound bars on a dark chip in the top corner (beside the star when
-        // there is one), clear of the logo and its name. Still, not moving.
-        if (onAir) {
-            val bars = Accent
-            Canvas(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = if (favorite) 28.dp else 7.dp)
-                .size(20.dp, 17.dp).clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = .55f))) {
-                val w = 2.6.dp.toPx(); val gap = 2.dp.toPx(); val bottom = size.height - 3.dp.toPx()
-                val left = (size.width - (3 * w + 2 * gap)) / 2f
-                floatArrayOf(.45f, .8f, .35f).forEachIndexed { i, h ->
-                    val tall = (size.height - 6.dp.toPx()) * h
-                    drawRoundRect(bars, Offset(left + i * (w + gap), bottom - tall), Size(w, tall), CornerRadius(w / 2f))
-                }
-            }
-        }
+        // Playing now: a thin green stripe along the tile's foot, clear of the logo.
+        if (onAir) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Accent))
     }
 }
 
