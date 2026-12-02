@@ -65,4 +65,17 @@ class RegionTest {
         val all = (1..11).map { language("l$it") }
         assertEquals(emptyMap<String, String>(), foldLanguages(all).second)
     }
+
+    // Moving India to the top of Asia had moved all of Asia to the top of the list; a region now
+    // moves as one block, and a country only within its region.
+    @Test fun aRegionMovesAsOneBlock() {
+        val list = listOf("eg", "sa", "in", "jp", "fr", "zz").map { ChannelSection("__country:$it", it, emptyList()) }
+        val regions = mapOf("__country:eg" to "Arab", "__country:sa" to "Arab", "__country:in" to "Asia", "__country:jp" to "Asia", "__country:fr" to "Europe")
+        assertEquals(listOf("in", "jp", "eg", "sa", "fr", "zz"), moveRegion(list, "Asia", -1, regions).map { it.title })
+        assertEquals(listOf("eg", "sa", "fr", "in", "jp", "zz"), moveRegion(list, "Asia", 1, regions).map { it.title })
+        // Never past the entries outside any region ("Other" stays last).
+        assertEquals(list, moveRegion(list, "Europe", 1, regions))
+        assertEquals(true, sameRegion("__country:in", "__country:jp", regions))
+        assertEquals(false, sameRegion("__country:sa", "__country:in", regions))
+    }
 }

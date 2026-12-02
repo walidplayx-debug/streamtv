@@ -570,13 +570,17 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     var draft by remember { mutableStateOf<List<ChannelSection>?>(null) }
     var moving by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<ChannelSection?>(null) }
+    // A whole region being moved (held OK on its heading), and the heading whose menu is open.
+    var movingRegion by remember { mutableStateOf<String?>(null) }
+    var regionMenu by remember { mutableStateOf<String?>(null) }
     // Where each entry is on screen, so its card can open right over it.
     val rowBounds = remember { HashMap<String, androidx.compose.ui.geometry.Rect>() }
     val liftFocus = remember { FocusRequester() }
-    // Countries come gathered by region, and languages past the first ten under one heading (not while an entry is being moved).
-    val grouped = if (draft != null) null else when (mode) {
-        GroupMode.Country -> byRegion(arranged)
-        GroupMode.Language -> foldLanguages(arranged)
+    // Countries come gathered by region, and languages past the first ten under one heading, while
+    // moving too: a country moves inside its region, a region as one block.
+    val grouped = when (mode) {
+        GroupMode.Country -> byRegion(draft ?: arranged)
+        GroupMode.Language -> foldLanguages(draft ?: arranged)
         else -> null
     }
     val sections = draft ?: grouped?.first ?: arranged
@@ -617,7 +621,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         LaunchedEffect(moving, draft) {
             val token = moving ?: return@LaunchedEffect
             val top = (if (hasFavorites) 1 else 0) + 2
-            val index = top + sections.indexOfFirst { it.token == token }
+            val index = top + shown.indexOfFirst { it.token == token }
             val visible = groupsState.layoutInfo.visibleItemsInfo
             if (visible.isNotEmpty() && (index <= visible.first().index || index >= visible.last().index)) {
                 groupsState.animateScrollToItem((index - 3).coerceAtLeast(0))
@@ -646,7 +650,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         val firstFocus = remember { HashMap<String, FocusRequester>() }
         val backArmed = remember { booleanArrayOf(false) }
         Box(Modifier.width(250.dp).fillMaxHeight().onPreviewKeyEvent { event ->
-            if (moving != null) return@onPreviewKeyEvent false
+            if (moving != null || movingRegion != null) return@onPreviewKeyEvent false
             // Its release too, or the app would also take it as going back.
             if (event.type == KeyEventType.KeyUp && event.key == Key.Back && backArmed[0]) { backArmed[0] = false; return@onPreviewKeyEvent true }
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -714,8 +718,33 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     // A region's own row: OK opens it (and closes the one open) or closes it. CH+ / CH− land here.
                     head?.let { region ->
                         val open = region == openRegion
-                        FocusRow(region, "", false, compact = true,
-                            modifier = Modifier.padding(top = 6.dp).focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() }),
+                        val headHeld = remember { booleanArrayOf(false) }
+                        FocusRow(region, "", false, compact = true, lifted = movingRegion == region,
+                            modifier = Modifier.padding(top = 6.dp).focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() })
+                                .onGloballyPositioned { rowBounds["region:$region"] = it.boundsInWindow() }
+                                .onPreviewKeyEvent { event ->
+                                    val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
+                                    if (movingRegion == region) {
+                                        // Up and down move the whole region; OK or Back puts it down and saves the order.
+                                        val list = draft ?: return@onPreviewKeyEvent true
+                                        when {
+                                            event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp -> draft = moveRegion(list, region, -1, regions)
+                                            event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown -> draft = moveRegion(list, region, 1, regions)
+                                            event.type == KeyEventType.KeyUp && (ok || event.key == Key.Back) -> {
+                                                model.setSectionOrder(mode.key, list.map { it.token })
+                                                movingRegion = null; draft = null
+                                            }
+                                        }
+                                        true
+                                    } else when {
+                                        !ok -> false
+                                        // Held OK on a region's heading: its menu, to move the whole region.
+                                        event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> { headHeld[0] = false; false }
+                                        event.type == KeyEventType.KeyDown -> { if (!headHeld[0]) { headHeld[0] = true; regionMenu = region }; true }
+                                        event.type == KeyEventType.KeyUp && headHeld[0] -> { headHeld[0] = false; true }
+                                        else -> false
+                                    }
+                                },
                             leading = { Text(if (open) "▾" else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = 15.sp) },
                             onFocus = { focusedSection[0] = shown.indexOf(item) }
                         ) {
@@ -747,8 +776,9 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                                         }
                                         true
                                     } else event.key == Key.DirectionUp || event.key == Key.DirectionDown
-                                    event.key == Key.DirectionUp -> { if (at > 0) draft = list.toMutableList().apply { add(at - 1, removeAt(at)) }; true }
-                                    event.key == Key.DirectionDown -> { if (at < list.size - 1) draft = list.toMutableList().apply { add(at + 1, removeAt(at)) }; true }
+                                    // Only past a neighbour of the same region: India moves inside Asia, not out of it.
+                                    event.key == Key.DirectionUp -> { if (at > 0 && sameRegion(list[at - 1].token, item.token, regions)) draft = list.toMutableList().apply { add(at - 1, removeAt(at)) }; true }
+                                    event.key == Key.DirectionDown -> { if (at < list.size - 1 && sameRegion(list[at + 1].token, item.token, regions)) draft = list.toMutableList().apply { add(at + 1, removeAt(at)) }; true }
                                     ok || event.key == Key.Back -> true
                                     else -> true
                                 }
@@ -781,7 +811,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                 }
             }
             // While moving, a line at the foot of the list says how.
-            if (moving != null) {
+            if (moving != null || movingRegion != null) {
                 Text(
                     t("↑↓ to move · OK to drop"), Modifier.align(Alignment.BottomCenter).clip(CircleShape)
                         .background(ActivePalette.current.panel).padding(horizontal = 14.dp, vertical = 7.dp),
@@ -800,6 +830,25 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                         else model.hideSection(mode.key, picked.token)
                     }
                 )
+            }
+            // A region's heading held: one row, to move the whole region.
+            regionMenu?.let { region ->
+                FlipCardDialog(
+                    atEnd = false, pin = null, question = null,
+                    onPinSubmit = {}, onPinCancel = {}, onQuestionCancel = {},
+                    onDismiss = { regionMenu = null }, onIdle = { regionMenu = null }, options = null,
+                    menu = CardMenu(t(region), listOf(Triple("Move section", "move", "move")), rowBounds["region:$region"]) { id ->
+                        regionMenu = null
+                        if (id == "move") { draft = sections; movingRegion = region }
+                    }
+                )
+            }
+            // The moved region keeps the focus on its heading as it travels.
+            LaunchedEffect(movingRegion, draft) {
+                val region = movingRegion ?: return@LaunchedEffect
+                val head = regionHeads.entries.firstOrNull { it.value == region }?.key ?: return@LaunchedEffect
+                withFrameNanos { }
+                runCatching { sectionFocus[head]?.requestFocus() }
             }
             ScrollIndicator(groupsState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
         }

@@ -291,6 +291,24 @@ fun shownSections(sections: List<ChannelSection>, heads: Map<String, String>, re
     if (!open.isNullOrEmpty() && open in regions.values) sections.filter { regions[it.token] == open }
     else sections.filter { it.token in heads || regions[it.token] == null }
 
+/** Moves a whole region one block up ([step] -1) or down (+1); entries outside any region stay where they are. */
+fun moveRegion(list: List<ChannelSection>, region: String, step: Int, regions: Map<String, String>): List<ChannelSection> {
+    val blocks = mutableListOf<MutableList<ChannelSection>>()
+    for (section in list) {
+        val own = regions[section.token]
+        if (own != null && blocks.isNotEmpty() && regions[blocks.last().first().token] == own) blocks.last() += section
+        else blocks += mutableListOf(section)
+    }
+    val from = blocks.indexOfFirst { regions[it.first().token] == region }
+    val to = from + step
+    if (from < 0 || to !in blocks.indices || regions[blocks[to].first().token] == null) return list
+    java.util.Collections.swap(blocks, from, to)
+    return blocks.flatten()
+}
+
+/** A moved country only swaps with one of its own region (or, with no regions, with any). */
+fun sameRegion(a: String, b: String, regions: Map<String, String>): Boolean = regions[a] == regions[b]
+
 /**
  * Languages beyond the first [top] fold under one "More languages" heading (opened like a
  * region), so a playlist with a hundred languages keeps a short list. The first ones are the
