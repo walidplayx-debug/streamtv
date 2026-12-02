@@ -1291,8 +1291,9 @@ private fun GuideWheel(programs: List<EpgProgram>, focused: Int, reminded: Set<L
                             Spacer(Modifier.width(6.dp))
                             Text(t("Now"), Modifier.clip(RoundedCornerShape(5.dp))
                                 .background(if (lit) ActivePalette.current.onLit else ActivePalette.current.number).padding(horizontal = 5.dp),
-                                // Dark on the light mint, white on the dark tag of the lit row.
-                                color = if (lit) PlayerWhite else ActivePalette.current.onLit, fontSize = 11.sp, maxLines = 1)
+                                // On the lit row the tag is the row's colours swapped, so it reads with any focus
+                                // colour (white text on a white tag vanished with blue or red).
+                                color = if (lit) ActivePalette.current.lit else ActivePalette.current.onLit, fontSize = 11.sp, maxLines = 1)
                         }
                     }
                 }
