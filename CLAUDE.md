@@ -19,6 +19,8 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - Speaks Levantine Arabic: answer in the same, short, phone-friendly.
 - Often sends notes **in batches**: collect them, change nothing, until they write «خلص» / «تم».
 - Tests everything on a real TV and sends photos; trust them over your assumptions.
+- For every photo, video or note: say in a line or two what you understood, then ask
+  "anything else?". Change nothing until they say «خلص» / «اعمل هدول». Keep it casual, not formal.
 
 ## Design rules the owner settled (do not undo them)
 
