@@ -261,6 +261,8 @@ fun PlayerScreen(
         listTitle = lists[(listIndex + delta + lists.size) % lists.size].first
     }
 
+    // The picture's view, and the app's own subtitle view over it.
+    val playerView = remember { arrayOfNulls<PlayerView>(1) }
     // A fresh start always joins the stream at its live point, never where it dropped.
     fun restart() {
         failed = false
@@ -281,6 +283,8 @@ fun PlayerScreen(
             val pause = RetryPauses[autoRetries]
             autoRetries++
             buffering = true
+            // The last picture stays, frozen under the spinner, instead of a black flash on each try.
+            playerView[0]?.setKeepContentOnPlayerReset(true)
             player.stop()
             retryJob[0] = retryScope.launch { delay(pause); restart() }
         } else {
@@ -317,6 +321,8 @@ fun PlayerScreen(
         trackButton = -1; trackMenu = null
         buffering = true
         autoRetries = 0
+        // Another channel: its first picture comes on black, not on the last one's frozen frame.
+        playerView[0]?.setKeepContentOnPlayerReset(false)
         player.stop()
         player.setMediaSource(Players.stream(context, channel.url))
         player.prepare()
@@ -326,8 +332,6 @@ fun PlayerScreen(
     // the newest versions of these (made for the channel now playing), not the first ones.
     val streamProblem by rememberUpdatedState(newValue = { onStreamProblem() })
     val restartNow by rememberUpdatedState(newValue = { restart() })
-    // The picture's view, and the app's own subtitle view over it.
-    val playerView = remember { arrayOfNulls<PlayerView>(1) }
     val captionView = remember { arrayOfNulls<androidx.media3.ui.SubtitleView>(1) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
