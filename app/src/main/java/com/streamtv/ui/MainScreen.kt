@@ -12,6 +12,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import kotlinx.coroutines.CancellationException
@@ -2654,8 +2658,23 @@ fun StartCover(state: TvState) {
     Hints.paused = !done
     AnimatedVisibility(visible = !done, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
         Box(Modifier.fillMaxSize().pageBackdrop(), contentAlignment = Alignment.Center) {
-            // Only the wordmark, still: no movement while the app loads behind it.
-            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(66.dp))
+            // The wordmark stays still; under it three small dots light up one after another while
+            // the app loads (drawn in the draw phase only, so nothing else is rebuilt).
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(66.dp))
+                Spacer(Modifier.height(28.dp))
+                val phase by rememberInfiniteTransition(label = "loading").animateFloat(
+                    0f, 1f, infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "loadingDots"
+                )
+                val dot = ActivePalette.current.number
+                Canvas(Modifier.width(44.dp).height(8.dp)) {
+                    for (i in 0..2) {
+                        val glow = (kotlin.math.sin((phase * 2 * Math.PI - i * 1.0).toFloat()) + 1f) / 2f
+                        drawCircle(dot.copy(alpha = .25f + .75f * glow), radius = size.height / 2f,
+                            center = Offset(size.width * (i + .5f) / 3f, size.height / 2f))
+                    }
+                }
+            }
         }
     }
 }
