@@ -43,7 +43,9 @@ private fun withoutSymbols(text: String): String {
     while (i < text.length) {
         val cp = text.codePointAt(i)
         val type = Character.getType(cp)
-        val symbol = type == Character.OTHER_SYMBOL.toInt() || cp in 0xFE00..0xFE0F || cp == 0x200D || cp == 0x20E3
+        // Emoji newer than the TV's Android (🫤) are "unassigned" there: anything past 0x1F000 counts.
+        val symbol = type == Character.OTHER_SYMBOL.toInt() || cp >= 0x1F000 || cp in 0x2600..0x27BF ||
+            cp in 0xFE00..0xFE0F || cp == 0x200D || cp == 0x20E3
         out.append(if (symbol) " " else String(Character.toChars(cp)))
         i += Character.charCount(cp)
     }
