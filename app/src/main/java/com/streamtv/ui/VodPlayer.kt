@@ -825,7 +825,7 @@ internal fun PlayerMenu(title: String, rows: List<MenuRow>, focused: Int) {
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(fill).padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(if (row.checked) "✓" else "", Modifier.width(20.dp), color = if (lit) ink else ActivePalette.current.number, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Box(Modifier.width(20.dp)) { if (row.checked) RadioMark(true, ink = if (lit) ink else null, size = 13.dp) }
                     Column(Modifier.weight(1f)) {
                         Text(row.label, color = ink, fontSize = 14.sp, fontWeight = if (row.checked || row.opens) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)

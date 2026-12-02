@@ -83,6 +83,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -122,7 +123,7 @@ import java.util.Locale
 private val Ink get() = ActivePalette.current.ink
 private val White get() = ActivePalette.current.text
 private val Muted get() = ActivePalette.current.muted
-// The green, kept for what is chosen or on (✓, "Active"), the main button and what plays now.
+// The green, kept for what is chosen or on (the choice ring, "Active"), the main button and what plays now.
 private val Accent get() = ActivePalette.current.number
 private val Glass get() = ActivePalette.current.glass
 
@@ -2411,23 +2412,40 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
     }
 }
 
-/** A box to pick one of several (a language): a check mark on the chosen one. */
+/**
+ * The mark of a choice, everywhere one of several is picked: a ring, filled with a dot when chosen
+ * (green), empty otherwise. [ink] replaces the colours on a focused row.
+ */
+@Composable
+internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Color? = null, size: Dp = 16.dp) {
+    val on = ink ?: ActivePalette.current.number
+    val off = ink?.copy(alpha = .5f) ?: Color.White.copy(alpha = .35f)
+    Canvas(modifier.size(size)) {
+        val stroke = 2.dp.toPx()
+        drawCircle(if (chosen) on else off, radius = this.size.minDimension / 2f - stroke / 2f, style = Stroke(stroke))
+        if (chosen) drawCircle(on, radius = this.size.minDimension * .2f)
+    }
+}
+
+/** A box to pick one of several (a language): a ring before each, filled on the chosen one. */
 @Composable
 private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modifier, centred: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
         modifier.height(52.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else .05f)))
-            .border(1.dp, White.copy(alpha = if (focused) .4f else if (chosen) .2f else .07f), RoundedCornerShape(14.dp))
+            // A flat, matte box (no glass); the ring says which one is chosen.
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .06f)))
+            .border(1.dp, White.copy(alpha = if (focused) .4f else .08f), RoundedCornerShape(14.dp))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        RadioMark(chosen, ink = if (focused && !pressed) OnFocus else null)
+        Spacer(Modifier.width(12.dp))
         Text(label, Modifier.weight(1f), color = if (focused && !pressed) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = 17.sp,
             fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
             textAlign = if (centred) TextAlign.Center else TextAlign.Start, overflow = TextOverflow.Ellipsis)
-        if (chosen) Text("✓", color = if (focused) OnFocus else Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 

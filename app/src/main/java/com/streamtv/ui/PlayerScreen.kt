@@ -1228,7 +1228,8 @@ private fun TrackWheel(title: String, rows: List<MenuRow>, focused: Int) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        if (row.checked) Text("✓ ", color = ActivePalette.current.number, fontSize = 12.sp)
+                        RadioMark(row.checked, size = 12.dp)
+                        Spacer(Modifier.width(8.dp))
                         Text(row.label, color = if (distance == 0) PlayerWhite else PlayerMuted,
                             fontSize = if (distance == 0) 16.sp else 13.sp,
                             fontWeight = if (distance == 0) FontWeight.SemiBold else FontWeight.Normal,
