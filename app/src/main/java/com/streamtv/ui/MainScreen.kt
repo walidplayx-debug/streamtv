@@ -2635,6 +2635,10 @@ private fun WhiteButton(text: String, modifier: Modifier = Modifier, bright: Boo
 }
 
 
+/** True once the opening movement is over: until then the app behind it is not built. */
+var settled by mutableStateOf(false)
+    private set
+
 /**
  * Covers the first moments after the app opens with the wordmark, until the saved list is back:
  * no empty "no channels" page flashing by. Gone for good once it fades out.
@@ -2646,9 +2650,15 @@ fun StartCover(state: TvState) {
     LaunchedEffect(Unit) { delay(8000); waited = true }
     val starting = !state.ready ||
         (state.playlistUrl.isNotBlank() && state.channels.isEmpty() && state.error == null && !waited)
-    // Out of focus into focus, once; the cover stays at least until the wordmark is sharp.
+    // Out of focus into focus, once; the cover stays at least until the wordmark is sharp. It starts
+    // after the first frames are on screen, and the app behind is only built once it is done (see
+    // [StartCover.settled]): building both at once made the movement stutter on the TV.
     val focus = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { focus.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) {
+        repeat(3) { withFrameNanos { } }
+        focus.animateTo(1f, tween(1300, easing = FastOutSlowInEasing))
+        settled = true
+    }
     LaunchedEffect(starting) {
         if (!starting) {
             while (focus.value < 1f) delay(50)

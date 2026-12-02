@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
                     LocalLayoutDirection provides if (state.language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
                     androidx.compose.foundation.layout.Box {
-                        MainScreen(state, model)
+                        if (com.streamtv.ui.settled) MainScreen(state, model)
                         com.streamtv.ui.StartCover(state)
                         com.streamtv.ui.HintOverlay()
                     }
