@@ -85,6 +85,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -470,14 +471,9 @@ private fun TopNavigation(tab: String, onSelect: (String) -> Unit, tabFocus: Foc
             ) {
                 listOf("Live TV", "Search", "Movies", "Series", "Settings").forEach { item ->
                     val selected = tab == item
-                    FocusPill(item, selected, Modifier.weight(1f).fillMaxWidth().then(if (selected) Modifier.focusRequester(tabFocus) else Modifier)) { onSelect(item) }
+                    FocusPill(item, selected, Modifier.weight(1f).fillMaxWidth().then(if (selected) Modifier.focusRequester(tabFocus) else Modifier),
+                        alert = item == "Settings" && UpdateNotice.available) { onSelect(item) }
                 }
-            }
-            // A newer version is waiting: the mark sits on the end of the bar, beside Settings (the
-            // last tab), centred on its height and half over its edge. Drawn outside the bar's clip
-            // so it is never cut.
-            if (UpdateNotice.available) {
-                AlertBadge(Modifier.align(Alignment.CenterEnd).offset(x = 8.dp), size = 24.dp)
             }
         }
         Box(Modifier.width(124.dp), contentAlignment = Alignment.CenterEnd) {
@@ -510,7 +506,7 @@ private fun Clock() {
 }
 
 @Composable
-private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modifier, alert: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (pressed) .95f else if (focused) 1.04f else 1f, spring(stiffness = 500f), label = "pillScale")
@@ -537,15 +533,20 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
         // A word too long for its tab is drawn smaller rather than cut off.
         val label = t(text)
         var fontSize by remember(label) { mutableStateOf(16f) }
-        Text(
-            label,
-            color = if (focused) OnFocus else White.copy(alpha = if (selected) .98f else .72f),
-            fontSize = fontSize.sp,
-            maxLines = 1,
-            softWrap = false,
-            fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Medium,
-            onTextLayout = { layout -> if (layout.hasVisualOverflow && fontSize > 10f) fontSize -= 1f }
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                Modifier.weight(1f, fill = false),
+                color = if (focused) OnFocus else White.copy(alpha = if (selected) .98f else .72f),
+                fontSize = fontSize.sp,
+                maxLines = 1,
+                softWrap = false,
+                fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Medium,
+                onTextLayout = { layout -> if (layout.hasVisualOverflow && fontSize > 10f) fontSize -= 1f }
+            )
+            // A newer version is waiting: a small red dot right beside the word, inside the tab.
+            if (alert) { Spacer(Modifier.width(6.dp)); AlertBadge() }
+        }
     }
 }
 
@@ -703,11 +704,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }, compact = true) { model.setSearchQuery("__favorites") } }
                 }
                 item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }, compact = true) { model.setSearchQuery("__all") } }
-                // With region headings, the mode's own heading ("Countries") would only repeat them.
-                item {
-                    if (regionHeads.isEmpty()) Text(t(mode.heading), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp))
-                    else Spacer(Modifier.height(4.dp))
-                }
+                // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
+                item { Text(t(mode.heading), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
                 items(shown, key = { it.token }) { item ->
                     val held = remember { booleanArrayOf(false) }
                     val lifted = moving == item.token
@@ -1971,7 +1969,20 @@ private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, qual
         if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
         if (mark != null) TileLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp).height(18.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
-        if (onAir) Box(Modifier.align(Alignment.BottomEnd).padding(bottom = 7.dp, end = 8.dp).size(8.dp).clip(CircleShape).background(Accent))
+        // Playing now: three small sound bars on a dark chip in the top corner (beside the star when
+        // there is one), clear of the logo and its name. Still, not moving.
+        if (onAir) {
+            val bars = Accent
+            Canvas(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = if (favorite) 28.dp else 7.dp)
+                .size(20.dp, 17.dp).clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = .55f))) {
+                val w = 2.6.dp.toPx(); val gap = 2.dp.toPx(); val bottom = size.height - 3.dp.toPx()
+                val left = (size.width - (3 * w + 2 * gap)) / 2f
+                floatArrayOf(.45f, .8f, .35f).forEachIndexed { i, h ->
+                    val tall = (size.height - 6.dp.toPx()) * h
+                    drawRoundRect(bars, Offset(left + i * (w + gap), bottom - tall), Size(w, tall), CornerRadius(w / 2f))
+                }
+            }
+        }
     }
 }
 
@@ -2476,7 +2487,7 @@ private fun ReminderCard(due: Reminder, channelName: String, auto: Boolean, onGo
                     .padding(horizontal = 18.dp, vertical = 14.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BellGlyph(ActivePalette.current.number, 15.dp)
+                    BellGlyph(ActivePalette.current.number, 20.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(listOf(t("Starts now"), channelName).filter { it.isNotBlank() }.joinToString(" · "),
                         color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2590,8 +2601,9 @@ private fun FocusRow(
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
         .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
-        Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (alert) AlertBadge(size = 22.dp) else Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 16.sp)
+        Text(t(title), Modifier.weight(1f, fill = !alert), color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // The update dot sits right beside the word, as on the Settings tab.
+        if (alert) { Spacer(Modifier.width(8.dp)); AlertBadge(); Spacer(Modifier.weight(1f)) } else Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 16.sp)
     }
 }
 

@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -1315,20 +1317,16 @@ private fun GuideWheel(programs: List<EpgProgram>, focused: Int, reminded: Set<L
 
 /** A small bell: a programme with a reminder, in the guide list and on the reminder card. */
 @Composable
-internal fun BellGlyph(ink: Color, size: androidx.compose.ui.unit.Dp = 13.dp) {
+internal fun BellGlyph(ink: Color, size: androidx.compose.ui.unit.Dp = 19.dp) {
+    // A rounded, filled bell with its clapper (drawn on a 24-unit square, then scaled).
+    val bell = remember {
+        PathParser().parsePathString(
+            "M12 2.5a1.3 1.3 0 0 1 1.3 1.3v.6A6.5 6.5 0 0 1 18.5 11v4.5l1.8 2.4c.4.5 0 1.1-.6 1.1H4.3c-.6 0-1-.6-.6-1.1" +
+                "l1.8-2.4V11a6.5 6.5 0 0 1 5.2-6.6v-.6A1.3 1.3 0 0 1 12 2.5zM9.5 20.5a2.5 2.5 0 0 0 5 0z"
+        ).toPath()
+    }
     Canvas(Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val body = androidx.compose.ui.graphics.Path().apply {
-            moveTo(w * .16f, h * .76f)
-            lineTo(w * .26f, h * .62f)
-            lineTo(w * .26f, h * .44f)
-            cubicTo(w * .26f, h * .10f, w * .74f, h * .10f, w * .74f, h * .44f)
-            lineTo(w * .74f, h * .62f)
-            lineTo(w * .84f, h * .76f)
-            close()
-        }
-        drawPath(body, ink)
-        drawCircle(ink, radius = w * .09f, center = Offset(w * .5f, h * .86f))
+        val k = this.size.minDimension / 24f
+        scale(k, k, pivot = Offset.Zero) { drawPath(bell, ink) }
     }
 }
