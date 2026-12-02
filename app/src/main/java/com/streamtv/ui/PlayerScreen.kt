@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -458,6 +460,12 @@ fun PlayerScreen(
         }
     }
     val showErrorCard = failed && overlayState != OverlayState.ChannelList
+    // Left alone for a minute, the error card steps back to the channels (focus on this one),
+    // rather than staying up for ever or zapping on by itself. Any key starts the minute again.
+    var keyTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(showErrorCard, keyTick) {
+        if (showErrorCard) { delay(60_000); onBack() }
+    }
     LaunchedEffect(overlayState == OverlayState.ChannelList, showErrorCard) {
         when {
             overlayState == OverlayState.ChannelList -> Unit
@@ -505,6 +513,7 @@ fun PlayerScreen(
         Modifier.fillMaxSize().background(Color.Black)
             .focusRequester(playerFocusRequester).focusable()
             .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) keyTick++
                 val listOpen = overlayState == OverlayState.ChannelList
                 if (event.type == KeyEventType.KeyUp) {
                     return@onPreviewKeyEvent when (event.key) {
@@ -670,21 +679,22 @@ fun PlayerScreen(
 
         if (showErrorCard) {
             Column(
-                Modifier.align(Alignment.Center).width(440.dp).clip(RoundedCornerShape(28.dp))
+                Modifier.align(Alignment.Center).width(360.dp).clip(RoundedCornerShape(22.dp))
                     .background(ActivePalette.current.panel)
-                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(28.dp))
-                    .padding(horizontal = 28.dp, vertical = 24.dp),
+                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(22.dp))
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(t("Can't play this channel"), color = PlayerWhite, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Text(channelDisplayName(channel.name), color = PlayerMuted, fontSize = 16.sp,
+                Text(t("Can't play this channel"), color = PlayerWhite, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Text(channelDisplayName(channel.name), color = PlayerMuted, fontSize = 14.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
-                Text(t("The stream is not responding right now."), color = PlayerMuted, fontSize = 14.sp,
-                    textAlign = TextAlign.Center)
-                Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                // Its own direction from its words: in Arabic the full stop ends up on the left.
+                Text(t("The stream is not responding right now."), color = PlayerMuted, fontSize = 13.sp,
+                    textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CardButton("Retry", Modifier.focusRequester(retryFocusRequester)) { autoRetries = 0; restart() }
                     CardButton("Next channel") { onZap(1) }
                 }
@@ -1076,10 +1086,10 @@ private fun CardButton(label: String, modifier: Modifier = Modifier, onClick: ()
             .border(1.dp, PlayerGlassBorder, CircleShape)
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(t(label), color = if (focused) ActivePalette.current.onLit else PlayerWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Text(t(label), color = if (focused) ActivePalette.current.onLit else PlayerWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
