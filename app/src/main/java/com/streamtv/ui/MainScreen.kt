@@ -539,7 +539,7 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
         var fontSize by remember(label) { mutableStateOf(16f) }
         Text(
             label,
-            color = if (focused && !pressed) OnFocus else White.copy(alpha = if (selected) .98f else .72f),
+            color = if (focused) OnFocus else White.copy(alpha = if (selected) .98f else .72f),
             fontSize = fontSize.sp,
             maxLines = 1,
             softWrap = false,
@@ -1680,9 +1680,9 @@ private fun WelcomeCard(title: String, description: String, modifier: Modifier =
             .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(t(title), color = if (focused && !pressed) OnFocus else White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(t(title), color = if (focused) OnFocus else White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         Spacer(Modifier.height(6.dp))
-        Text(t(description), color = if (focused && !pressed) OnFocus.copy(alpha = .8f) else White.copy(alpha = .6f), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 3)
+        Text(t(description), color = if (focused) OnFocus.copy(alpha = .8f) else White.copy(alpha = .6f), fontSize = 14.sp, lineHeight = 19.sp, maxLines = 3)
     }
 }
 
@@ -2179,7 +2179,7 @@ private fun SearchKey(label: String, modifier: Modifier = Modifier, outlined: Bo
             .clickable(onClick = press),
         contentAlignment = Alignment.Center
     ) {
-        val ink = if (focused && !pressed) OnFocus else White.copy(alpha = .8f)
+        val ink = if (focused) OnFocus else White.copy(alpha = .8f)
         if (label == GlobeKey) Globe(ink, Modifier.size(20.dp))
         else Text(t(label), color = ink, fontSize = if (outlined) 15.sp else 19.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
@@ -2392,7 +2392,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
         ) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(entry.name, Modifier.weight(1f, fill = false), color = if (focused && !pressed) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(entry.name, Modifier.weight(1f, fill = false), color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // The playing list's channel counts, beside its name.
                     detail?.let { Text("  ·  $it", color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1) }
                 }
@@ -2441,9 +2441,9 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioMark(chosen, ink = if (focused && !pressed) OnFocus else null)
+        RadioMark(chosen, ink = if (focused) OnFocus else null)
         Spacer(Modifier.width(12.dp))
-        Text(label, Modifier.weight(1f), color = if (focused && !pressed) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = 17.sp,
+        Text(label, Modifier.weight(1f), color = if (focused) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = 17.sp,
             fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
             textAlign = if (centred) TextAlign.Center else TextAlign.Start, overflow = TextOverflow.Ellipsis)
     }
@@ -2552,7 +2552,7 @@ private fun SettingItem(title: String, value: String, action: String? = null, on
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(t(title), color = if (focused && !pressed) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(t(title), color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(t(value), color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (action != null) {
@@ -2590,7 +2590,7 @@ private fun FocusRow(
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
         .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
-        Text(t(title), Modifier.weight(1f), color = if (focused && !pressed) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (alert) AlertBadge(size = 22.dp) else Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 16.sp)
     }
 }
@@ -2608,7 +2608,7 @@ private fun MenuRow(title: String, trailing: String, selected: Boolean, onClick:
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(t(title), Modifier.weight(1f), color = if (focused && !pressed) OnFocus else if (selected) White else White.copy(alpha = .62f), fontSize = 15.sp,
+        Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .62f), fontSize = 15.sp,
             fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(6.dp))
         Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 12.sp)
@@ -2652,7 +2652,7 @@ private fun WhiteButton(text: String, modifier: Modifier = Modifier, bright: Boo
         .border(1.dp, if (bright || focused) Color.Transparent else White.copy(alpha = .22f), CircleShape)
         .onFocusChanged { focused = it.isFocused }
         .clickable(onClick = press).padding(horizontal = if (bright) 26.dp else 18.dp, vertical = if (bright) 14.dp else 9.dp)) {
-        Text(t(text), color = if (focused && !pressed) OnFocus else if (bright) Ink else White.copy(alpha = .72f),
+        Text(t(text), color = if (focused) OnFocus else if (bright) Ink else White.copy(alpha = .72f),
             fontSize = if (bright) 18.sp else 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }

@@ -113,7 +113,9 @@ internal fun focusColours(hue: String, shade: Int): Pair<Color, Color> {
 /** [Palettes.Default] with the chosen focus colour in every place a focus is drawn. */
 internal fun paletteWithFocus(hue: String, shade: Int): StvPalette {
     val (fill, ink) = focusColours(hue, shade)
-    return Palettes.Default.copy(focus = listOf(fill, fill), listFocus = listOf(fill, fill), lit = fill, onLit = ink)
+    // A press keeps the focus colour (the row shrinks a touch): a different, light press colour made
+    // the white text on it vanish for a moment.
+    return Palettes.Default.copy(focus = listOf(fill, fill), listFocus = listOf(fill, fill), lit = fill, onLit = ink, press = listOf(fill, fill))
 }
 
 /** The page backdrop with its glows (if any), under a faint dark veil so text stays easy to read. */
