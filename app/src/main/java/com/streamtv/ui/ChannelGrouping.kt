@@ -52,7 +52,8 @@ fun channelSections(live: List<Channel>, mode: GroupMode, appLanguage: String): 
     GroupMode.Country -> {
         val shownIn = Locale.forLanguageTag(appLanguage)
         // Countries speaking the app's language first, then the Arab countries, then the rest; by size within each.
-        val byCountry = ranked(live, { code -> CountryLanguage[code].let { if (it == appLanguage) 0 else if (it == "ar") 1 else 2 } }) { countriesOf(it) }
+        val byCategory = categoryCountries(live.mapTo(HashSet()) { it.group })
+        val byCountry = ranked(live, { code -> CountryLanguage[code].let { if (it == appLanguage) 0 else if (it == "ar") 1 else 2 } }) { countriesOf(it, byCategory) }
         // A playlist that names the country of hardly any channel (many Xtream providers) would be
         // one "Other" holding everything: its own categories say more.
         val unplaced = byCountry.firstOrNull { it.first == OTHER }?.second?.size ?: 0
@@ -187,7 +188,7 @@ private fun languageName(code: String, shownIn: Locale): String =
 
 private val countryCodes: Set<String> by lazy { Locale.getISOCountries().toSet() }
 
-private fun countriesOf(channel: Channel): Set<String> {
+private fun countriesOf(channel: Channel, byCategory: Map<String, Set<String>>? = null): Set<String> {
     val tagged = channel.country.split(';', ',', '/').map { it.trim().uppercase() }
         .map { if (it == "UK") "GB" else it }.filter { it in countryCodes }.toSet()
     if (tagged.isNotEmpty()) return tagged
@@ -199,11 +200,11 @@ private fun countriesOf(channel: Channel): Set<String> {
     // "AR | " in IPTV lists means Arabic, not Argentina, so it says nothing about a country.
     val prefix = prefixOf(channel)?.uppercase()?.let { if (it == "UK") "GB" else it }
     if (prefix != null && prefix != "AR" && prefix in countryCodes) return setOf(prefix)
-    return groupCountries(channel.group)
+    return byCategory?.get(channel.group) ?: groupCountries(channel.group)
 }
 
 /** Letters only, Arabic alefs made one ("الأردن" = "الاردن"), padded with spaces to match whole words. */
-private fun countryText(text: String) = " " + text.lowercase().replace(Regex("[أإآ]"), "ا").split(nonLetters).filter { it.isNotEmpty() }.joinToString(" ") + " "
+private fun countryText(text: String) = " " + text.replace('İ', 'I').lowercase().replace(Regex("[أإآ]"), "ا").split(nonLetters).filter { it.isNotEmpty() }.joinToString(" ") + " "
 
 /** Country names, in English and in Arabic (usual and short), and the usual abbreviations -> code. */
 private val countryWords: Map<String, String> by lazy {
@@ -213,12 +214,14 @@ private val countryWords: Map<String, String> by lazy {
             val name = countryText(Locale("", code).getDisplayCountry(shownIn)).trim()
             if (name.length >= 3) map[name] = code
         }
+        // In the country's own language too: "Deutschland", "Hrvatska", "España".
+        CountryLanguage[code]?.let { lang -> countryText(Locale(lang, code).getDisplayCountry(Locale(lang))).trim().takeIf { it.length >= 3 }?.let { map[it] = code } }
         ShortCountryNames[code]?.filterKeys { it == "en" || it == "ar" }?.values?.forEach { countryText(it).trim().takeIf { n -> n.length >= 3 }?.let { n -> map[n] = code } }
     }
     listOf(
         "ksa" to "SA", "saudi" to "SA", "السعوديه" to "SA", "السعودية" to "SA", "uae" to "AE", "emirates" to "AE", "الامارات" to "AE",
         "usa" to "US", "england" to "GB", "الاردن" to "JO", "سوريا" to "SY", "syria" to "SY", "palestine" to "PS", "فلسطين" to "PS",
-        "turkey" to "TR", "turkiye" to "TR", "تركيا" to "TR", "ايران" to "IR"
+        "turkey" to "TR", "turkiye" to "TR", "تركيا" to "TR", "ايران" to "IR", "newzealand" to "NZ", "bosna" to "BA"
     ).forEach { (word, code) -> map[countryText(word).trim()] = code }
     map
 }
@@ -237,6 +240,44 @@ private fun groupCountries(group: String): Set<String> {
 }
 
 private val groupCountryCache = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+
+/** The code in front of a provider's category: "DE ⚡ Sky Sport", "TR ⚡ Spor", "USA ⚡ NEWS", "İN ⚡ india". */
+private val categoryCode = Regex("""^[^\p{L}]*(\p{L}{1,5})\s*[⚡:|\]]""")
+
+/**
+ * The countries of a provider's categories, read as a whole. Providers put a code in front
+ * ("DE ⚡ Germany", "DE ⚡ Sky Sport") and name the country in only some of them: a code is learnt
+ * from the categories that name its country, and then places those that do not. A code used for two
+ * countries ("BG ⚡ Belgium", "BG ⚡ Bulgaria") is left to the names. A code never explained counts as
+ * a country code when several categories use it ("RU ⚡ Кино", "RU ⚡ Спорт"), never "AR" (Arabic).
+ */
+internal fun categoryCountries(categories: Collection<String>): Map<String, Set<String>> {
+    val codeOf = categories.associateWith { categoryCode.find(it)?.groupValues?.get(1)?.replace('İ', 'I')?.uppercase() }
+    val learnt = HashMap<String, MutableSet<String>>()
+    val teachers = HashMap<String, Int>()
+    for (category in categories) {
+        val code = codeOf[category] ?: continue
+        val named = groupCountries(category)
+        if (named.size == 1) { learnt.getOrPut(code) { HashSet() } += named; teachers[code] = (teachers[code] ?: 0) + 1 }
+    }
+    // One category is weak proof ("VIP ⚡ JORDAN" does not make "VIP" Jordan), unless the code looks
+    // like the country's: "USA" for US, "SWIS" for Switzerland, "SL" for Slovenia.
+    fun looksLike(code: String, country: String) = code == country || code == runCatching { Locale("", country).isO3Country }.getOrNull() ||
+        Locale("", country).getDisplayCountry(Locale.ENGLISH).replace(" ", "").uppercase().startsWith(code)
+    learnt.entries.removeAll { (code, set) -> set.size == 1 && (teachers[code] ?: 0) < 2 && !looksLike(code, set.first()) }
+    val uses = codeOf.values.filterNotNull().groupingBy { it }.eachCount()
+    return categories.associateWith { category ->
+        val code = codeOf[category]
+        val taught = code?.let { learnt[it] }
+        val iso = code?.let { if (it == "UK") "GB" else it }
+        when {
+            taught != null && taught.size == 1 -> taught
+            else -> groupCountries(category).ifEmpty {
+                if (iso != null && iso != "AR" && iso in countryCodes && (uses[code] ?: 0) >= 2 && taught.isNullOrEmpty()) setOf(iso) else emptySet()
+            }
+        }
+    }
+}
 
 /** A country named in the app's language: "France", "السعودية" (the short name when the usual one is long). */
 internal fun countryName(code: String, shownIn: Locale): String =

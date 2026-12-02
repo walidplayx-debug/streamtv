@@ -26,4 +26,15 @@ class GroupCountryTest {
         val sections = channelSections(live, GroupMode.Country, "en")
         assertEquals(mapOf("__country:FR" to 3, "__country:zz" to 2), sections.associate { it.token to it.channels.size })
     }
+
+    @Test fun aCodeLearntFromTheCategoriesThatNameTheCountry() {
+        val cats = listOf("DE ⚡ Germany™️", "DE ⚡ Sky Sport™️", "BG ⚡ Belgium ™️", "BG ⚡ Bulgaria", "RU ⚡ Кино ™️", "RU ⚡ Спорт ™️", "WS ⚡ World Sport ™️", "İN ⚡ india", "İN ⚡ Sport")
+        val found = categoryCountries(cats)
+        assertEquals(setOf("DE"), found["DE ⚡ Sky Sport™️"])
+        assertEquals(setOf("BE"), found["BG ⚡ Belgium ™️"])
+        assertEquals(setOf("BG"), found["BG ⚡ Bulgaria"])
+        assertEquals(setOf("RU"), found["RU ⚡ Кино ™️"])
+        assertEquals(emptySet<String>(), found["WS ⚡ World Sport ™️"])
+        assertEquals(setOf("IN"), found["İN ⚡ Sport"])
+    }
 }
