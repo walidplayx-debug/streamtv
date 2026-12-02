@@ -44,6 +44,14 @@ class GuideTest {
         assertEquals(true, reminderNeeded(due, playing = false, watching = news))
     }
 
+    // The TV slept all night with the app in memory: the reminder's wait ran on after waking, hours
+    // after the programme. Such a reminder is dropped; one just a minute late still shows.
+    @Test fun aReminderLongPastItsProgrammeIsDropped() {
+        val due = Reminder(news.key, 1_000_000, "Late")
+        assertEquals(false, reminderNeeded(due, playing = false, watching = null, now = 1_000_000 + 8L * 60 * 60 * 1000))
+        assertEquals(true, reminderNeeded(due, playing = false, watching = null, now = 1_000_000 + 60_000))
+    }
+
     @Test fun aReminderIsKeptPerChannelAndStart() {
         val record = reminderRecord(news, show("news.ps", "Late", 300))
         assertEquals(Reminder(news.key, 300, "Late"), Reminder.of(record))

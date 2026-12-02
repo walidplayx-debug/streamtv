@@ -186,7 +186,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             // Reminders of programmes that started while the app was closed are dropped.
             val saved = preferences.reminders.first()
-            val missed = saved.filter { (Reminder.of(it)?.start ?: 0L) < System.currentTimeMillis() - ReminderLateMillis }.toSet()
+            val missed = saved.filter { (Reminder.of(it)?.start ?: 0L) < System.currentTimeMillis() - REMINDER_LATE_MILLIS }.toSet()
             _state.value = _state.value.copy(reminders = saved - missed)
             if (missed.isNotEmpty()) preferences.saveReminders(saved - missed)
             scheduleReminders()
@@ -544,7 +544,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         reminderJob = viewModelScope.launch {
             delay((next.second.start - System.currentTimeMillis()).coerceAtLeast(0L))
             val reminders = _state.value.reminders - next.first
-            val needed = reminderNeeded(next.second, _state.value.playing, _state.value.selected)
+            val needed = reminderNeeded(next.second, _state.value.playing, _state.value.selected, System.currentTimeMillis())
             _state.value = _state.value.copy(reminders = reminders, reminderDue = if (needed) next.second else _state.value.reminderDue)
             preferences.saveReminders(reminders)
             scheduleReminders()
@@ -561,8 +561,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     private companion object {
         const val EpgMaxAgeMillis = 6L * 60 * 60 * 1000
-        /** A reminder still shows this long after its programme started (the app was opened just then). */
-        const val ReminderLateMillis = 5L * 60 * 1000
         /** A cached playlist older than this is downloaded again (quietly) at start. */
         const val CacheMaxAgeMillis = 24L * 60 * 60 * 1000
     }
@@ -824,9 +822,15 @@ data class Reminder(val channelKey: String, val start: Long, val title: String) 
     }
 }
 
-/** A reminder is worth showing unless its channel is the one already playing. */
-internal fun reminderNeeded(due: Reminder, playing: Boolean, watching: Channel?): Boolean =
-    !(playing && watching?.key == due.channelKey)
+/**
+ * A reminder is worth showing unless its channel is the one already playing, or its programme
+ * began long ago ([REMINDER_LATE_MILLIS]): a TV asleep overnight lets the wait run on after waking.
+ */
+internal fun reminderNeeded(due: Reminder, playing: Boolean, watching: Channel?, now: Long = due.start): Boolean =
+    now - due.start <= REMINDER_LATE_MILLIS && !(playing && watching?.key == due.channelKey)
+
+/** A reminder still shows this long after its programme started (the app was opened just then). */
+internal const val REMINDER_LATE_MILLIS = 5L * 60 * 1000
 
 /** How a reminder is saved: "channel key<TAB>start<TAB>title". */
 internal fun reminderRecord(channel: Channel, program: EpgProgram): String =
