@@ -2174,15 +2174,8 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
         }
         Spacer(Modifier.width(28.dp))
         Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 24f }) {
+            // No filter tabs: one search over everything, the results start at the top.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.clip(CircleShape).background(Glass.copy(alpha = .72f)).padding(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    for (item in listOf("All", "Live TV", "Movies", "Series")) {
-                        FocusPill(item, scope == item) { scope = item }
-                    }
-                }
                 Spacer(Modifier.weight(1f))
                 Text(if (q.isNotEmpty()) "${matches.size} ${t("results")}" else if (matches.isNotEmpty()) t("Watch history") else t("Start typing to search"), color = Muted, fontSize = 16.sp, maxLines = 1)
             }
@@ -2779,12 +2772,13 @@ fun StartCover(state: TvState) {
                 Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(66.dp))
                 Spacer(Modifier.height(28.dp))
                 val phase by rememberInfiniteTransition(label = "loading").animateFloat(
-                    0f, 1f, infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "loadingDots"
+                    0f, 3f, infiniteRepeatable(tween(1350, easing = LinearEasing)), label = "loadingDots"
                 )
                 val dot = ActivePalette.current.number
                 Canvas(Modifier.width(44.dp).height(8.dp)) {
+                    // One dot lit at a time, left to right in turn; the others stay dim.
                     for (i in 0..2) {
-                        val glow = (kotlin.math.sin((phase * 2 * Math.PI - i * 1.0).toFloat()) + 1f) / 2f
+                        val glow = (1f - kotlin.math.abs(phase - i - .5f) * 2f).coerceIn(0f, 1f)
                         drawCircle(dot.copy(alpha = .25f + .75f * glow), radius = size.height / 2f,
                             center = Offset(size.width * (i + .5f) / 3f, size.height / 2f))
                     }
