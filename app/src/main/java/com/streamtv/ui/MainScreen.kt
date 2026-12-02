@@ -218,7 +218,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var logoFor by remember { mutableStateOf<Channel?>(null) }
     logoFor?.let { target ->
         LogoSearchScreen(
-            name = target.name, hasPicked = target.key in state.logos,
+            // The search starts from the channel's plain name: "[osn] OSN Discovery ID (mav) HD" -> "OSN Discovery ID".
+            name = cleanChannelName(tidyName(target.name, LocalAppLanguage.current)), hasPicked = target.key in state.logos,
             onPick = { url -> model.setChannelLogo(target, url); logoFor = null },
             onRestore = { model.setChannelLogo(target, null); logoFor = null },
             onCancel = { logoFor = null }

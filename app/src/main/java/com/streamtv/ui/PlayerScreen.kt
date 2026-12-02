@@ -749,12 +749,14 @@ fun PlayerScreen(
                 Box(Modifier.width(1.dp).height(46.dp).background(PlayerWhite.copy(alpha = .22f)))
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                    Text(channelDisplayName(channel.name), color = PlayerWhite, fontSize = 18.sp,
+                    // The provider's decoration left out ("SY : Syria TV 4K" -> "Syria TV 4K", "سوريا ➤ Syria" -> one half).
+                    val language = LocalAppLanguage.current
+                    Text(channelDisplayName(tidyName(channel.name, language)), color = PlayerWhite, fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     // The group (and the quality, when both fit), never wider than its room; the buttons
                     // follow it a short, fixed step away.
-                    Text(barLabel(channel.group, channelQuality(channel.name)), Modifier.widthIn(max = BarLabelWidth),
+                    Text(barLabel(tidyName(channel.group, language), channelQuality(channel.name)), Modifier.widthIn(max = BarLabelWidth),
                         color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.width(10.dp))
                     // "More" in its fixed place, then sound and subtitles with the language in use, then the guide.

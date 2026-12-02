@@ -12,14 +12,15 @@ import com.streamtv.data.Channel
 private val arabicLetter = Regex("[\\u0600-\\u06FF]")
 private val latinLetter = Regex("[A-Za-z]")
 
-/** Arrows put between a name's Arabic and English halves. */
-private val arrows = Regex("\\s*[➤►▶→⇒➜➔➡⮕»]\\s*")
+/** Arrows put between a name's Arabic and English halves ("ام بي سي ➤ MBC", "الشروق ➢ SUNRISE"). */
+private val arrows = Regex("\\s*[➢➣➤►▶→⇒➜➔➡⮕»➝➞➟➠➥➦➧➨]\\s*")
 
-/** " | ", " - " or " / " between two halves, spaces around it. */
-private val bars = Regex("\\s+[|/\\-–]\\s+")
-
-/** "VIP", alone or as a tag ("Vip:", "VIP |"): it only advertises the package. */
+/** "VIP", alone or as a tag ("Vip:", "VIP |", "VİP"): it only advertises the package. */
 private val vipTag = Regex("(?i)(?<![\\p{L}\\p{N}])vip(?![\\p{L}\\p{N}])[\\s:|\\-–•]*")
+
+/** A short tag in front of a name: "[osn] ", "(ar) ", "KD | ", "Sh: ", "Ar.jo: ". */
+private val bracketTag = Regex("^\\s*[\\[(][^\\])]{1,12}[\\])]\\s*")
+private val codeTag = Regex("^\\s*[A-Za-z]{1,4}(?:[.-][A-Za-z]{1,4})?\\s*[:|]+\\s*")
 
 private const val Edge = " \t:|-–•._*~,"
 
@@ -36,59 +37,85 @@ private fun pickHalf(halves: List<String>, appLanguage: String): String? {
     return if (appLanguage == "ar") arabic else latin
 }
 
-/** Emoji and pictographs (⚡, 🫤, ★...), and the joiners and variation marks that come with them. */
-private fun withoutSymbols(text: String): String {
+/** Small capitals some providers write quality in ("ʜᴅ", "ꜰʜᴅ", "ʀᴀᴡ"), as plain letters. */
+private val smallCaps = mapOf(
+    'ᴀ' to 'A', 'ʙ' to 'B', 'ᴄ' to 'C', 'ᴅ' to 'D', 'ᴇ' to 'E', 'ꜰ' to 'F', 'ɢ' to 'G', 'ʜ' to 'H', 'ɪ' to 'I',
+    'ᴊ' to 'J', 'ᴋ' to 'K', 'ʟ' to 'L', 'ᴍ' to 'M', 'ɴ' to 'N', 'ᴏ' to 'O', 'ᴘ' to 'P', 'ǫ' to 'Q', 'ʀ' to 'R',
+    'ꜱ' to 'S', 'ᴛ' to 'T', 'ᴜ' to 'U', 'ᴠ' to 'V', 'ᴡ' to 'W', 'ʏ' to 'Y', 'ᴢ' to 'Z', 'İ' to 'I'
+)
+
+/**
+ * Plain text: emoji and pictographs (⚡, ™, 🫤, ★) and invisible marks (direction marks, joiners)
+ * out, odd spaces made plain, small capitals and superscripts ("ᵖᵒʳᵗᵘᵍᵃˡ") made plain letters.
+ */
+private fun plain(text: String): String {
     val out = StringBuilder()
     var i = 0
     while (i < text.length) {
         val cp = text.codePointAt(i)
         val type = Character.getType(cp)
-        // Emoji newer than the TV's Android (🫤) are "unassigned" there: anything past 0x1F000 counts.
-        val symbol = type == Character.OTHER_SYMBOL.toInt() || cp >= 0x1F000 || cp in 0x2600..0x27BF ||
-            cp in 0xFE00..0xFE0F || cp == 0x200D || cp == 0x20E3
-        out.append(if (symbol) " " else String(Character.toChars(cp)))
         i += Character.charCount(cp)
+        // Emoji newer than the TV's Android (🫤) are "unassigned" there: anything past 0x1F000 counts.
+        val symbol = type == Character.OTHER_SYMBOL.toInt() || cp >= 0x1F000 || cp in 0x2600..0x27BF || cp == 0x2122 ||
+            cp in 0xFE00..0xFE0F || cp == 0x20E3
+        when {
+            symbol -> out.append(' ')
+            type == Character.FORMAT.toInt() -> {}
+            Character.isSpaceChar(cp) -> out.append(' ')
+            else -> out.append((if (cp <= 0xFFFF) smallCaps[cp.toChar()] else null) ?: String(Character.toChars(cp)))
+        }
     }
-    return out.toString()
+    return java.text.Normalizer.normalize(out, java.text.Normalizer.Form.NFKC)
 }
+
+/** A word that says something of its own: has a letter, and is not a quality mark. */
+private fun meaningful(word: String) = word.any { it.isLetter() } && word.lowercase().trim { it in Edge || it == '+' } !in qualityWords
+
+private fun hasMeaning(text: String) = text.split(' ').any { meaningful(it) }
 
 /**
  * The name to show: the half in the app's language when the name has an Arabic and an English
- * half, without emoji, symbols or a "VIP" tag. [pickSide] false keeps both halves.
+ * half, without emoji, symbols, a "VIP" tag or a short tag in front. [pickSide] false keeps both halves.
  * "شاهد الرياضية ➤ SHAHID SPORT" -> "SHAHID SPORT" (English), "شاهد الرياضية" (Arabic);
- * "VIP ⚡ Cinema Star's" -> "Cinema Star's"; "Vip: BEIN Animal Planet HD" -> "BEIN Animal Planet HD".
+ * "VİP ⚡ Cinema Star's" -> "Cinema Star's"; "[osn] OSN Action" -> "OSN Action"; "KD | MR BEAN" -> "MR BEAN".
  */
 fun tidyName(raw: String, appLanguage: String, pickSide: Boolean = true): String {
-    var name = raw
-    val byArrow = raw.split(arrows).filter { it.isNotBlank() }
-    if (byArrow.size > 1) {
-        name = (if (pickSide) pickHalf(byArrow, appLanguage) else null) ?: byArrow.joinToString(" · ")
-    } else if (pickSide) {
-        pickHalf(raw.split(bars).filter { it.isNotBlank() }, appLanguage)?.let { name = it }
+    fun clean(part: String): String {
+        var name = vipTag.replace(plain(part), " ").replace(Regex("\\s+"), " ")
+        // Tags in front go while what is left still says something ("MBC : 1 4K" keeps "MBC").
+        // A bracketed tag ("[nl] 192 TV") goes whenever something is left.
+        repeat(2) {
+            bracketTag.replaceFirst(name, "").let { rest -> if (rest != name && rest.any { it.isLetterOrDigit() }) name = rest }
+            codeTag.replaceFirst(name, "").let { rest -> if (rest != name && hasMeaning(rest)) name = rest }
+        }
+        // Loose marks (":", "*", "•") say nothing, and a word said twice ("ʜᴅ HD") once is enough.
+        val words = ArrayList<String>()
+        for (w in name.split(' ')) if (w.isNotEmpty() && !w.all { it in Edge } && !w.equals(words.lastOrNull(), ignoreCase = true)) words += w
+        return words.joinToString(" ").trim { it in Edge }
     }
-    name = vipTag.replace(withoutSymbols(name), " ")
-    name = name.replace(Regex("\\s+"), " ").trim { it in Edge }
+    val halves = raw.split(arrows).map { clean(it) }.filter { it.isNotBlank() }
+    val name = if (halves.size > 1) (if (pickSide) pickHalf(halves, appLanguage) else null) ?: halves.joinToString(" · ")
+        else halves.firstOrNull().orEmpty()
     return name.ifBlank { raw.trim() }
 }
 
 /**
  * Section titles for the side list, each in the app's language when the provider gives two; when
  * two sections would then read the same ("بي ان سبورت ➤ beIN SD", "بي ان سبورت ➤ beIN HD" in
- * Arabic), those take their other half, and failing that both.
+ * Arabic), those take their other half when it tells them apart.
  */
 fun sectionTitles(names: List<String>, appLanguage: String): List<String> {
     val first = names.map { tidyName(it, appLanguage) }
     val clash = first.groupingBy { it.lowercase() }.eachCount()
     val other = if (appLanguage == "ar") "en" else "ar"
     val second = names.mapIndexed { i, name -> if ((clash[first[i].lowercase()] ?: 0) > 1) tidyName(name, other) else first[i] }
-    val clash2 = second.groupingBy { it.lowercase() }.eachCount()
-    return names.mapIndexed { i, name -> if ((clash2[second[i].lowercase()] ?: 0) > 1) tidyName(name, appLanguage, pickSide = false) else second[i] }
+    val taken = (first + second).groupingBy { it.lowercase() }.eachCount()
+    // The other half only where it tells the section apart; a provider's true duplicates ("MBC" and
+    // "MBC VIP") keep the app's language.
+    return names.indices.map { i -> if (second[i] != first[i] && (taken[second[i].lowercase()] ?: 0) == 1) second[i] else first[i] }
 }
 
-private val qualityWords = setOf("hd", "fhd", "uhd", "sd", "4k", "8k", "hevc", "h265", "h264", "720p", "1080p", "2160p", "480p", "360p", "tv")
-
-/** A word that says something of its own: has a letter, and is not a quality mark. */
-private fun meaningful(word: String) = word.any { it.isLetter() } && word.lowercase().trim { it in Edge } !in qualityWords
+private val qualityWords = setOf("hd", "fhd", "uhd", "sd", "4k", "8k", "hdr", "hevc", "h265", "h264", "720p", "1080p", "2160p", "480p", "360p", "720", "1080", "tv")
 
 /**
  * The name on each channel's tile. Beyond [tidyName], the words every channel of a provider's
@@ -108,7 +135,8 @@ fun tileNames(channels: List<Channel>, appLanguage: String): Map<String, String>
             if (count * 10 < group.size * 7) return@repeat
             for (w in words) {
                 if (w.firstOrNull()?.lowercase()?.trim { c -> c in Edge } != word) continue
-                if (w.drop(1).any { meaningful(it) }) w.removeAt(0)
+                // Never down to a bare number or letter: "BEIN Sport 2 A" reads "Sport 2 A", not "2 A".
+                if (w.size > 1 && !w[1].first().isDigit() && w.drop(1).any { meaningful(it) && it.count(Char::isLetter) >= 2 }) w.removeAt(0)
             }
         }
         group.forEachIndexed { i, channel -> out[channel.key] = words[i].joinToString(" ").trim { it in Edge }.ifBlank { tidyName(channel.name, appLanguage) } }
