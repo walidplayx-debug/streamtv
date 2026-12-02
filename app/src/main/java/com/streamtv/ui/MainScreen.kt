@@ -2437,7 +2437,7 @@ private fun SettingsContent(
                     val locked = remember(state.channels, state.locked) { state.channels.filter { it.key in state.locked } }
                     SettingItem("Locked channels", locked.size.toString(), if (locked.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("locked"))) { if (locked.isNotEmpty()) toggle("locked") }
                     // Unlocking asks for the PIN.
-                    if (open == "locked") locked.forEach { channel -> SettingItem(channel.name, channel.group, "Unlock") { model.toggleLock(channel) } }
+                    if (open == "locked") for (channel in locked) SettingItem(channel.name, channel.group, "Unlock") { model.toggleLock(channel) }
                     // Unlocked (after the PIN): its row is gone, the focus returns to "Locked channels".
                     LaunchedEffect(locked.size) { if (open == "locked") backTo("locked") }
                     SettingItem("Hidden channels", state.hidden.size.toString(), if (state.hidden.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("hidden"))) {
@@ -2446,7 +2446,7 @@ private fun SettingsContent(
                     }
                     if (open == "hidden") {
                         val hiddenChannels = remember(state.hidden) { model.hiddenChannels() }
-                        hiddenChannels.forEach { channel -> SettingItem(channel.name, channel.group, "Show again") { model.unhideChannel(channel.key); backTo("hidden") } }
+                        for (channel in hiddenChannels) SettingItem(channel.name, channel.group, "Show again") { model.unhideChannel(channel.key); backTo("hidden") }
                         if (hiddenChannels.size > 1) SettingItem("Restore all", hiddenChannels.size.toString(), "Restore hidden channels") { model.restoreHidden(); open = ""; backTo("hidden") }
                     }
                     // Countries, languages or groups hidden from the Live TV list (held OK › Hide).
