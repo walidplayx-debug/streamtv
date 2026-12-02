@@ -617,15 +617,20 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         val groupsState = rememberLazyListState()
         var centreKey by remember { mutableStateOf<Any?>(null) }
         CentreFocus(groupsState, centreKey)
-        // While moving: keep the lifted entry focused and on screen as it travels.
+        // While moving: the lifted entry (a country, or a region's heading) stays in the middle of the
+        // list as it travels, so it never slips under the screen's edge or the "to move" line.
+        suspend fun keepInMiddle(token: String) {
+            val index = (if (hasFavorites) 1 else 0) + 2 + shown.indexOfFirst { it.token == token }
+            if (groupsState.layoutInfo.visibleItemsInfo.none { it.key == token }) groupsState.scrollToItem((index - 3).coerceAtLeast(0))
+            withFrameNanos { }
+            val info = groupsState.layoutInfo
+            val row = info.visibleItemsInfo.firstOrNull { it.key == token } ?: return
+            val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+            runCatching { groupsState.animateScrollBy((row.offset + row.size / 2 - middle).toFloat(), tween(160)) }
+        }
         LaunchedEffect(moving, draft) {
             val token = moving ?: return@LaunchedEffect
-            val top = (if (hasFavorites) 1 else 0) + 2
-            val index = top + shown.indexOfFirst { it.token == token }
-            val visible = groupsState.layoutInfo.visibleItemsInfo
-            if (visible.isNotEmpty() && (index <= visible.first().index || index >= visible.last().index)) {
-                groupsState.animateScrollToItem((index - 3).coerceAtLeast(0))
-            }
+            keepInMiddle(token)
             runCatching { liftFocus.requestFocus() }
         }
         // Coming back from a channel the list is rebuilt: bring the chosen entry back into view
@@ -703,13 +708,15 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                 else -> false
             }
         }) {
-            LazyColumn(state = groupsState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // While moving, room under the last entry, so even it can sit above the "to move" line.
+            LazyColumn(state = groupsState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = PaddingValues(bottom = if (moving != null || movingRegion != null) 64.dp else 0.dp)) {
                 if (live.any { state.favorites.hasFavorite(it) }) {
                     item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }, compact = true) { model.setSearchQuery("__favorites") } }
                 }
                 item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }, compact = true) { model.setSearchQuery("__all") } }
                 // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
-                item { Text(t(mode.heading), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
+                item { Text(t(mode.heading), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 3.dp)) }
                 items(shown, key = { it.token }) { item ->
                     val held = remember { booleanArrayOf(false) }
                     val lifted = moving == item.token
@@ -843,11 +850,11 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     }
                 )
             }
-            // The moved region keeps the focus on its heading as it travels.
+            // The moved region keeps the focus on its heading, in the middle of the list, as it travels.
             LaunchedEffect(movingRegion, draft) {
                 val region = movingRegion ?: return@LaunchedEffect
                 val head = regionHeads.entries.firstOrNull { it.value == region }?.key ?: return@LaunchedEffect
-                withFrameNanos { }
+                keepInMiddle(head)
                 runCatching { sectionFocus[head]?.requestFocus() }
             }
             ScrollIndicator(groupsState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -2018,8 +2025,6 @@ private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, qual
         if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
         if (mark != null) TileLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp).height(18.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
-        // Playing now: a thin green stripe along the tile's foot, clear of the logo.
-        if (onAir) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Accent))
     }
 }
 
@@ -2260,13 +2265,14 @@ private fun SettingsContent(
         // Read by the view model, off the main thread: a large file froze the screen here.
         if (uri != null) model.importPlaylist(uri)
     }
-    Row(Modifier.fillMaxSize()) {
-        // The sections as a list like Live TV's. Moving onto a section opens it, no press needed;
-        // coming back into the list (from the page or the tabs) lands on the open section, so
-        // passing over the list never opens another one by accident.
-        val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Appearance", "Parental control", "About")
-        // One focus target per row that never changes, so opening a section does not rebuild its row.
-        val rows = remember { sections.associateWith { FocusRequester() } }
+    // The sections as a list like Live TV's. Moving onto a section opens it, no press needed;
+    // coming back into the list (from the page or the tabs) lands on the open section, so
+    // passing over the list never opens another one by accident.
+    val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Appearance", "Parental control", "About")
+    // One focus target per row that never changes, so opening a section does not rebuild its row.
+    val rows = remember { sections.associateWith { FocusRequester() } }
+    // Down from the tabs always lands on the sections list (the open one), never in the page.
+    Row(Modifier.fillMaxSize().focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()) {
         // The list scrolls instead of squeezing: on a short screen the last row ("About") was
         // pressed into a sliver and its name was cut down to a few marks.
         Column(
