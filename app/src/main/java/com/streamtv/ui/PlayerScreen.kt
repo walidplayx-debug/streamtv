@@ -172,8 +172,13 @@ fun PlayerScreen(
     }
     // Subtitles on or off: the text is always read (see above), only shown when on. Kept between channels.
     var subtitlesShown by remember { mutableStateOf(false) }
-    // The channel's programmes, for the guide list above the bar's "EPG" button.
-    val guide = remember(channel.key, programs) { channelGuide(channel, programs) }
+    // The channel's programmes, for the guide list above the bar's "EPG" button: from the one on now
+    // (those already over are left out: they cannot be watched again or reminded of). Worked out
+    // again whenever the guide list opens, so it always starts at what is on at that moment.
+    var guideOpenedAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val guide = remember(channel.key, programs, guideOpenedAt) {
+        channelGuide(channel, programs).filter { it.endEpochMillis > guideOpenedAt }
+    }
     // Small icons inside the info bar; "more" is always there and opens the channel's options card.
     // "More" first, always in the same place; then sound, CC and EPG when the channel has them.
     val trackButtons = listOfNotNull("more", "audio".takeIf { liveSounds.size > 1 }, "subtitles".takeIf { liveSubtitles.isNotEmpty() },
@@ -567,7 +572,7 @@ fun PlayerScreen(
                             trackMenu = name
                             trackMenuIndex = if (name == "audio") liveSounds.indexOfFirst { it.isSelected }.coerceAtLeast(0)
                                 // The guide opens on what is on now (or the first to come).
-                                else if (name == "guide") guide.indexOfFirst { it.endEpochMillis > System.currentTimeMillis() }.coerceAtLeast(0)
+                                else if (name == "guide") { guideOpenedAt = System.currentTimeMillis(); 0 }
                                 else if (subtitlesShown) liveSubtitles.indexOfFirst { it.isSelected } + 1 else 0
                         }
                         // Up or down leaves the buttons; channels change again from the next press.
