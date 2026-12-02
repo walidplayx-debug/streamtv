@@ -1867,7 +1867,10 @@ private fun ChannelGrid(
     GlideToFocus(gridState, focusedKey)
     // Channels that share one logo (one channel in several languages or regions) are labelled with
     // what tells them apart; every other tile stays clean.
-    val marks = remember(channels) { Memo.of("marks", channels) { distinguishingLabels(channels) } }
+    // Tiles read the names without the provider's decoration and its category's repeated lead words.
+    val language = LocalAppLanguage.current
+    val names = remember(channels, language) { Memo.of("tileNames", channels, language) { tileNames(channels, language) } }
+    val marks = remember(names) { Memo.of("marks", channels, language) { distinguishingLabels(channels.map { it.copy(name = names[it.key] ?: it.name) }) } }
     val qualities = remember(channels) { Memo.of("qualities", channels) { qualityBadges(channels) } }
     // CH+ / CH− (or Page up / down) jump four rows at a time (16 channels with four across). A held
     // key repeats at a calm, fixed pace, so it speeds through the list without piling up work.
@@ -1951,7 +1954,7 @@ private fun ChannelGrid(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             gridItems(channels, key = { it.key }) { channel ->
-                ChannelCard(channel, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
+                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }
         // A thin, faint bar on the far side of the tiles (the left in Arabic) shows where in the list you are.
@@ -1961,7 +1964,7 @@ private fun ChannelGrid(
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit) {
+private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -2012,7 +2015,7 @@ private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, qual
         ChannelLogo(
             // Without a logo, a labelled tile's face shows the name its siblings share (the label
             // under it says which one): "ITV1" over "North West", not the same category on every tile.
-            if (mark != null) sharedName(channel.name, mark) else channel.name, channel.logo,
+            if (mark != null) sharedName(name, mark) else name, channel.logo,
             // With a label, the logo is smaller and stands clear of the words under it.
             Modifier.fillMaxSize().padding(
                 start = if (mark != null) 12.dp else 8.dp, end = if (mark != null) 12.dp else 8.dp,

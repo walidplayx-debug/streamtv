@@ -244,7 +244,8 @@ fun distinguishingLabels(channels: List<com.streamtv.data.Channel>): Map<String,
         val all = group.map { words(it.name) }
         val shared = all.map { w -> w.map { it.lowercase() }.toSet() }.reduce { x, y -> x intersect y }
         group.zip(all).forEach { (channel, w) ->
-            val label = w.filter { it.lowercase() !in shared }.joinToString(" ")
+            // A bare number ("1", "2" under one logo) says too little: then the whole name.
+            val label = w.filter { it.lowercase() !in shared }.joinToString(" ").let { l -> if (l.isNotBlank() && l.none { it.isLetter() }) w.joinToString(" ") else l }
             if (label.isNotBlank()) out[channel.key] = label
         }
     }

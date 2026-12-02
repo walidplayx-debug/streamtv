@@ -37,7 +37,11 @@ class ChannelSection(val token: String, val title: String, val channels: List<Ch
  * "Comedy;Kids" split, in a fixed order.
  */
 fun channelSections(live: List<Channel>, mode: GroupMode, appLanguage: String): List<ChannelSection> = when (mode) {
-    GroupMode.Provider -> live.groupBy { it.group.ifBlank { "Other" } }.map { (name, list) -> ChannelSection(name, name, list) }
+    GroupMode.Provider -> {
+        val groups = live.groupBy { it.group.ifBlank { "Other" } }.toList()
+        // Shown without the provider's decoration ("VIP ⚡", "عربي ➤ English"); saved by the name itself.
+        groups.zip(sectionTitles(groups.map { it.first }, appLanguage)).map { (group, title) -> ChannelSection(group.first, title, group.second) }
+    }
     GroupMode.Language -> {
         val shownIn = Locale.forLanguageTag(appLanguage)
         // The app's language first, then Arabic, then the rest by size.
