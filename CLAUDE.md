@@ -20,6 +20,25 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - Often sends notes **in batches**: collect them, change nothing, until they write «خلص» / «تم».
 - Tests everything on a real TV and sends photos; trust them over your assumptions.
 
+## Design rules the owner settled (do not undo them)
+
+- **Channel tiles take a colour that lets the logo show.** People find channels by logo, not by
+  long names; keep the tiles as they are.
+- **Background:** one black gradient everywhere. No theme or "blur" backgrounds.
+- **No decorative animation.** The opening is the still wordmark with three mint dots lighting in
+  turn while loading. A movement that stutters on a TV is worse than none.
+- **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing".
+  The "STV" wordmark in the corner stays as it is.
+- **Focus colour is the viewer's** (Settings › Appearance; white 85 % by default); text on a light
+  focus is dark. The open tab or list entry, when not focused: a faint flat fill, no glass, no frame.
+- **The top bar stays as it is** (framed tabs, equal widths); error and option cards keep their
+  style. When asked to change these, change size or spacing, not the style.
+- **Tips never cover content:** above the player's channel bar, under the channel grid.
+- **Side lists keep the focused row in the middle** while moving.
+- **Proposals:** show them as pictures or short videos sent in the chat (the owner reads on a
+  phone where interactive previews do not appear): the current look, then 3–4 options and one
+  recommendation. Do not explain at length.
+
 ## Building and releasing
 
 - There is usually no Android SDK where the agent runs: **CI is the compiler**. After a push,
