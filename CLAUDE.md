@@ -31,7 +31,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   turn while loading. A movement that stutters on a TV is worse than none.
 - **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing".
   The "STV" wordmark in the corner stays as it is.
-- **Focus colour is the viewer's** (Settings › Appearance; white 85 % by default); text on a light
+- **Focus colour is the viewer's** (Settings › Appearance; green, medium by default); text on a light
   focus is dark. The open tab or list entry, when not focused: a faint flat fill, no glass, no frame.
 - **The top bar stays as it is** (framed tabs, equal widths); error and option cards keep their
   style. When asked to change these, change size or spacing, not the style.

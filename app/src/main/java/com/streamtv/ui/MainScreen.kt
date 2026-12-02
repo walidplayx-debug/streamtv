@@ -2462,11 +2462,12 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
 
 /**
  * The mark of a choice, everywhere one of several is picked: a ring, filled with a dot when chosen
- * (green), empty otherwise. [ink] replaces the colours on a focused row.
+ * (in the focus colour), empty otherwise. [ink] replaces the colours on a focused row.
  */
 @Composable
 internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Color? = null, size: Dp = 16.dp) {
-    val on = ink ?: ActivePalette.current.number
+    // The chosen dot takes the viewer's focus colour (red focus, red dot).
+    val on = ink ?: ActivePalette.current.lit
     val off = ink?.copy(alpha = .5f) ?: Color.White.copy(alpha = .35f)
     Canvas(modifier.size(size)) {
         val stroke = 2.dp.toPx()
@@ -2676,8 +2677,9 @@ private fun ScreenHeading(title: String, subtitle: String) {
 private fun EmptyState(title: String, message: String, button: String, onClick: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 620.dp)) {
-            Box(Modifier.size(112.dp).clip(CircleShape).background(Glass), contentAlignment = Alignment.Center) {
-                Text("＋", color = White, fontSize = 48.sp)
+            // A dark circle with a green "+" (the app's mark colour), not a tinted glass disc.
+            Box(Modifier.size(112.dp).clip(CircleShape).background(White.copy(alpha = .08f)), contentAlignment = Alignment.Center) {
+                Text("＋", color = Accent, fontSize = 48.sp)
             }
             Spacer(Modifier.height(24.dp))
             Text(t(title), color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold)

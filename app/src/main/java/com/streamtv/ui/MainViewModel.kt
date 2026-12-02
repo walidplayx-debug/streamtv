@@ -72,7 +72,7 @@ data class TvState(
     /** Interface language: "en", "fr" or "ar". */
     val language: String = "en",
     /** The focus colour picked in Settings, as "hue:shade". */
-    val focusColour: String = "white:0",
+    val focusColour: String = "green:1",
     /** How the Live TV side list divides channels: "provider", "language", "country" or "genre". */
     val groupMode: String = "provider",
     /** The side list's order chosen by the user, and the entries hidden, per grouping mode. */

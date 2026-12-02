@@ -136,5 +136,5 @@ data class Glow(val colour: Color, val x: Float, val y: Float, val radius: Float
 
 /** The colours in use; read by every screen. */
 object ActivePalette {
-    var current: StvPalette by mutableStateOf(paletteWithFocus("white", 0))
+    var current: StvPalette by mutableStateOf(paletteWithFocus("green", 1))
 }

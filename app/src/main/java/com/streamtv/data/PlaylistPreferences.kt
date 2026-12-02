@@ -67,7 +67,7 @@ class PlaylistPreferences(private val context: Context) {
     val liveChoice: Flow<String> = context.dataStore.data.map { it[liveChoiceKey].orEmpty() }
     suspend fun saveLiveChoice(choice: String) { context.dataStore.edit { it[liveChoiceKey] = choice } }
     /** The focus colour picked in Settings, as "hue:shade" (e.g. "green:1"). */
-    val focusColour: Flow<String> = context.dataStore.data.map { it[focusColourKey] ?: "white:0" }
+    val focusColour: Flow<String> = context.dataStore.data.map { it[focusColourKey] ?: "green:1" }
     suspend fun saveFocusColour(choice: String) { context.dataStore.edit { it[focusColourKey] = choice } }
     // The side list's own order and hidden entries, one line per grouping mode: "mode<TAB>a<US>b<US>c".
     val sectionOrder: Flow<Map<String, List<String>>> = context.dataStore.data.map { decodeSections(it[sectionOrderKey]) }
