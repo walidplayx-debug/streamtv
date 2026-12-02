@@ -558,8 +558,11 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     val live = remember(state.channels) { Memo.of("live", state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } } }
     // The side list's sections, divided the way Settings › Playlist says (provider, language,
     // country or genre).
-    val mode = GroupMode.of(state.groupMode)
-    val defaultSections = remember(live, mode, state.language) { Memo.of("sections", live, mode, state.language) { channelSections(live, mode, state.language) } }
+    val chosen = GroupMode.of(state.groupMode)
+    val defaultSections = remember(live, chosen, state.language) { Memo.of("sections", live, chosen, state.language) { channelSections(live, chosen, state.language) } }
+    // "By country" on a playlist that names no countries comes as the provider's categories:
+    // heading, order and hidden entries are then the categories' own.
+    val mode = if (chosen == GroupMode.Country && defaultSections.none { it.token.startsWith("__country:") }) GroupMode.Provider else chosen
     // The user's own order first (what they moved), then the rest in the default order; hidden ones left out.
     val savedOrder = state.sectionOrder[mode.key].orEmpty()
     val hidden = state.sectionHidden[mode.key].orEmpty()

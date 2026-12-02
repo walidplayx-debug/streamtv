@@ -52,7 +52,12 @@ fun channelSections(live: List<Channel>, mode: GroupMode, appLanguage: String): 
     GroupMode.Country -> {
         val shownIn = Locale.forLanguageTag(appLanguage)
         // Countries speaking the app's language first, then the Arab countries, then the rest; by size within each.
-        ranked(live, { code -> CountryLanguage[code].let { if (it == appLanguage) 0 else if (it == "ar") 1 else 2 } }) { countriesOf(it) }.map { (code, list) ->
+        val byCountry = ranked(live, { code -> CountryLanguage[code].let { if (it == appLanguage) 0 else if (it == "ar") 1 else 2 } }) { countriesOf(it) }
+        // A playlist that names the country of hardly any channel (many Xtream providers) would be
+        // one "Other" holding everything: its own categories say more.
+        val unplaced = byCountry.firstOrNull { it.first == OTHER }?.second?.size ?: 0
+        if (live.isNotEmpty() && unplaced * 10 >= live.size * 8) channelSections(live, GroupMode.Provider, appLanguage)
+        else byCountry.map { (code, list) ->
             if (code == OTHER) ChannelSection("__country:$code", "Other", list)
             else ChannelSection("__country:$code", countryName(code, shownIn), list, flag = code)
         }
@@ -192,9 +197,46 @@ private fun countriesOf(channel: Channel): Set<String> {
         if (country in countryCodes) return setOf(country)
     }
     // "AR | " in IPTV lists means Arabic, not Argentina, so it says nothing about a country.
-    val prefix = prefixOf(channel)?.uppercase()?.let { if (it == "UK") "GB" else it } ?: return emptySet()
-    return if (prefix != "AR" && prefix in countryCodes) setOf(prefix) else emptySet()
+    val prefix = prefixOf(channel)?.uppercase()?.let { if (it == "UK") "GB" else it }
+    if (prefix != null && prefix != "AR" && prefix in countryCodes) return setOf(prefix)
+    return groupCountries(channel.group)
 }
+
+/** Letters only, Arabic alefs made one ("الأردن" = "الاردن"), padded with spaces to match whole words. */
+private fun countryText(text: String) = " " + text.lowercase().replace(Regex("[أإآ]"), "ا").split(nonLetters).filter { it.isNotEmpty() }.joinToString(" ") + " "
+
+/** Country names, in English and in Arabic (usual and short), and the usual abbreviations -> code. */
+private val countryWords: Map<String, String> by lazy {
+    val map = HashMap<String, String>()
+    for (code in countryCodes) {
+        for (shownIn in listOf(Locale.ENGLISH, Locale("ar"))) {
+            val name = countryText(Locale("", code).getDisplayCountry(shownIn)).trim()
+            if (name.length >= 3) map[name] = code
+        }
+        ShortCountryNames[code]?.filterKeys { it == "en" || it == "ar" }?.values?.forEach { countryText(it).trim().takeIf { n -> n.length >= 3 }?.let { n -> map[n] = code } }
+    }
+    listOf(
+        "ksa" to "SA", "saudi" to "SA", "السعوديه" to "SA", "السعودية" to "SA", "uae" to "AE", "emirates" to "AE", "الامارات" to "AE",
+        "usa" to "US", "england" to "GB", "الاردن" to "JO", "سوريا" to "SY", "syria" to "SY", "palestine" to "PS", "فلسطين" to "PS",
+        "turkey" to "TR", "turkiye" to "TR", "تركيا" to "TR", "ايران" to "IR"
+    ).forEach { (word, code) -> map[countryText(word).trim()] = code }
+    map
+}
+
+/**
+ * Countries a provider's category names: "VIP ⚡ JORDAN", "السعودية ➤ Saudi Arabia". Many Xtream
+ * providers tag nothing else, so without this every channel would be "Other".
+ */
+private fun groupCountries(group: String): Set<String> {
+    if (group.isBlank()) return emptySet()
+    // A provider has a few hundred categories and tens of thousands of channels: each is read once.
+    return groupCountryCache.getOrPut(group) {
+        val text = countryText(group)
+        countryWords.filterKeys { text.contains(" $it ") }.values.toSet()
+    }
+}
+
+private val groupCountryCache = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
 
 /** A country named in the app's language: "France", "السعودية" (the short name when the usual one is long). */
 internal fun countryName(code: String, shownIn: Locale): String =

@@ -1,0 +1,29 @@
+package com.streamtv.ui
+
+import com.streamtv.data.Channel
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Xtream providers name the country only in their categories, if at all. */
+class GroupCountryTest {
+    private fun channels(group: String, count: Int) =
+        (1..count).map { Channel(id = "$group $it", name = "Channel $it", url = "http://x/$group/$it", group = group) }
+
+    @Test fun aCategoryNamingACountryPlacesItsChannels() {
+        val live = channels("ViP ⚡ JORDAN", 5) + channels("السعودية ➤ Saudi Arabia", 5) + channels("الأردن ➤ Jordan", 2) + channels("OSN", 2)
+        val sections = channelSections(live, GroupMode.Country, "en")
+        assertEquals(mapOf("__country:JO" to 7, "__country:SA" to 5, "__country:zz" to 2), sections.associate { it.token to it.channels.size })
+    }
+
+    @Test fun aPlaylistWithoutCountriesShowsItsCategories() {
+        val live = channels("ViP ⚡ AMAZON PRIME", 10) + channels("بي ان سبورت ➤ beIN SD", 10) + channels("VIP ⚡ JORDAN", 1)
+        val sections = channelSections(live, GroupMode.Country, "en")
+        assertEquals(listOf("AMAZON PRIME", "beIN SD", "JORDAN"), sections.map { it.title })
+    }
+
+    @Test fun wordsInsideOtherWordsAreNoCountry() {
+        val live = channels("Indian Movies", 1) + channels("Abd Al Basit", 1) + channels("France", 3)
+        val sections = channelSections(live, GroupMode.Country, "en")
+        assertEquals(mapOf("__country:FR" to 3, "__country:zz" to 2), sections.associate { it.token to it.channels.size })
+    }
+}
