@@ -515,12 +515,13 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
                 when {
                     pressed -> PressBrush
                     focused -> FocusBrush
-                    selected -> Brush.verticalGradient(listOf(White.copy(alpha = .24f), White.copy(alpha = .14f)))
+                    // The open tab while the focus is elsewhere: a faint flat fill, no glassy frame.
+                    selected -> SolidColor(White.copy(alpha = .08f))
                     else -> Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
                 }
             )
             .border(
-                width = if (focused) 1.dp else if (selected) 1.dp else 0.dp,
+                width = if (focused) 1.dp else 0.dp,
                 color = if (focused) White.copy(alpha = .48f) else White.copy(alpha = .16f),
                 shape = CircleShape
             )
@@ -766,9 +767,9 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                             focusedSection[0] = at
                             // Only worth suggesting for an entry a little way down: the first ones are already on top.
                             if (at >= 3) when (mode) {
-                                GroupMode.Country -> Hints.offer(context, "section_country", "Want this country first? Hold OK and move it up")
-                                GroupMode.Language -> Hints.offer(context, "section_language", "Want this language first? Hold OK and move it up")
-                                else -> Hints.offer(context, "section_list", "Prefer this section higher? Hold OK and arrange the list your way")
+                                GroupMode.Country -> Hints.offer(context, "section_country", "Want this country first? Hold OK and move it up", HintPlace.UnderGrid)
+                                GroupMode.Language -> Hints.offer(context, "section_language", "Want this language first? Hold OK and move it up", HintPlace.UnderGrid)
+                                else -> Hints.offer(context, "section_list", "Prefer this section higher? Hold OK and arrange the list your way", HintPlace.UnderGrid)
                             }
                         },
                         lifted = lifted, compact = true
@@ -1926,8 +1927,8 @@ private fun ChannelCard(channel: Channel, favorite: Boolean, mark: String?, qual
                 if (it.isFocused) {
                     onFocus()
                     // In a long list, first the tip on getting around it quickly.
-                    if (!(bigList && Hints.offer(context, "biglist", "So many channels? CH+ / CH− jump 16 at a time, or type the channel number")))
-                        Hints.offer(context, "channel_options", "Hold OK to add the channel to favourites, lock, hide or rename it")
+                    if (!(bigList && Hints.offer(context, "biglist", "So many channels? CH+ / CH− jump 16 at a time, or type the channel number", HintPlace.UnderGrid)))
+                        Hints.offer(context, "channel_options", "Hold OK to add the channel to favourites, lock, hide or rename it", HintPlace.UnderGrid)
                 }
             }
             .onPreviewKeyEvent { event ->
@@ -2563,7 +2564,7 @@ private fun FocusRow(
     val scale by animateFloatAsState(if (lifted) 1.06f else if (pressed) .97f else if (focused) 1.025f else 1f, spring(stiffness = 430f), label = "rowScale")
     Row(modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 4.dp).scale(scale).clip(RoundedCornerShape(15.dp))
         .border(if (lifted) 2.dp else 0.dp, if (lifted) White.copy(alpha = .85f) else Color.Transparent, RoundedCornerShape(15.dp))
-        .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .10f) else Color.Transparent))
+        .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else Color.Transparent))
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
         .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
@@ -2580,7 +2581,7 @@ private fun MenuRow(title: String, trailing: String, selected: Boolean, onClick:
     val scale by animateFloatAsState(if (pressed) .97f else if (focused) 1.03f else 1f, spring(stiffness = 430f), label = "menuRowScale")
     Row(
         Modifier.fillMaxWidth().scale(scale).clip(RoundedCornerShape(12.dp))
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .10f) else Color.Transparent))
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else Color.Transparent))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -2635,10 +2636,6 @@ private fun WhiteButton(text: String, modifier: Modifier = Modifier, bright: Boo
 }
 
 
-/** True once the opening movement is over: until then the app behind it is not built. */
-var settled by mutableStateOf(false)
-    private set
-
 /**
  * Covers the first moments after the app opens with the wordmark, until the saved list is back:
  * no empty "no channels" page flashing by. Gone for good once it fades out.
@@ -2650,41 +2647,15 @@ fun StartCover(state: TvState) {
     LaunchedEffect(Unit) { delay(8000); waited = true }
     val starting = !state.ready ||
         (state.playlistUrl.isNotBlank() && state.channels.isEmpty() && state.error == null && !waited)
-    // Out of focus into focus, once; the cover stays at least until the wordmark is sharp. It starts
-    // after the first frames are on screen, and the app behind is only built once it is done (see
-    // [StartCover.settled]): building both at once made the movement stutter on the TV.
-    val focus = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        repeat(3) { withFrameNanos { } }
-        focus.animateTo(1f, tween(1300, easing = FastOutSlowInEasing))
-        settled = true
-    }
     LaunchedEffect(starting) {
-        if (!starting) {
-            while (focus.value < 1f) delay(50)
-            // A short minimum, so a fast start does not just blink.
-            delay(250); done = true
-        }
+        // A short minimum, so a fast start does not just blink.
+        if (!starting) { delay(250); done = true }
     }
     Hints.paused = !done
     AnimatedVisibility(visible = !done, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
         Box(Modifier.fillMaxSize().pageBackdrop(), contentAlignment = Alignment.Center) {
-            // A ready-made blurred copy (real blur needs Android 12) fades out while the sharp
-            // wordmark comes in, both settling from a little larger.
-            Box(contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.stv_wordmark_soft), contentDescription = null,
-                    modifier = Modifier.height(99.dp).graphicsLayer {
-                        alpha = 1f - focus.value
-                        val grow = 1.25f - .25f * focus.value
-                        scaleX = grow; scaleY = grow
-                    })
-                Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV",
-                    modifier = Modifier.height(66.dp).graphicsLayer {
-                        alpha = focus.value
-                        val grow = 1.25f - .25f * focus.value
-                        scaleX = grow; scaleY = grow
-                    })
-            }
+            // Only the wordmark, still: no movement while the app loads behind it.
+            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(66.dp))
         }
     }
 }

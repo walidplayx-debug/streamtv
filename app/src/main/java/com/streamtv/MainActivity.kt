@@ -2,6 +2,7 @@ package com.streamtv
 import android.os.Bundle
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,6 +22,9 @@ class MainActivity : ComponentActivity() {
         // and the TV may dim or sleep as usual while the menus sit idle.
         // TV keyboards float over the window; text entry has its own top-aligned screen instead.
         window.setSoftInputMode(SOFT_INPUT_ADJUST_NOTHING)
+        // Back with nothing left to close steps out to the TV's home instead of closing the app, so
+        // coming back finds the same screen at once (as Apple's apps do), with no new start.
+        onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
         setContent {
             StreamTheme {
                 // Layout direction follows the language chosen in the app, not the TV's system language.
@@ -30,7 +34,7 @@ class MainActivity : ComponentActivity() {
                     LocalLayoutDirection provides if (state.language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
                     androidx.compose.foundation.layout.Box {
-                        if (com.streamtv.ui.settled) MainScreen(state, model)
+                        MainScreen(state, model)
                         com.streamtv.ui.StartCover(state)
                         com.streamtv.ui.HintOverlay()
                     }

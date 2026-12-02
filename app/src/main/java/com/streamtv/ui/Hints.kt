@@ -2,6 +2,9 @@ package com.streamtv.ui
 
 import androidx.core.content.edit
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -39,22 +42,28 @@ import androidx.compose.ui.unit.sp
  * shows the first three times it applies, once per app start, then never again; it stays until
  * OK is pressed.
  */
+/** Where a tip sits: at the foot of the screen, above the player's channel bar, or under the channel grid (clear of the side list). */
+enum class HintPlace { Bottom, AboveBar, UnderGrid }
+
 object Hints {
     private const val Times = 3
     var current by mutableStateOf<String?>(null)
+        private set
+    var place by mutableStateOf(HintPlace.Bottom)
         private set
     private val shownThisRun = HashSet<String>()
     /** True while the start cover is up: nothing to point at yet. */
     var paused = false
 
     /** Shows the tip if it is still due; true when it was shown. */
-    fun offer(context: Context, key: String, text: String): Boolean {
+    fun offer(context: Context, key: String, text: String, at: HintPlace = HintPlace.Bottom): Boolean {
         if (paused || current != null || key in shownThisRun) return false
         val prefs = context.getSharedPreferences("hints", Context.MODE_PRIVATE)
         val seen = prefs.getInt(key, 0)
         if (seen >= Times) return false
         shownThisRun += key
         prefs.edit { putInt(key, seen + 1) }
+        place = at
         current = text
         return true
     }
@@ -84,8 +93,18 @@ fun HintOverlay() {
         val shownAt = remember { android.os.SystemClock.uptimeMillis() }
         fun settled() = android.os.SystemClock.uptimeMillis() - shownAt > 700L
         LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+        // A dialog lays out left to right by default; the tip follows the app's language, so Arabic
+        // reads in order and "under the grid" is on the grid's side.
+        val rtl = LocalAppLanguage.current == "ar"
+        CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Box(
-            Modifier.fillMaxSize().padding(bottom = 34.dp)
+            Modifier.fillMaxSize()
+                .padding(
+                    // Above the player's channel bar, or beside the side list (which is on the start side).
+                    bottom = if (Hints.place == HintPlace.AboveBar) 116.dp else 34.dp,
+                    start = if (Hints.place == HintPlace.UnderGrid) 310.dp else 0.dp,
+                    end = if (Hints.place == HintPlace.UnderGrid) 40.dp else 0.dp
+                )
                 .focusRequester(focus).focusable()
                 .onPreviewKeyEvent { event ->
                     val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
@@ -104,7 +123,7 @@ fun HintOverlay() {
                     .padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(t(text), color = Color.White.copy(alpha = .92f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text(t(text), Modifier.weight(1f, fill = false), color = Color.White.copy(alpha = .92f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.width(14.dp))
                 Text(
                     "OK", Modifier.clip(CircleShape).background(ActivePalette.current.focusBrush)
@@ -112,6 +131,7 @@ fun HintOverlay() {
                     color = ActivePalette.current.onLit, fontSize = 14.sp, fontWeight = FontWeight.Bold
                 )
             }
+        }
         }
     }
 }

@@ -132,7 +132,7 @@ fun PlayerScreen(
     val context = LocalContext.current
     // Live channels: a first-times tip on the remote's keys while watching.
     LaunchedEffect(Unit) {
-        if (channel.kind() == ChannelKind.Live) Hints.offer(context, "player", "↑↓ change channel · ←→ channel list · Hold OK for options")
+        if (channel.kind() == ChannelKind.Live) Hints.offer(context, "player", "↑↓ change channel · ←→ channel list · Hold OK for options", HintPlace.AboveBar)
     }
     // In a right-to-left layout the panel sits on the right, so the arrow keys swap roles.
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -1184,7 +1184,8 @@ private fun TrackGlyph(name: String, ink: Color, glyph: androidx.compose.ui.unit
                     drawLine(ink, Offset(x, h / 2f - half), Offset(x, h / 2f + half), strokeWidth = line, cap = StrokeCap.Round)
                 }
             }
-            else -> for (i in 0..2) drawLine(ink, Offset(w * .15f, h * (.25f + .25f * i)), Offset(w * .85f, h * (.25f + .25f * i)), strokeWidth = line, cap = StrokeCap.Round)
+            // "More": three dots, as on Apple TV (three bars read as a vent).
+            else -> for (i in 0..2) drawCircle(ink, radius = 1.7.dp.toPx(), center = Offset(w * (.18f + .32f * i), h / 2f))
         }
     }
 }
