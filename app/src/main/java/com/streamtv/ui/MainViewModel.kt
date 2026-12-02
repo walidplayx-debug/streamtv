@@ -657,6 +657,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (_state.value.selected?.key == channel.key) stopPlaying()
         }
     }
+    /** The hidden channels themselves (the screens' list leaves them out), to show them in Settings. */
+    fun hiddenChannels(): List<Channel> = _state.value.channels.filter { it.key in _state.value.hidden }
+    fun unhideChannel(key: String) {
+        val hidden = _state.value.hidden - key
+        _state.value = _state.value.copy(hidden = hidden)
+        viewModelScope.launch { preferences.saveHidden(hidden) }
+    }
+    fun unhideSection(mode: String, token: String) {
+        val hidden = _state.value.sectionHidden + (mode to _state.value.sectionHidden[mode].orEmpty().minus(token))
+        _state.value = _state.value.copy(sectionHidden = hidden)
+        viewModelScope.launch { preferences.saveSectionHidden(hidden) }
+    }
     fun restoreHidden() {
         _state.value = _state.value.copy(hidden = emptySet())
         viewModelScope.launch { preferences.saveHidden(emptySet()) }

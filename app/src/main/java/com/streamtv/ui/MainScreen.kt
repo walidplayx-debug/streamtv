@@ -72,6 +72,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -2271,6 +2273,9 @@ private fun SettingsContent(
     val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Appearance", "Parental control", "About")
     // One focus target per row that never changes, so opening a section does not rebuild its row.
     val rows = remember { sections.associateWith { FocusRequester() } }
+    val focusManager = LocalFocusManager.current
+    val pageScope = rememberCoroutineScope()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // Down from the tabs always lands on the sections list (the open one), never in the page.
     Row(Modifier.fillMaxSize().focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()) {
         // The list scrolls instead of squeezing: on a short screen the last row ("About") was
@@ -2286,7 +2291,14 @@ private fun SettingsContent(
                     modifier = Modifier.focusRequester(rows.getValue(item)),
                     onFocus = { if (item != section) onSection(item) },
                     alert = item == "About" && UpdateNotice.available, compact = true
-                ) { onSection(item) }
+                ) {
+                    // OK on a section goes into its page, as the arrow towards the page does.
+                    onSection(item)
+                    pageScope.launch {
+                        withFrameNanos { }
+                        focusManager.moveFocus(if (rtl) FocusDirection.Left else FocusDirection.Right)
+                    }
+                }
             }
         }
         // A thin line between the sections and the page, as beside Live TV's lists.
@@ -2414,12 +2426,40 @@ private fun SettingsContent(
                 }
                 // Compact rows, each one reachable with the remote; the action sits on its own row.
                 "Parental control" -> {
+                    // Each list opens under its row and names what is in it, so one channel (or one
+                    // section) can be brought back on its own, not only all of them blind.
+                    var open by remember { mutableStateOf("") }
+                    fun toggle(list: String) { open = if (open == list) "" else list }
+                    // A row brought back leaves the list: the focus goes back to its list's own row.
+                    val heads = remember { mapOf("locked" to FocusRequester(), "hidden" to FocusRequester(), "sections" to FocusRequester()) }
+                    fun backTo(list: String) { pageScope.launch { withFrameNanos { }; runCatching { heads.getValue(list).requestFocus() } } }
                     SettingItem("PIN", if (state.pinSet) "Set" else "Not set", if (state.pinSet) "Change PIN" else "Set PIN") { model.changePin() }
-                    SettingItem("Locked channels", state.locked.size.toString())
-                    if (state.hidden.isNotEmpty()) {
-                        SettingItem("Hidden channels", state.hidden.size.toString(), "Restore hidden channels") { model.protect { model.restoreHidden() } }
-                    } else {
-                        SettingItem("Hidden channels", state.hidden.size.toString())
+                    val locked = remember(state.channels, state.locked) { state.channels.filter { it.key in state.locked } }
+                    SettingItem("Locked channels", locked.size.toString(), if (locked.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("locked"))) { if (locked.isNotEmpty()) toggle("locked") }
+                    // Unlocking asks for the PIN.
+                    if (open == "locked") locked.forEach { channel -> SettingItem(channel.name, channel.group, "Unlock") { model.toggleLock(channel) } }
+                    // Unlocked (after the PIN): its row is gone, the focus returns to "Locked channels".
+                    LaunchedEffect(locked.size) { if (open == "locked") backTo("locked") }
+                    SettingItem("Hidden channels", state.hidden.size.toString(), if (state.hidden.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("hidden"))) {
+                        // Which channels are hidden is itself kept behind the PIN.
+                        if (state.hidden.isNotEmpty()) { if (open == "hidden") open = "" else model.protect { open = "hidden" } }
+                    }
+                    if (open == "hidden") {
+                        val hiddenChannels = remember(state.hidden) { model.hiddenChannels() }
+                        hiddenChannels.forEach { channel -> SettingItem(channel.name, channel.group, "Show again") { model.unhideChannel(channel.key); backTo("hidden") } }
+                        if (hiddenChannels.size > 1) SettingItem("Restore all", hiddenChannels.size.toString(), "Restore hidden channels") { model.restoreHidden(); open = ""; backTo("hidden") }
+                    }
+                    // Countries, languages or groups hidden from the Live TV list (held OK › Hide).
+                    val live = remember(state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } }
+                    val hiddenSections = remember(state.sectionHidden, live, state.language) {
+                        state.sectionHidden.flatMap { (mode, tokens) ->
+                            val titles = channelSections(live, GroupMode.of(mode), state.language).associate { it.token to it.title }
+                            tokens.map { Triple(mode, it, titles[it] ?: it.substringAfter(':')) }
+                        }
+                    }
+                    SettingItem("Hidden sections", hiddenSections.size.toString(), if (hiddenSections.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("sections"))) { if (hiddenSections.isNotEmpty()) toggle("sections") }
+                    if (open == "sections") hiddenSections.forEach { (mode, token, title) ->
+                        SettingItem(title, GroupMode.of(mode).heading, "Show again") { model.unhideSection(mode, token); backTo("sections") }
                     }
                     Spacer(Modifier.height(24.dp))
                 }
@@ -2593,12 +2633,12 @@ private fun SleepWarning(onMore: () -> Unit, onDismiss: () -> Unit) {
  * end side. Every row takes focus, so the remote can always reach and scroll to the last one.
  */
 @Composable
-private fun SettingItem(title: String, value: String, action: String? = null, onClick: (() -> Unit)? = null) {
+private fun SettingItem(title: String, value: String, action: String? = null, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress { onClick?.invoke() }
     // No growing on focus here: rows that change size while the page scrolls made it stutter.
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
+        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .06f)))
             .border(1.dp, White.copy(alpha = if (focused) .4f else .08f), RoundedCornerShape(16.dp))
             .onFocusChanged { focused = it.isFocused }
