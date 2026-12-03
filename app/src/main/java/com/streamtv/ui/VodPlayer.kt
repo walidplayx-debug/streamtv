@@ -186,6 +186,7 @@ fun VodPlayerScreen(
     var preview by remember { mutableStateOf<ExoPlayer?>(null) }
     var previewShown by remember { mutableStateOf(false) }
     var previewFailed by remember { mutableStateOf(false) }
+    var previewNote by remember { mutableStateOf<String?>(null) } // TEMPORARY diagnostic
     // When it was last sent to a place.
     val previewSeekAt = remember { longArrayOf(0L) }
     fun dropPreview() {
@@ -406,7 +407,7 @@ fun VodPlayerScreen(
             if (preview == null && !previewFailed) {
                 preview = Players.createPreview(context) { if (scrubTarget != null) previewShown = true }.apply {
                     addListener(object : Player.Listener {
-                        override fun onPlayerError(error: PlaybackException) { previewFailed = true; dropPreview() }
+                        override fun onPlayerError(error: PlaybackException) { previewNote = "preview: " + error.errorCodeName + " " + (error.cause?.message ?: "").take(80); previewFailed = true; dropPreview() }
                     })
                     setMediaSource(Players.stream(context, channel.url), target)
                     prepare()
@@ -698,7 +699,8 @@ fun VodPlayerScreen(
                             jump = scrubTarget?.let { it - player.currentPosition },
                             speed = if (speedMode) speed else null,
                             preview = preview?.takeIf { scrubTarget != null },
-                            previewShown = previewShown
+                            previewShown = previewShown,
+                            note = if (scrubTarget == null) null else previewNote ?: if (preview != null && !previewShown) "preview: waiting for a picture" else null
                         )
                     }
                 }
@@ -721,11 +723,20 @@ private fun CompositionLocalProviderLtr(content: @Composable () -> Unit) {
 @Composable
 private fun TimeBar(
     position: Long, duration: Long, playing: Boolean, selected: Boolean, scrubbing: Boolean, jump: Long?,
-    speed: Int? = null, preview: ExoPlayer? = null, previewShown: Boolean = false
+    speed: Int? = null, preview: ExoPlayer? = null, previewShown: Boolean = false, note: String? = null
 ) {
     val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val lift by animateFloatAsState(if (selected || scrubbing) 1f else 0f, spring(stiffness = 500f), label = "bar")
     Column(Modifier.fillMaxWidth()) {
+        if (note != null) {
+            Layout(
+                modifier = Modifier.fillMaxWidth(),
+                content = { Text(note, color = Color.White, fontSize = 14.sp) }
+            ) { measurables, constraints ->
+                val box = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
+                layout(constraints.maxWidth, 0) { box.place(0, -box.height - 110.dp.roundToPx()) }
+            }
+        }
         // The preview floats above the bar, centred on the playhead; it takes no room of its own,
         // so nothing moves when it appears.
         if (preview != null) {
