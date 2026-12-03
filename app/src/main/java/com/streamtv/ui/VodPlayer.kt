@@ -95,10 +95,6 @@ private val VodMuted get() = ActivePalette.current.overlayMuted
 private const val ControlsMillis = 4_500L
 /** At the end of an episode, the next one starts by itself after this many seconds. */
 private const val NextEpisodeSeconds = 10
-/** While the place moves, the preview follows it at most this often, so a held key does not flood it. */
-private const val PreviewSeekMillis = 250L
-/** The preview player is kept this long after choosing ends, ready for the next time. */
-private const val PreviewKeepMillis = 15_000L
 /** While left/right is held, the place moves one step this often. */
 private const val HoldStepMillis = 100L
 
@@ -181,20 +177,6 @@ fun VodPlayerScreen(
     // The place being chosen with left/right, before it is played; null when not choosing.
     var scrubTarget by remember { mutableStateOf<Long?>(null) }
     val run = remember { ScrubRun() }
-    // The small picture above the bar while choosing a place. Made when first needed; if the device
-    // or the server cannot give a second picture, only the time is shown.
-    var preview by remember { mutableStateOf<ExoPlayer?>(null) }
-    var previewShown by remember { mutableStateOf(false) }
-    var previewFailed by remember { mutableStateOf(false) }
-    var previewNote by remember { mutableStateOf<String?>(null) } // TEMPORARY diagnostic
-    var previewInfo by remember { mutableStateOf("") } // TEMPORARY diagnostic
-    // When it was last sent to a place.
-    val previewSeekAt = remember { longArrayOf(0L) }
-    fun dropPreview() {
-        preview?.release()
-        preview = null
-        previewShown = false
-    }
     // Subtitles carried inside the file. The one in the app's language is picked by itself.
     var subtitles by remember { mutableStateOf<List<TextTrack>>(emptyList()) }
     var subtitlesOff by remember { mutableStateOf(false) }
@@ -267,7 +249,7 @@ fun VodPlayerScreen(
         val end = if (length > 0) (length - 1_000L).coerceAtLeast(0L) else Long.MAX_VALUE
         return target.coerceIn(0L, end)
     }
-    /** Plays the chosen place now (OK). Until then the title goes on playing behind the preview. */
+    /** Plays the chosen place now (OK). Until then the title goes on playing. */
     fun commitScrub() {
         speedMode = false
         speed = 0
@@ -353,7 +335,7 @@ fun VodPlayerScreen(
             }
         }
         player.addListener(listener)
-        onDispose { save(); player.removeListener(listener); player.release(); dropPreview() }
+        onDispose { save(); player.removeListener(listener); player.release() }
     }
     // Home (or anything that takes the app off screen) stops the title completely: no download,
     // no decoder held. The place is kept; coming back, the title is ready again, paused there.
@@ -369,7 +351,6 @@ fun VodPlayerScreen(
                     scrubTarget = null
                     speedMode = false
                     speed = 0
-                    dropPreview()
                     player.playWhenReady = false
                     player.stop()
                 }
@@ -395,34 +376,6 @@ fun VodPlayerScreen(
                 if (++ticks % 60 == 0) save()
                 delay(500)
             }
-        }
-    }
-    // The picture follows the chosen place while it moves, a few times a second. The small silent
-    // player is made the first time it is needed; it shows once it has drawn a picture.
-    LaunchedEffect(scrubTarget) {
-        val target = scrubTarget
-        if (target != null) {
-            // Follows the place as it moves, keeping the last picture until the next is drawn.
-            delay((previewSeekAt[0] + PreviewSeekMillis - SystemClock.uptimeMillis()).coerceAtLeast(0L))
-            previewSeekAt[0] = SystemClock.uptimeMillis()
-            if (preview == null && !previewFailed) {
-                preview = Players.createPreview(context) { if (scrubTarget != null) previewShown = true }.apply {
-                    val self = this
-                    val describe = { "st=" + self.playbackState + " vid=" + self.videoSize.width + "x" + self.videoSize.height + " surf=" + self.surfaceSize.width + "x" + self.surfaceSize.height }
-                    addListener(object : Player.Listener {
-                        override fun onPlaybackStateChanged(state: Int) { previewInfo = describe() }
-                        override fun onSurfaceSizeChanged(width: Int, height: Int) { previewInfo = describe() }
-                        override fun onRenderedFirstFrame() { previewInfo = describe() + " first-frame" }
-                        override fun onPlayerError(error: PlaybackException) { previewNote = "preview: " + error.errorCodeName + " " + (error.cause?.message ?: "").take(80); previewFailed = true; dropPreview() }
-                    })
-                    setMediaSource(Players.stream(context, channel.url), target)
-                    prepare()
-                }
-            } else preview?.seekTo(target)
-        } else if (preview != null) {
-            previewShown = false
-            delay(PreviewKeepMillis)
-            dropPreview()
         }
     }
     // Fast-forward / rewind: the place moves on its own at the chosen speed until OK or Back.
@@ -670,7 +623,7 @@ fun VodPlayerScreen(
                         // The title (its year small above it) on the left, the round buttons on the right,
                         // both just above the bar.
                         Row(verticalAlignment = Alignment.Bottom) {
-                            // Hidden while choosing a place, so the preview above the bar stands alone.
+                            // Hidden while choosing a place.
                             Column(Modifier.weight(1f).graphicsLayer { alpha = if (scrubTarget != null) 0f else 1f }) {
                                 if (channel.year > 0) Text(channel.year.toString(), color = VodWhite.copy(alpha = .85f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = ShadowStyle)
                                 Text(
@@ -703,10 +656,7 @@ fun VodPlayerScreen(
                             position = scrubTarget ?: position, duration = duration, playing = playing,
                             selected = row == 0, scrubbing = scrubTarget != null,
                             jump = scrubTarget?.let { it - player.currentPosition },
-                            speed = if (speedMode) speed else null,
-                            preview = preview?.takeIf { scrubTarget != null },
-                            previewShown = previewShown,
-                            note = if (scrubTarget == null) null else previewNote ?: if (preview != null && !previewShown) "preview: waiting " + previewInfo else null
+                            speed = if (speedMode) speed else null
                         )
                     }
                 }
@@ -729,35 +679,11 @@ private fun CompositionLocalProviderLtr(content: @Composable () -> Unit) {
 @Composable
 private fun TimeBar(
     position: Long, duration: Long, playing: Boolean, selected: Boolean, scrubbing: Boolean, jump: Long?,
-    speed: Int? = null, preview: ExoPlayer? = null, previewShown: Boolean = false, note: String? = null
+    speed: Int? = null
 ) {
     val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val lift by animateFloatAsState(if (selected || scrubbing) 1f else 0f, spring(stiffness = 500f), label = "bar")
     Column(Modifier.fillMaxWidth()) {
-        if (note != null) {
-            Layout(
-                modifier = Modifier.fillMaxWidth(),
-                content = { Text(note, color = Color.White, fontSize = 14.sp) }
-            ) { measurables, constraints ->
-                val box = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
-                layout(constraints.maxWidth, 0) { box.place(0, -box.height - 110.dp.roundToPx()) }
-            }
-        }
-        // The preview floats above the bar, centred on the playhead; it takes no room of its own,
-        // so nothing moves when it appears.
-        if (preview != null) {
-            Layout(
-                modifier = Modifier.fillMaxWidth(),
-                content = { ScrubPreview(preview, previewShown) }
-            ) { measurables, constraints ->
-                val box = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
-                val width = constraints.maxWidth
-                layout(width, 0) {
-                    val x = ((width * fraction).toInt() - box.width / 2).coerceIn(0, (width - box.width).coerceAtLeast(0))
-                    box.place(x, -box.height - 8.dp.roundToPx())
-                }
-            }
-        }
         Canvas(Modifier.fillMaxWidth().height(20.dp)) {
             val y = size.height / 2f
             val thick = 5.dp.toPx() + 2.dp.toPx() * lift
@@ -839,26 +765,6 @@ private fun EpisodeButton(label: String, selected: Boolean, main: Boolean) {
         contentAlignment = Alignment.Center
     ) {
         Text(label, color = if (selected) ActivePalette.current.onLit else VodWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-/** The picture at the chosen place, from the silent preview player. */
-@Composable
-private fun ScrubPreview(preview: ExoPlayer, shown: Boolean) {
-    // As on Apple TV: a rounded picture, nothing at all until the picture is there (no spinner).
-    // It is laid out from the start, hidden, so the silent player has somewhere to draw.
-    Box(
-        Modifier.width(160.dp).height(90.dp).graphicsLayer { alpha = if (shown) 1f else 0f }
-            .clip(RoundedCornerShape(12.dp)).background(Color.Black),
-        contentAlignment = Alignment.Center
-    ) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { TextureView(it).also { view -> preview.setVideoTextureView(view) } },
-            update = { view -> preview.setVideoTextureView(view) },
-            onRelease = { view -> preview.clearVideoTextureView(view) }
-        )
-
     }
 }
 

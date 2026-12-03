@@ -1212,8 +1212,6 @@ private fun PosterGrid(
         val restoreFocus = remember { FocusRequester() }
         RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
         var focusedKey by remember { mutableStateOf<String?>(null) }
-        // The other posters are darkened only while the focus is inside the grid.
-        var gridFocused by remember { mutableStateOf(false) }
         GlideToFocus(gridState, focusedKey)
         // CH+ / CH- (and Page Down / Up) turn a whole page: four rows (20 titles) on, same column,
         // so a library of a thousand titles is crossed in a few presses. The same keys and the same
@@ -1252,7 +1250,7 @@ private fun PosterGrid(
                     // Five posters a row: larger, with room around each.
                     columns = GridCells.Fixed(PosterColumns),
                     state = gridState,
-                    modifier = Modifier.fillMaxSize().onFocusChanged { gridFocused = it.hasFocus }.onPreviewKeyEvent { event ->
+                    modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
                         if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
                         val down = event.key == Key.ChannelDown || event.key == Key.PageDown
                         val up = event.key == Key.ChannelUp || event.key == Key.PageUp
@@ -1281,8 +1279,7 @@ private fun PosterGrid(
                                 else -> Modifier
                             },
                             // No watched bar on the poster: the time left is named above the grid.
-                            { focusedKey = item.key }, showTitle = false,
-                            dimmed = gridFocused && focusedKey != null && focusedKey != item.key
+                            { focusedKey = item.key }, showTitle = false
                         ) { onOpen(item) }
                     }
                 }
@@ -1673,8 +1670,6 @@ private fun PosterCard(
     showTitle: Boolean = true,
     /** How much was watched (0 to 1): a thin bar along the bottom of the poster. */
     progress: Float? = null,
-    /** Another poster of the grid has the focus: this one is darkened so the focused one stands out. */
-    dimmed: Boolean = false,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -1695,7 +1690,6 @@ private fun PosterCard(
                 channel.name, channel.logo, Modifier.fillMaxSize(), fontSize = 26.sp, corner = 12.dp,
                 placeholder = Brush.linearGradient(channelGradient(channel.name)), contentScale = ContentScale.Crop
             )
-            if (dimmed) Box(Modifier.fillMaxSize().background(Ink.copy(alpha = .5f)))
             if (favorite) Text("★", Modifier.align(Alignment.TopEnd).padding(6.dp), color = White, fontSize = 15.sp)
             if (progress != null) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(White.copy(alpha = .25f))) {
