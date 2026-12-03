@@ -1790,10 +1790,10 @@ private fun ChannelGrid(
     restoreKey: String? = null, onRestored: () -> Unit = {}, onOptions: (Channel) -> Unit = {},
     /** The channel playing (or last played): its tile carries a small green dot. */
     onAirKey: String? = null,
-    /** Opens a tile; by default it plays with this grid's channels as the side list. */
-    onOpen: ((Channel) -> Unit)? = null,
     /** Back from a tile: to the side list's chosen entry, when there is one to go to (true). */
-    onBack: (() -> Boolean)? = null
+    onBack: (() -> Boolean)? = null,
+    /** Opens a tile; by default it plays with this grid's channels as the side list. */
+    onOpen: ((Channel) -> Unit)? = null
 ) {
     if (channels.isEmpty()) {
         EmptyState("No channels yet", "Add a playlist or choose another group.", "Settings") { model.selectTab("Settings") }
