@@ -1301,125 +1301,111 @@ private fun TitleDetails(
     // The page eases in when a title opens.
     val enter = remember(item.key) { Animatable(0f) }
     LaunchedEffect(item.key) { enter.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
-    // Which poster of the row below has focus: its heading says whether it is another part or a similar title.
-    var rowIndex by remember(item.key) { mutableStateOf(0) }
-    Box(Modifier.fillMaxSize().clipToBounds()) {
-        // The poster, faint and wide, behind the page.
-        AsyncImage(
-            model = item.logo, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).graphicsLayer { alpha = .14f }
-        )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Ink))))
-        // Everything fits on one screen: nothing scrolls away, so the buttons are always one press up.
-        Column(
-            Modifier.fillMaxSize()
-                .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 48f }
-                .padding(horizontal = 24.dp, vertical = 12.dp)
-        ) {
-            // The page stays still; only the row below slides sideways. Compact, so the row of
-            // suggestions gets the room: the poster with three small round buttons under it, and
-            // beside it the name, the pills, the story and the time left.
-            var buttonLabel by remember(item.key) { mutableStateOf("") }
-            Row {
-                Column(Modifier.width(112.dp)) {
-                    Box(
-                        Modifier.fillMaxWidth().aspectRatio(2f / 3f).shadow(18.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, White.copy(alpha = .12f), RoundedCornerShape(12.dp))
-                    ) {
-                        ChannelLogo(
-                            item.name, item.logo, Modifier.fillMaxSize(), fontSize = 22.sp, corner = 12.dp,
-                            placeholder = Brush.linearGradient(channelGradient(item.name)), contentScale = ContentScale.Crop
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (saved != null) {
-                            SmallRoundButton("▶\uFE0E", t("Resume"), Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }, main = true) { onPlay(saved.first) }
-                            SmallRoundButton("↺", t("Start over"), Modifier.weight(1f), { buttonLabel = it }) { onPlay(0L) }
-                        } else {
-                            SmallRoundButton("▶\uFE0E", t("Play"), Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }, main = true) { onPlay(0L) }
-                        }
-                        SmallRoundButton(
-                            "", t(if (starred) "Remove from favorites" else "Add to favorites"),
-                            Modifier.weight(1f), { buttonLabel = it }, star = starred
-                        ) { onFavorite() }
-                    }
-                    // What the focused button does, small under the buttons.
-                    Text(buttonLabel, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                }
-                Spacer(Modifier.width(24.dp))
-                Column(Modifier.weight(1f).padding(top = 2.dp)) {
-                    Text(item.name, color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(8.dp))
-                    // Soft pills: what it is, its year and rating, and its genres (else where it belongs).
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (label in titlePills(item, info, t(if (kind == ChannelKind.Movie) "Movie" else "Series"))) {
-                            Box(
-                                Modifier.clip(CircleShape).background(White.copy(alpha = .08f)).border(1.dp, White.copy(alpha = .12f), CircleShape)
-                                    .padding(horizontal = 10.dp, vertical = 3.dp)
-                            ) {
-                                Text(label, color = White.copy(alpha = .9f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                    info?.plot?.takeIf { it.isNotBlank() }?.let { plot ->
-                        Spacer(Modifier.height(8.dp))
-                        Text(plot, color = White.copy(alpha = .75f), fontSize = 14.sp, lineHeight = 20.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 640.dp),
-                            style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
-                    }
-                    if (saved != null) {
-                        Spacer(Modifier.height(10.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val done = (saved.first.toFloat() / saved.second.coerceAtLeast(1L)).coerceIn(0f, 1f)
-                            Box(Modifier.width(180.dp).height(4.dp).clip(CircleShape).background(White.copy(alpha = .2f))) {
-                                Box(Modifier.fillMaxWidth(done).fillMaxHeight().clip(CircleShape).background(White))
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Text("${formatTime((saved.second - saved.first).coerceAtLeast(0L))} ${t("left")}", color = Muted, fontSize = 14.sp)
-                        }
-                    }
-                }
+    // The whole screen is used: the title's column (poster, name, story, buttons) and beside it its
+    // other parts and similar titles, a grid of posters under their own headings.
+    Row(Modifier.fillMaxSize().graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 48f }) {
+        TitleColumn(item, titlePills(item, info, t(if (kind == ChannelKind.Movie) "Movie" else "Series")), info?.plot) {
+            if (saved != null) {
+                TimeLeft(saved)
+                PageButton("▶\uFE0E  " + t("Resume"), main = true, Modifier.focusRequester(primary)) { onPlay(saved.first) }
+                PageButton("↺  " + t("Start over")) { onPlay(0L) }
+            } else {
+                PageButton("▶\uFE0E  " + t("Play"), main = true, Modifier.focusRequester(primary)) { onPlay(0L) }
             }
-            // One row under the page, as on Apple TV: the other parts first, then similar titles.
-            // It slides sideways; the page above never moves. Up always goes back to Play / Resume.
-            val row = remember(parts, more) { parts + more }
-            if (row.isNotEmpty()) {
-                Spacer(Modifier.height(14.dp))
-                val heading = when {
-                    rowIndex < parts.size -> t("Other parts")
-                    MovieGenres.of(item) != null -> t("Similar")
-                    else -> t("More in") + " " + t(item.group.ifBlank { "Other" })
-                }
-                Text(heading, color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                    // Posters as tall as the room left allows (room for the focus growth included).
-                    val posterHeight = (maxHeight - 28.dp).coerceIn(90.dp, 200.dp)
-                    val rowState = rememberLazyListState()
-                    var rowFocus by remember(item.key) { mutableStateOf<Int?>(null) }
-                    GlideRow(rowState, rowFocus)
-                    LazyRow(
-                        state = rowState,
-                        modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
-                                runCatching { primary.requestFocus() }
-                                true
-                            } else false
-                        },
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        itemsIndexed(row, key = { _, entry -> entry.key }) { index, other ->
-                            PosterCard(
-                                other, state.favorites.hasFavorite(other), Modifier.width(posterHeight * (2f / 3f)),
-                                onFocus = { rowIndex = index; rowFocus = index }
-                            ) { onOpen(other) }
-                        }
-                    }
-                }
+            PageButton("★  " + t(if (starred) "Remove from favorites" else "Add to favorites")) { onFavorite() }
+        }
+        Spacer(Modifier.width(28.dp))
+        val similar = if (MovieGenres.of(item) != null) t("Similar") else t("More in") + " " + t(item.group.ifBlank { "Other" })
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(4),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            contentPadding = PaddingValues(start = 10.dp, top = 2.dp, end = 14.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            if (parts.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { GridHeading(t("Other parts")) }
+                gridItems(parts, key = { "part:" + it.key }) { other -> PosterCard(other, state.favorites.hasFavorite(other)) { onOpen(other) } }
+            }
+            if (more.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { GridHeading(similar) }
+                gridItems(more, key = { "more:" + it.key }) { other -> PosterCard(other, state.favorites.hasFavorite(other)) { onOpen(other) } }
             }
         }
     }
+}
+
+/**
+ * The column on a title's page: the poster with the name and what it is beside it, the story,
+ * then [actions] (Play, Resume, favourite; a series' seasons), on a faint flat card.
+ */
+@Composable
+private fun TitleColumn(item: Channel, pills: List<String>, plot: String?, actions: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.width(300.dp).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(White.copy(alpha = .05f))
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Row {
+            Box(
+                Modifier.width(100.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, White.copy(alpha = .12f), RoundedCornerShape(10.dp))
+            ) {
+                ChannelLogo(
+                    item.name, item.logo, Modifier.fillMaxSize(), fontSize = 18.sp, corner = 10.dp,
+                    placeholder = Brush.linearGradient(channelGradient(item.name)), contentScale = ContentScale.Crop
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.name, color = White, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
+                Spacer(Modifier.height(6.dp))
+                Text(pills.joinToString("  ·  "), color = Muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        plot?.takeIf { it.isNotBlank() }?.let {
+            Spacer(Modifier.height(12.dp))
+            Text(it, color = White.copy(alpha = .75f), fontSize = 13.sp, lineHeight = 19.sp, maxLines = 6, overflow = TextOverflow.Ellipsis,
+                style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
+        }
+        Spacer(Modifier.height(8.dp))
+        actions()
+    }
+}
+
+/** A wide button of a title's column, named in words; focused, it takes the viewer's focus colour. */
+@Composable
+private fun PageButton(label: String, main: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier.padding(top = 8.dp).fillMaxWidth().height(42.dp).clip(CircleShape)
+            .background(if (focused) FocusBrush else SolidColor(White.copy(alpha = if (main) .16f else .07f)))
+            .border(1.dp, White.copy(alpha = if (focused) .5f else .12f), CircleShape)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = if (focused) OnFocus else White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** How much of a title is left: a thin bar in the progress colour and the time. */
+@Composable
+private fun TimeLeft(saved: Pair<Long, Long>) {
+    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        val done = (saved.first.toFloat() / saved.second.coerceAtLeast(1L)).coerceIn(0f, 1f)
+        Box(Modifier.width(110.dp).height(4.dp).clip(CircleShape).background(White.copy(alpha = .2f))) {
+            Box(Modifier.fillMaxWidth(done).fillMaxHeight().clip(CircleShape).background(Accent))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text("${formatTime((saved.second - saved.first).coerceAtLeast(0L))} ${t("left")}", color = Muted, fontSize = 13.sp, maxLines = 1)
+    }
+}
+
+/** A heading over part of a title page's grid ("Other parts", "Similar"). */
+@Composable
+private fun GridHeading(label: String) {
+    Text(label, color = White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
 }
 
 /**
@@ -1471,135 +1457,64 @@ private fun SeriesDetails(
     fun code(e: Episode) = "S${e.season} E${e.number}"
     val enter = remember(show.key) { Animatable(0f) }
     LaunchedEffect(show.key) { enter.animateTo(1f, tween(420, easing = FastOutSlowInEasing)) }
-    Box(Modifier.fillMaxSize().clipToBounds()) {
-        AsyncImage(
-            model = show.logo, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).graphicsLayer { alpha = .14f }
-        )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Ink))))
-        Column(
-            Modifier.fillMaxSize()
-                .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 48f }
-                // More room at the bottom: TVs crop the screen's edge, and the episode names sit there.
-                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 28.dp)
-        ) {
-            // Compact, as on the film page: the poster with small round buttons under it (the
-            // focused one's name under them), and beside it the name, pills and story, so the
-            // seasons and episodes get the room.
-            var buttonLabel by remember(show.key) { mutableStateOf("") }
-            Row {
-                Column(Modifier.width(112.dp)) {
-                    Box(
-                        Modifier.fillMaxWidth().aspectRatio(2f / 3f).shadow(18.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, White.copy(alpha = .12f), RoundedCornerShape(12.dp))
-                    ) {
-                        ChannelLogo(
-                            show.name, show.logo, Modifier.fillMaxSize(), fontSize = 22.sp, corner = 12.dp,
-                            placeholder = Brush.linearGradient(channelGradient(show.name)), contentScale = ContentScale.Crop
-                        )
+    // As the film page: the series' column (poster, story, Go on, favourite, its seasons) and beside it
+    // the chosen season's episodes, a grid that fills the rest of the screen.
+    Row(Modifier.fillMaxSize().graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 48f }) {
+        val pills = titlePills(show, showInfo, t("Series")) +
+            listOfNotNull(all.size.takeIf { it > 0 }?.let { "$it ${t(if (it == 1) "season" else "seasons")}" })
+        TitleColumn(show, pills, showInfo?.plot) {
+            when {
+                next != null -> {
+                    val (episode, start) = next
+                    PageButton("▶\uFE0E  " + (if (start > 0L) t("Resume") else t("Play")) + " " + code(episode), main = true, Modifier.focusRequester(primary)) {
+                        onPlay(Shows.playable(show, episode), start, after(episode))
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        when {
-                            next != null -> {
-                                val (episode, start) = next
-                                val label = (if (start > 0L) t("Resume") else t("Play")) + " " + code(episode)
-                                SmallRoundButton("▶\uFE0E", label, Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }, main = true) {
-                                    onPlay(Shows.playable(show, episode), start, after(episode))
-                                }
-                            }
-                            failed != null -> SmallRoundButton("↻", t("Try again"), Modifier.weight(1f).focusRequester(primary), { buttonLabel = it }) { attempt++ }
-                        }
-                        SmallRoundButton(
-                            "", t(if (starred) "Remove from favorites" else "Add to favorites"),
-                            Modifier.weight(1f).then(if (next == null && failed == null) Modifier.focusRequester(primary) else Modifier),
-                            { buttonLabel = it }, star = starred
-                        ) { onFavorite() }
-                    }
-                    Text(buttonLabel, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                 }
-                Spacer(Modifier.width(24.dp))
-                Column(Modifier.weight(1f).padding(top = 2.dp)) {
-                    Text(show.name, color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val pills = titlePills(show, showInfo, t("Series")) +
-                            listOfNotNull(all.size.takeIf { it > 0 }?.let { "$it ${t(if (it == 1) "season" else "seasons")}" })
-                        for (label in pills) {
-                            Box(
-                                Modifier.clip(CircleShape).background(White.copy(alpha = .08f)).border(1.dp, White.copy(alpha = .12f), CircleShape)
-                                    .padding(horizontal = 10.dp, vertical = 3.dp)
-                            ) {
-                                Text(label, color = White.copy(alpha = .9f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                    showInfo?.plot?.takeIf { it.isNotBlank() }?.let { plot ->
-                        Spacer(Modifier.height(8.dp))
-                        Text(plot, color = White.copy(alpha = .75f), fontSize = 14.sp, lineHeight = 20.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 640.dp),
-                            style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
+                failed != null -> PageButton("↻  " + t("Try again"), main = true, Modifier.focusRequester(primary)) { attempt++ }
+            }
+            PageButton(
+                "★  " + t(if (starred) "Remove from favorites" else "Add to favorites"),
+                modifier = if (next == null && failed == null) Modifier.focusRequester(primary) else Modifier
+            ) { onFavorite() }
+            // The seasons, one under the other: moving onto one shows its episodes at once.
+            if (all.size > 1) {
+                Spacer(Modifier.height(14.dp))
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    itemsIndexed(all, key = { _, s -> s.number }) { index, s ->
+                        SeasonChip(
+                            "${t("Season")} ${s.number}  ·  ${s.episodes.size}", index == seasonIndex,
+                            Modifier.fillMaxWidth().then(if (index == seasonIndex) Modifier.focusRequester(chosenSeason) else Modifier)
+                        ) { seasonIndex = index }
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
+        }
+        Spacer(Modifier.width(28.dp))
+        Column(Modifier.weight(1f).fillMaxHeight()) {
             when {
                 failed != null -> Text(t(failed ?: ""), color = Color(0xFFFF8A80), fontSize = 16.sp, maxLines = 2)
                 seasons == null -> Text(t("Loading episodes…"), color = Muted, fontSize = 16.sp)
                 season == null -> Text(t("No episodes yet"), color = Muted, fontSize = 16.sp)
                 else -> {
-                    // The seasons: moving onto one shows its episodes at once.
-                    if (all.size > 1) {
-                        LazyRow(
-                            modifier = Modifier.onPreviewKeyEvent { event ->
-                                if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
-                                    runCatching { primary.requestFocus() }
-                                    true
-                                } else false
-                            },
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    GridHeading("${t("Season")} ${season.number}  ·  ${season.episodes.size}")
+                    key(seasonIndex) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(3),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 10.dp, top = 10.dp, end = 14.dp, bottom = 28.dp),
+                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
-                            itemsIndexed(all, key = { _, s -> s.number }) { index, s ->
-                                SeasonChip(
-                                    "${t("Season")} ${s.number}", index == seasonIndex,
-                                    if (index == seasonIndex) Modifier.focusRequester(chosenSeason) else Modifier
-                                ) { seasonIndex = index }
-                            }
-                        }
-                    } else {
-                        Text("${t("Season")} ${season.number}", color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                        // Pictures as tall as the room left allows, over their one-line names.
-                        val imageHeight = (maxHeight - 54.dp).coerceIn(60.dp, 200.dp)
-                        key(seasonIndex) {
-                            val rowState = rememberLazyListState()
-                            var rowFocus by remember { mutableStateOf<Int?>(null) }
-                            GlideRow(rowState, rowFocus)
-                            LazyRow(
-                                state = rowState,
-                                modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
-                                    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
-                                        runCatching { if (all.size > 1) chosenSeason.requestFocus() else primary.requestFocus() }
-                                        true
-                                    } else false
-                                },
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                itemsIndexed(season.episodes, key = { _, e -> e.id }) { index, episode ->
-                                    val playable = Shows.playable(show, episode)
-                                    val saved = state.positions[playable.key]
-                                    EpisodeCard(
-                                        episode, show.logo,
-                                        saved?.let { (it.first.toFloat() / it.second.coerceAtLeast(1L)).coerceIn(0f, 1f) },
-                                        Modifier.width(imageHeight * (16f / 9f)),
-                                        onFocus = { rowFocus = index }
-                                    ) {
-                                        val start = saved?.takeIf { it.first < it.second * 0.95 }?.first ?: 0L
-                                        onPlay(playable, start, after(episode))
-                                    }
+                            gridItems(season.episodes, key = { it.id }) { episode ->
+                                val playable = Shows.playable(show, episode)
+                                val saved = state.positions[playable.key]
+                                EpisodeCard(
+                                    episode, show.logo,
+                                    saved?.let { (it.first.toFloat() / it.second.coerceAtLeast(1L)).coerceIn(0f, 1f) },
+                                    Modifier.fillMaxWidth()
+                                ) {
+                                    val start = saved?.takeIf { it.first < it.second * 0.95 }?.first ?: 0L
+                                    onPlay(playable, start, after(episode))
                                 }
                             }
                         }
@@ -1607,31 +1522,6 @@ private fun SeriesDetails(
                 }
             }
         }
-    }
-}
-
-/**
- * A small round button with a mark (play, start over, favourite) for the title page: white with a
- * dark mark under the remote, see-through otherwise. [onFocus] gets its name, shown under the row.
- */
-@Composable
-private fun SmallRoundButton(mark: String, label: String, modifier: Modifier, onFocus: (String) -> Unit, star: Boolean? = null,
-    /** The page's main action (Play, Resume): green, and still green under the remote, ringed in white. */
-    main: Boolean = false, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val (pressed, press) = rememberPress(onClick)
-    val scale by animateFloatAsState(if (pressed) .92f else 1f, spring(stiffness = 430f), label = "smallButton")
-    Box(
-        modifier.height(34.dp).scale(scale).clip(CircleShape)
-            .background(if (main) Accent else if (focused) White else White.copy(alpha = .14f))
-            .border(2.dp, if (main && focused) White else Color.Transparent, CircleShape)
-            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus(label) }
-            .clickable(onClick = press),
-        contentAlignment = Alignment.Center
-    ) {
-        // The favourite star is cut into the button like the one on channel tiles; deeper once it is a favourite.
-        if (star != null) FavoriteStar(Modifier.size(18.dp), onLight = focused, deep = star)
-        else Text(mark, color = if (focused || main) Ink else White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1844,28 +1734,6 @@ private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?) {
             if (kotlin.math.abs(delta) < 1f) return@LaunchedEffect
             try {
                 gridState.animateScrollBy(delta, glide)
-                return@LaunchedEffect
-            } catch (e: CancellationException) {
-                // The built-in "keep the focus visible" scroll took over; try again on the next frame.
-                ensureActive()
-                withFrameNanos { }
-            }
-        }
-    }
-}
-
-/**
- * A sideways row as on Apple TV: the focused poster glides to the second place from the start
- * (the first one to the very start), so it is always whole, its growth and shadow included.
- * Left alone, the row only scrolled until the poster touched its edge, and cut it.
- */
-@Composable
-private fun GlideRow(state: LazyListState, focusedIndex: Int?) {
-    LaunchedEffect(focusedIndex) {
-        val index = focusedIndex ?: return@LaunchedEffect
-        repeat(4) {
-            try {
-                state.animateScrollToItem((index - 1).coerceAtLeast(0))
                 return@LaunchedEffect
             } catch (e: CancellationException) {
                 // The built-in "keep the focus visible" scroll took over; try again on the next frame.
