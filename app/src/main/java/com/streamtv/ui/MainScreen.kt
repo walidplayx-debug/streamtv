@@ -219,8 +219,11 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     logoFor?.let { target ->
         LogoSearchScreen(
             // The search starts from the channel's plain name: "[osn] OSN Discovery ID (mav) HD" -> "OSN Discovery ID".
-            name = cleanChannelName(tidyName(target.name, LocalAppLanguage.current)), hasPicked = target.key in state.logos,
+            name = cleanChannelName(tidyName(target.name, LocalAppLanguage.current)), hasPicked = model.hasPickedLogo(target),
             onPick = { url -> model.setChannelLogo(target, url); logoFor = null },
+            // The provider's picture is on other channels of the category too: the logo can go on all of them.
+            shared = remember(target.key) { model.sharedPicture(target)?.second ?: 0 },
+            onPickAll = { url -> model.setCategoryLogo(target, url); logoFor = null },
             onRestore = { model.setChannelLogo(target, null); logoFor = null },
             onCancel = { logoFor = null }
         )

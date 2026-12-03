@@ -371,6 +371,10 @@ fun LogoSearchScreen(
     /** The viewer picked a logo before: "Original logo" puts the playlist's own back. */
     hasPicked: Boolean,
     onPick: (String) -> Unit,
+    /** How many channels of the category show the same provider picture (0: the picture is its own). */
+    shared: Int = 0,
+    /** The logo picked for all of them. */
+    onPickAll: (String) -> Unit = onPick,
     onRestore: () -> Unit,
     onCancel: () -> Unit
 ) {
@@ -383,7 +387,16 @@ fun LogoSearchScreen(
     val field = remember { FocusRequester() }
     val searchButton = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
-    BackHandler { keyboard?.hide(); onCancel() }
+    // A logo picked for a channel whose picture others share: for all of them, or this one only.
+    var pending by remember { mutableStateOf<String?>(null) }
+    val allButton = remember { FocusRequester() }
+    BackHandler { keyboard?.hide(); if (pending != null) pending = null else onCancel() }
+    LaunchedEffect(pending) {
+        if (pending != null) repeat(20) {
+            if (runCatching { allButton.requestFocus() }.isSuccess) return@LaunchedEffect
+            withFrameNanos { }
+        }
+    }
     LaunchedEffect(Unit) {
         repeat(20) {
             if (runCatching { field.requestFocus() }.isSuccess) return@LaunchedEffect
@@ -437,6 +450,14 @@ fun LogoSearchScreen(
                 }
             }
             Spacer(Modifier.height(26.dp))
+            pending?.let { url ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LogoChoice(url, Modifier) {}
+                    EntryButton(t("All channels with this picture") + " · " + shared, primary = true, modifier = Modifier.focusRequester(allButton)) { onPickAll(url) }
+                    EntryButton("This channel only") { onPick(url) }
+                }
+                return@Column
+            }
             results.chunked(5).forEachIndexed { rowIndex, row ->
                 if (rowIndex > 0) Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -444,7 +465,7 @@ fun LogoSearchScreen(
                         LogoChoice(
                             url,
                             if (rowIndex == 0 && index == 0) Modifier.focusRequester(firstResult) else Modifier
-                        ) { onPick(url) }
+                        ) { if (shared >= 2) pending = url else onPick(url) }
                     }
                 }
             }

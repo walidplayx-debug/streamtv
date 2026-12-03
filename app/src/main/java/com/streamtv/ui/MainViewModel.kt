@@ -106,9 +106,16 @@ data class TvState(
 )
 
 /** A channel with the viewer's own name and logo, where they chose one. */
-private fun personal(channel: Channel, names: Map<String, String>, picked: Map<String, String>): Channel {
+/** Where a logo picked for all of a category's channels that show one provider picture is kept. */
+internal fun groupLogoKey(group: String, picture: String) = "group:$group|$picture"
+
+/**
+ * [original] is the provider's own picture of the channel: a logo picked for every channel of its
+ * category showing that picture applies, unless the channel has one of its own.
+ */
+private fun personal(channel: Channel, names: Map<String, String>, picked: Map<String, String>, original: String? = null): Channel {
     val name = names[channel.key]
-    val logo = picked[channel.key]
+    val logo = picked[channel.key] ?: original?.let { picked[groupLogoKey(channel.group, it)] }
     return if (name == null && logo == null) channel else channel.copy(name = name ?: channel.name, logo = logo ?: channel.logo)
 }
 
@@ -127,9 +134,11 @@ private class ChannelView {
         if (source === this.list && hidden === this.hidden && names === this.names && picked === this.picked && logos == this.logos) return result
         this.list = source; this.hidden = hidden; this.names = names; this.picked = picked; this.logos = logos
         val list = LogoIndex.fill(source)
+        // The provider's own pictures, needed only when a logo was picked for a whole category.
+        val originals = if (picked.keys.any { it.startsWith("group:") }) source.associate { it.key to it.logo } else emptyMap()
         result = if (hidden.isEmpty() && names.isEmpty() && picked.isEmpty()) list else list.mapNotNull { channel ->
             val key = channel.key
-            if (key in hidden) null else personal(channel, names, picked)
+            if (key in hidden) null else personal(channel, names, picked, originals[key])
         }
         return result
     }
@@ -174,7 +183,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         raw.copy(
             channels = channelsView.of(raw.channels, raw.hidden, raw.names, raw.logos, raw.logoVersion),
             queue = queueView.of(raw.queue, raw.hidden, raw.names, raw.logos, raw.logoVersion),
-            selected = raw.selected?.let { LogoIndex.fill(listOf(it)).first() }?.let { personal(it, raw.names, raw.logos) }
+            selected = raw.selected?.let { chosen -> personal(LogoIndex.fill(listOf(chosen)).first(), raw.names, raw.logos, chosen.logo) }
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TvState())
     init {
@@ -326,7 +335,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     /** A logo picked by the viewer for [channel]; null puts the playlist's own logo back. */
     fun setChannelLogo(channel: Channel, url: String?) {
-        val logos = if (url.isNullOrBlank()) _state.value.logos - channel.key else _state.value.logos + (channel.key to url.trim())
+        val own = _state.value.logos
+        // "Original logo" on a channel with no logo of its own takes back the one picked for its category.
+        val logos = when {
+            !url.isNullOrBlank() -> own + (channel.key to url.trim())
+            channel.key in own -> own - channel.key
+            else -> sharedPicture(channel)?.let { own - groupLogoKey(channel.group, it.first) } ?: own
+        }
+        _state.value = _state.value.copy(logos = logos)
+        viewModelScope.launch { preferences.saveChannelLogos(logos) }
+    }
+
+    /**
+     * The provider's own picture of [channel] when other channels of its category show it too, and
+     * how many show it (the channel included); null when the picture is its own.
+     */
+    fun sharedPicture(channel: Channel): Pair<String, Int>? {
+        val raw = _state.value.channels
+        val picture = raw.firstOrNull { it.key == channel.key }?.logo?.takeIf { it.isNotBlank() } ?: return null
+        val count = raw.count { it.group == channel.group && it.logo == picture }
+        return if (count >= 2) picture to count else null
+    }
+
+    /** Whether a logo was picked for [channel], by itself or for every channel of its category with its picture. */
+    fun hasPickedLogo(channel: Channel): Boolean =
+        channel.key in _state.value.logos || sharedPicture(channel)?.let { groupLogoKey(channel.group, it.first) in _state.value.logos } == true
+
+    /** [url] for every channel of [channel]'s category that shows its provider picture, except those with a logo of their own. */
+    fun setCategoryLogo(channel: Channel, url: String) {
+        val picture = sharedPicture(channel)?.first ?: return setChannelLogo(channel, url)
+        val logos = _state.value.logos - channel.key + (groupLogoKey(channel.group, picture) to url.trim())
         _state.value = _state.value.copy(logos = logos)
         viewModelScope.launch { preferences.saveChannelLogos(logos) }
     }
