@@ -88,11 +88,13 @@ class ProviderNamesTest {
         assertEquals(listOf("Arabic", "English"), dw.map { distinguishingLabels(dw)[it.key] })
     }
 
-    @Test fun aSportsLabelPutsItsNumberApart() {
-        assertEquals("SPORTS" to "6", labelNumber("SPORTS 6"))
-        assertEquals("Sport A" to "2", labelNumber("Sport 2 A"))
-        assertEquals("" to "1", labelNumber("1"))
-        assertEquals(null, labelNumber("Global"))
+    @Test fun aSportsLabelLeavesOutWhatTheLogoSaysAndPictureSizes() {
+        assertEquals("HD1", sportLabelText("Sports HD1 1080"))
+        assertEquals("SD4", sportLabelText("Sport SD4"))
+        assertEquals("English 1", sportLabelText("720 English 1"))
+        assertEquals("Xtra SD1", sportLabelText("Xtra SD1"))
+        assertEquals("6", sportLabelText("SPORTS 6"))
+        assertEquals("Sports", sportLabelText("Sports"))
     }
 
     @Test fun sportsChannelsAreKnownByCategoryOrName() {

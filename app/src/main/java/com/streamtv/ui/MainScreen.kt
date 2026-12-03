@@ -1881,7 +1881,7 @@ private fun ChannelGrid(
     val names = remember(channels, language) { Memo.of("tileNames", channels, language) { tileNames(channels, language) } }
     val marks = remember(names) { Memo.of("marks", channels, language) { distinguishingLabels(channels.map { it.copy(name = names[it.key] ?: it.name) }) } }
     val qualities = remember(channels) { Memo.of("qualities", channels) { qualityBadges(channels) } }
-    // Sports channels under one logo show what tells them apart large ("SPORTS 6").
+    // Sports channels under one logo show what tells them apart clearly ("HD1", "Xtra SD1").
     val sporty = remember(channels) { Memo.of("sporty", channels) { channels.filter { isSports(it) }.mapTo(HashSet()) { it.key } } }
     // CH+ / CH− (or Page up / down) jump four rows at a time (16 channels with four across). A held
     // key repeats at a calm, fixed pace, so it speeds through the list without piling up work.

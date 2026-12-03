@@ -284,31 +284,29 @@ fun TileLabel(text: String, onLight: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** The label's number, when it ends in one or holds one ("SPORTS 6", "Xtra 1"): the words before it, and it. */
-internal fun labelNumber(text: String): Pair<String, String>? {
+/**
+ * A sports label without what the logo already says ("Sport", "Sports") and without picture sizes
+ * ("720", "1080"), which are not the channel's number: "Sports HD1 1080" -> "HD1",
+ * "Sport SD4" -> "SD4", "720 English 1" -> "English 1". The label itself when nothing would be left.
+ */
+internal fun sportLabelText(text: String): String {
     val words = text.split(' ').filter { it.isNotBlank() }
-    val at = words.indexOfLast { w -> w.all { it.isDigit() } }
-    if (at < 0) return null
-    return words.filterIndexed { i, _ -> i != at }.joinToString(" ") to words[at]
+    val kept = words.filter { w ->
+        val plain = w.lowercase().trim('.', ',', ':')
+        plain !in setOf("sport", "sports", "spor") && !Regex("(360|480|576|720|1080|2160)p?").matches(plain)
+    }
+    return kept.joinToString(" ").ifBlank { text }
 }
 
-/**
- * A sports tile's label: what tells the channel apart, large ("SPORTS **6**"), the words before
- * the number small beside it; a label without a number is large itself ("**Global**").
- */
+/** A sports tile's label: what tells the channel apart ("HD1", "Xtra SD1", "News"), bold and clear. */
 @Composable
 fun SportLabel(text: String, onLight: Boolean, modifier: Modifier = Modifier) {
-    val ink = if (onLight) Color(0xFF2A3045) else Color(0xFFD6D8DE)
-    val split = labelNumber(text)
-    val style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false), fontFamily = StvFont)
-    Row(modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        if (split != null && split.first.isNotEmpty()) {
-            Text(split.first, color = ink.copy(alpha = .75f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, style = style, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(5.dp))
-        }
-        Text(split?.second ?: text, color = ink, fontSize = if (split != null) 24.sp else 17.sp, fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
+    Box(modifier.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        Text(
+            sportLabelText(text), color = if (onLight) Color(0xFF2A3045) else Color(0xFFD6D8DE), fontSize = 17.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false), fontFamily = StvFont)
+        )
     }
 }
 
