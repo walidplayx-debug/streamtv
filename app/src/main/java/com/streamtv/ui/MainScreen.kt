@@ -587,6 +587,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     val grouped = when (mode) {
         GroupMode.Country -> byRegion(draft ?: arranged)
         GroupMode.Language -> foldLanguages(draft ?: arranged)
+        // A provider's categories stay in its order; a country's that follow one another fold under its name.
+        GroupMode.Provider -> byCountryRuns(draft ?: arranged, state.language)
         else -> null
     }
     val sections = draft ?: grouped?.first ?: arranged

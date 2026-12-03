@@ -25,7 +25,11 @@ enum class GroupMode(val key: String, val label: String, val heading: String) {
 }
 
 /** One entry of the side list: what is saved as the choice, what is shown, its channels and, for a country, its code (for the flag). */
-class ChannelSection(val token: String, val title: String, val channels: List<Channel>, val flag: String? = null)
+class ChannelSection(
+    val token: String, val title: String, val channels: List<Channel>, val flag: String? = null,
+    /** For a provider's category: the one country it is for, when that is known ("FR ⚡ CINEMA": FR). */
+    val country: String? = null
+)
 
 /**
  * The side list's sections for a mode. A channel can sit in several (two languages, two
@@ -40,7 +44,10 @@ fun channelSections(live: List<Channel>, mode: GroupMode, appLanguage: String): 
     GroupMode.Provider -> {
         val groups = live.groupBy { it.group.ifBlank { "Other" } }.toList()
         // Shown without the provider's decoration ("VIP ⚡", "عربي ➤ English"); saved by the name itself.
-        groups.zip(sectionTitles(groups.map { it.first }, appLanguage)).map { (group, title) -> ChannelSection(group.first, title, group.second) }
+        val countries = categoryCountries(groups.map { it.first })
+        groups.zip(sectionTitles(groups.map { it.first }, appLanguage)).map { (group, title) ->
+            ChannelSection(group.first, title, group.second, country = countries[group.first]?.singleOrNull())
+        }
     }
     GroupMode.Language -> {
         val shownIn = Locale.forLanguageTag(appLanguage)
@@ -241,6 +248,10 @@ private fun groupCountries(group: String): Set<String> {
 
 private val groupCountryCache = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
 
+/** A provider's code that stands for [country]: "FR" for FR, "USA" for US, "SWIS" for Switzerland, "SL" for Slovenia. */
+private fun looksLike(code: String, country: String) = code == country || code == runCatching { Locale("", country).isO3Country }.getOrNull() ||
+    Locale("", country).getDisplayCountry(Locale.ENGLISH).replace(" ", "").uppercase().startsWith(code)
+
 /** The code in front of a provider's category: "DE ⚡ Sky Sport", "TR ⚡ Spor", "USA ⚡ NEWS", "İN ⚡ india". */
 private val categoryCode = Regex("""^[^\p{L}]*(\p{L}{1,5})\s*[⚡:|\]]""")
 
@@ -262,8 +273,6 @@ internal fun categoryCountries(categories: Collection<String>): Map<String, Set<
     }
     // One category is weak proof ("VIP ⚡ JORDAN" does not make "VIP" Jordan), unless the code looks
     // like the country's: "USA" for US, "SWIS" for Switzerland, "SL" for Slovenia.
-    fun looksLike(code: String, country: String) = code == country || code == runCatching { Locale("", country).isO3Country }.getOrNull() ||
-        Locale("", country).getDisplayCountry(Locale.ENGLISH).replace(" ", "").uppercase().startsWith(code)
     learnt.entries.removeAll { (code, set) -> set.size == 1 && (teachers[code] ?: 0) < 2 && !looksLike(code, set.first()) }
     val uses = codeOf.values.filterNotNull().groupingBy { it }.eachCount()
     return categories.associateWith { category ->
@@ -361,9 +370,11 @@ fun regionOf(code: String?): String? = code?.uppercase()?.let { c -> Regions.fir
 fun regionsOf(sections: List<ChannelSection>, heads: Map<String, String>): Map<String, String> {
     val result = HashMap<String, String>()
     var current: String? = null
+    var currentCountry: String? = null
     for (section in sections) {
-        heads[section.token]?.let { current = it }
-        val placed = section.flag != null || (section.token.startsWith("__lang:") && section.token != "__lang:$OTHER")
+        heads[section.token]?.let { current = it; currentCountry = section.country }
+        val placed = section.flag != null || (section.token.startsWith("__lang:") && section.token != "__lang:$OTHER") ||
+            (section.country != null && section.country == currentCountry)
         if (placed) current?.let { result[section.token] = it }
     }
     return result
@@ -395,6 +406,41 @@ fun moveRegion(list: List<ChannelSection>, region: String, step: Int, regions: M
 
 /** A moved country only swaps with one of its own region (or, with no regions, with any). */
 fun sameRegion(a: String, b: String, regions: Map<String, String>): Boolean = regions[a] == regions[b]
+
+/**
+ * A provider's categories in its own order, those of one country that come one after another
+ * ("FR ⚡ CINEMA", "FR ⚡ ENFANTS", "FR ⚡ Sport") folded under the country's name like a region. A
+ * country with one category, and categories of no country (OSN, Netflix), stay where the provider
+ * put them. Titles lose the country code the app now knows ("CINEMA", "Poland").
+ */
+fun byCountryRuns(sections: List<ChannelSection>, appLanguage: String): Pair<List<ChannelSection>, Map<String, String>> {
+    val shownIn = Locale.forLanguageTag(appLanguage)
+    val out = ArrayList<ChannelSection>(sections.size)
+    val heads = HashMap<String, String>()
+    var i = 0
+    while (i < sections.size) {
+        val country = sections[i].country
+        var end = i + 1
+        while (country != null && end < sections.size && sections[end].country == country) end++
+        if (country != null && end - i >= 2) {
+            heads[sections[i].token] = countryName(country, shownIn)
+        }
+        for (k in i until end) out += sections[k].let { ChannelSection(it.token, withoutCode(it.title, it.token, it.country), it.channels, it.flag, it.country) }
+        i = end
+    }
+    return out to heads
+}
+
+/**
+ * "FR CINEMA" without the "FR" the category "FR ⚡ CINEMA" starts with, when that code is the
+ * category's country ("PL Poland" -> "Poland"; "CA FRANCE", French channels of Canada, keeps it).
+ */
+private fun withoutCode(title: String, category: String, country: String?): String {
+    val code = categoryCode.find(category)?.groupValues?.get(1)?.replace('İ', 'I')?.uppercase() ?: return title
+    if (country == null || !looksLike(code, country)) return title
+    val words = title.split(' ')
+    return if (words.size > 1 && words[0].replace('İ', 'I').equals(code, ignoreCase = true)) words.drop(1).joinToString(" ") else title
+}
 
 /**
  * Languages beyond the first [top] fold under one "More languages" heading (opened like a
