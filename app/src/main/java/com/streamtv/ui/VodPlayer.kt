@@ -187,6 +187,7 @@ fun VodPlayerScreen(
     var previewShown by remember { mutableStateOf(false) }
     var previewFailed by remember { mutableStateOf(false) }
     var previewNote by remember { mutableStateOf<String?>(null) } // TEMPORARY diagnostic
+    var previewInfo by remember { mutableStateOf("") } // TEMPORARY diagnostic
     // When it was last sent to a place.
     val previewSeekAt = remember { longArrayOf(0L) }
     fun dropPreview() {
@@ -406,7 +407,12 @@ fun VodPlayerScreen(
             previewSeekAt[0] = SystemClock.uptimeMillis()
             if (preview == null && !previewFailed) {
                 preview = Players.createPreview(context) { if (scrubTarget != null) previewShown = true }.apply {
+                    val self = this
+                    val describe = { "st=" + self.playbackState + " vid=" + self.videoSize.width + "x" + self.videoSize.height + " surf=" + self.surfaceSize.width + "x" + self.surfaceSize.height }
                     addListener(object : Player.Listener {
+                        override fun onPlaybackStateChanged(state: Int) { previewInfo = describe() }
+                        override fun onSurfaceSizeChanged(width: Int, height: Int) { previewInfo = describe() }
+                        override fun onRenderedFirstFrame() { previewInfo = describe() + " first-frame" }
                         override fun onPlayerError(error: PlaybackException) { previewNote = "preview: " + error.errorCodeName + " " + (error.cause?.message ?: "").take(80); previewFailed = true; dropPreview() }
                     })
                     setMediaSource(Players.stream(context, channel.url), target)
@@ -700,7 +706,7 @@ fun VodPlayerScreen(
                             speed = if (speedMode) speed else null,
                             preview = preview?.takeIf { scrubTarget != null },
                             previewShown = previewShown,
-                            note = if (scrubTarget == null) null else previewNote ?: if (preview != null && !previewShown) "preview: waiting for a picture" else null
+                            note = if (scrubTarget == null) null else previewNote ?: if (preview != null && !previewShown) "preview: waiting " + previewInfo else null
                         )
                     }
                 }
