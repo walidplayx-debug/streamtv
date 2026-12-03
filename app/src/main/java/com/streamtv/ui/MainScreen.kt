@@ -208,9 +208,9 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     // Where the next movie starts: 0, or the place it was left when "Resume" was chosen.
     var vodStart by remember { mutableLongStateOf(0L) }
     // The episodes that follow the one playing, offered one by one at its end.
+    // The series' episodes in order, when an episode was opened from its page: the player's previous
+    // and next episode. A film, or an episode opened another way, has none.
     var upNext by remember { mutableStateOf<List<Channel>>(emptyList()) }
-    // Which title [upNext] follows: a film or episode opened another way gets no next episode.
-    var upNextFor by remember { mutableStateOf("") }
 
     // With no PIN set, hiding a channel or removing a playlist asks a plain yes/no question on the
     // back of the card instead; with a PIN, the card asks for the PIN and nothing else.
@@ -325,11 +325,9 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 onFavorite = { model.toggleFavorite(title) },
                 onPosition = { position, duration -> model.savePosition(title, position, duration) },
                 onExit = model::stopPlaying,
-                next = upNext.firstOrNull()?.takeIf { title.key == upNextFor },
-                onNext = {
-                    val coming = upNext.first()
-                    upNext = upNext.drop(1)
-                    upNextFor = coming.key
+                next = upNext.indexOfFirst { it.key == title.key }.takeIf { it >= 0 }?.let { upNext.getOrNull(it + 1) },
+                previous = upNext.indexOfFirst { it.key == title.key }.takeIf { it > 0 }?.let { upNext[it - 1] },
+                onEpisode = { coming ->
                     vodStart = state.positions[coming.key]?.takeIf { it.first < it.second * 0.95 }?.first ?: 0L
                     model.select(coming)
                 }
@@ -444,7 +442,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         }, tabFocus) { topBarFocused = it }
         // The pages start right under the tab bar; the tab already says where you are.
         Spacer(Modifier.height(if (state.tab == "Live TV" || state.tab == "Movies" || state.tab == "Series") 18.dp else 30.dp))
-        val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, after -> vodStart = start; upNext = after; upNextFor = item.key; model.select(item) }
+        val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
         when (state.tab) {
             // Movies and Series use the Live TV style of list for their menus.
             "Movies" -> LibraryContent(ChannelKind.Movie, state, model, movieUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle, liveMenu = true)
@@ -1432,11 +1430,8 @@ private fun SeriesDetails(
         }
     }
     val all = seasons.orEmpty()
-    // The episodes after this one, through the following seasons: the player offers them in turn.
-    fun after(episode: Episode): List<Channel> {
-        val list = all.flatMap { it.episodes }
-        return list.drop(list.indexOfFirst { it.id == episode.id } + 1).map { Shows.playable(show, it) }
-    }
+    // All the episodes in order, through every season: the player goes to the previous or next one.
+    fun episodes(): List<Channel> = all.flatMap { it.episodes }.map { Shows.playable(show, it) }
     // Known once the seasons came (the same answer from the server carries it).
     val showInfo = remember(show.key, seasons) { if (seasons == null) null else model.showInfo(show) }
     var seasonIndex by remember(show.key) { mutableStateOf(0) }
@@ -1467,7 +1462,7 @@ private fun SeriesDetails(
                 next != null -> {
                     val (episode, start) = next
                     PageButton("▶\uFE0E  " + (if (start > 0L) t("Resume") else t("Play")) + " " + code(episode), main = true, Modifier.focusRequester(primary)) {
-                        onPlay(Shows.playable(show, episode), start, after(episode))
+                        onPlay(Shows.playable(show, episode), start, episodes())
                     }
                 }
                 failed != null -> PageButton("↻  " + t("Try again"), main = true, Modifier.focusRequester(primary)) { attempt++ }
@@ -1514,7 +1509,7 @@ private fun SeriesDetails(
                                     Modifier.fillMaxWidth()
                                 ) {
                                     val start = saved?.takeIf { it.first < it.second * 0.95 }?.first ?: 0L
-                                    onPlay(playable, start, after(episode))
+                                    onPlay(playable, start, episodes())
                                 }
                             }
                         }
