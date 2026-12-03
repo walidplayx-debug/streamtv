@@ -1814,12 +1814,12 @@ private fun ChannelGrid(
     val language = LocalAppLanguage.current
     // Worked out away from the screen's thread (seconds for a big list on a TV): the tiles show the
     // provider's names first, then the clean ones and their labels.
-    val clean by androidx.compose.runtime.produceState(Triple(emptyMap<String, String>(), emptyMap<String, String>(), emptyMap<String, String>()), channels, language) {
-        val worked = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    var clean by remember(channels, language) { mutableStateOf(Triple(emptyMap<String, String>(), emptyMap<String, String>(), emptyMap<String, String>())) }
+    LaunchedEffect(channels, language) {
+        clean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val found = tileNames(channels, language)
             Triple(found, distinguishingLabels(channels.map { it.copy(name = found[it.key] ?: it.name) }), qualityBadges(channels))
         }
-        value = worked
     }
     val names = clean.first
     val marks = clean.second
