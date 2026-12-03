@@ -44,8 +44,13 @@ object LogoIndex {
     /** The playlist entries, with a logo filled in where the playlist had none and the index has one. */
     fun fill(channels: List<Channel>): List<Channel> {
         if (!ready) return channels
+        // A whole list at once (not the one channel being restored) says which pictures are shared.
+        if (channels.size > 1) shared = sharedLogos(channels)
+        val stand = shared
         return channels.map { channel ->
-            if (!channel.logo.isNullOrBlank()) channel
+            // A picture the provider puts on many different channels (a country's flag, a package's
+            // logo) is not the channel's own: its own is looked for, and the picture kept if none is found.
+            if (!channel.logo.isNullOrBlank() && channel.logo !in stand) channel
             else {
                 val url = answers.getOrPut(channel.key) { lookup(channel) ?: None }
                 if (url == None) channel else channel.copy(logo = url)
@@ -53,14 +58,15 @@ object LogoIndex {
         }
     }
 
+    @Volatile private var shared: Set<String> = emptySet()
+
     private fun lookup(channel: Channel): String? {
         val id = channel.id.trim()
         byId[id]?.let { return it }
         // iptv-org ids may carry a feed: "France3.fr@Paris".
         byId[id.substringBefore('@')]?.let { return it }
-        val name = normalize(channel.name)
-        if (name.length < 2) return null
-        return byName[name]?.let { byId[it] }
+        for (name in logoNames(channel.name)) byName[name]?.let { id -> byId[id]?.let { return it } }
+        return null
     }
 
     /**
@@ -85,7 +91,7 @@ object LogoIndex {
     }
 
     private val bracketed = Regex("""[(\[].*?[)\]]""")
-    private val quality = Regex("""\b(hd|fhd|uhd|sd|4k|8k|hevc|h265|h264|backup|\d{3,4}p)\b""")
+    private val quality = Regex("""\b(hd|fhd|uhd|sd|4k|8k|hevc|h265|h264|backup|bk|raw|orig|\d{3,4}p)\b""")
 
     /** "MBC 3 HD (1080p)" and "mbc3" both become "mbc3". Arabic and other letters are kept. */
     fun normalize(name: String): String =
@@ -212,4 +218,44 @@ object LogoIndex {
 
     private fun JsonReader.stringOrNull(): String? =
         if (peek() == JsonToken.STRING) nextString() else { skipValue(); null }
+}
+
+/**
+ * Pictures a provider puts on many different channels: used by four channels or more, under at
+ * least three different names ("EG ON ENT", "EG CBC", "EG AL Hayah" all showing Egypt's flag).
+ */
+internal fun sharedLogos(channels: List<Channel>): Set<String> {
+    val names = HashMap<String, MutableSet<String>>()
+    val uses = HashMap<String, Int>()
+    for (channel in channels) {
+        val logo = channel.logo?.takeIf { it.isNotBlank() } ?: continue
+        uses[logo] = (uses[logo] ?: 0) + 1
+        names.getOrPut(logo) { HashSet() } += LogoIndex.normalize(channel.name)
+    }
+    return uses.filter { (logo, count) -> count >= 4 && (names[logo]?.size ?: 0) >= 3 }.keys
+}
+
+private val countryCodes: Set<String> by lazy {
+    val codes = HashSet<String>()
+    for (code in java.util.Locale.getISOCountries()) {
+        codes += code
+        runCatching { codes += java.util.Locale("", code).isO3Country }
+    }
+    codes += listOf("UK", "KSA", "GLF")
+    codes
+}
+
+/**
+ * The names a channel's logo is looked up by, best first, each as [LogoIndex.normalize] makes
+ * it: the name itself, the name without the provider's decoration, and that without a country
+ * code in front ("EG ON Sport 2 BK HD" -> "onsport2"), which providers add so that other apps
+ * group the channels.
+ */
+internal fun logoNames(name: String): List<String> {
+    val tidy = com.streamtv.ui.tidyName(name, "en")
+    val words = tidy.split(' ').filter { it.isNotBlank() }
+    val first = words.firstOrNull()
+    val noCode = if (first != null && words.size > 1 && first.length in 2..3 && first.all { it in 'A'..'Z' } && first in countryCodes)
+        words.drop(1).joinToString(" ") else null
+    return listOfNotNull(name, tidy, noCode).map { LogoIndex.normalize(it) }.filter { it.length >= 2 }.distinct()
 }
