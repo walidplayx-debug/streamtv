@@ -39,7 +39,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items as gridItems
@@ -659,6 +661,24 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         // steps at a calm pace so the names can still be read on the way.
         val listScope = rememberCoroutineScope()
         val sectionFocus = remember { HashMap<String, FocusRequester>() }
+        // The entry whose channels the grid shows: Back from a tile comes back to it.
+        val chosenFocus = remember { FocusRequester() }
+        fun backToChosen(): Boolean {
+            if (runCatching { chosenFocus.requestFocus() }.isSuccess) return true
+            // Scrolled out of the list: brought back into view first.
+            val top = if (hasFavorites) 1 else 0
+            val index = when (query) {
+                "__favorites" -> 0
+                "__all" -> top
+                else -> shown.indexOfFirst { it.token.equals(query, true) }.takeIf { it >= 0 }?.let { top + 2 + it } ?: return false
+            }
+            listScope.launch {
+                groupsState.scrollToItem((index - 2).coerceAtLeast(0))
+                withFrameNanos { }
+                runCatching { chosenFocus.requestFocus() }
+            }
+            return true
+        }
         val focusedSection = remember { intArrayOf(-1) }
         val lastArrow = remember { longArrayOf(0L) }
         val lastJump = remember { longArrayOf(0L) }
@@ -723,9 +743,9 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             LazyColumn(state = groupsState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = PaddingValues(bottom = if (moving != null || movingRegion != null) 64.dp else 0.dp)) {
                 if (live.any { state.favorites.hasFavorite(it) }) {
-                    item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }, compact = true) { model.setSearchQuery("__favorites") } }
+                    item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
                 }
-                item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }, compact = true) { model.setSearchQuery("__all") } }
+                item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
                 // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
                 item { Text(t(mode.heading), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 3.dp)) }
                 items(shown, key = { it.token }) { item ->
@@ -778,6 +798,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                         t(item.title), item.channels.size.toString(), query.equals(item.token, true),
                         modifier = (if (lifted) Modifier.focusRequester(liftFocus) else Modifier)
                             .focusRequester(if (head == null) sectionFocus.getOrPut(item.token) { FocusRequester() } else firstFocus.getOrPut(item.token) { FocusRequester() })
+                            .then(if (query.equals(item.token, true)) Modifier.focusRequester(chosenFocus) else Modifier)
                             .onFocusChanged { if (!it.isFocused && focusedSection[0] == shown.indexOf(item)) focusedSection[0] = -1 }
                             .onGloballyPositioned { rowBounds[item.token] = it.boundsInWindow() }
                             .onPreviewKeyEvent { event ->
@@ -890,7 +911,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             }
             }
             Spacer(Modifier.height(14.dp))
-            ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key)
+            ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen)
         }
     }
 }
@@ -984,6 +1005,29 @@ private fun LibraryContent(
         var centreKey by remember { mutableStateOf<Any?>(null) }
         CentreFocus(menuState, centreKey)
         fun Modifier.centred(key: String) = onFocusChanged { if (it.hasFocus) centreKey = key }
+        // The entry whose titles the grid shows (Action, Top rated…): Back from a poster comes back to it.
+        val chosenFocus = remember { FocusRequester() }
+        val menuScope = rememberCoroutineScope()
+        fun chosen(key: String) = if (query.isEmpty() && section == key) Modifier.focusRequester(chosenFocus) else Modifier
+        fun backToChosen(): Boolean {
+            if (query.isNotEmpty()) return false
+            if (runCatching { chosenFocus.requestFocus() }.isSuccess) return true
+            // Scrolled out of the list: brought back into view first.
+            val extras = listOf(topRated, history, favorites).count { it.isNotEmpty() }
+            val index = when (section) {
+                "__all" -> 1
+                "__top" -> 2
+                "__history" -> 2 + (if (topRated.isNotEmpty()) 1 else 0)
+                "__favorites" -> 1 + extras
+                else -> genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 3 + extras + it } ?: return false
+            }
+            menuScope.launch {
+                menuState.scrollToItem((index - 2).coerceAtLeast(0))
+                withFrameNanos { }
+                runCatching { chosenFocus.requestFocus() }
+            }
+            return true
+        }
         // Back from a title or the player, the chosen genre is brought back into view.
         LaunchedEffect(Unit) {
             val genreIndex = genres.keys.indexOf(section)
@@ -998,19 +1042,19 @@ private fun LibraryContent(
             Box(Modifier.width(214.dp).fillMaxHeight()) {
                 LazyColumn(state = menuState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     item { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
-                    item { FocusRow("All", titles.size.toString(), query.isEmpty() && section == "__all") { ui.search = ""; ui.section = "__all" } }
+                    item { FocusRow("All", titles.size.toString(), query.isEmpty() && section == "__all", chosen("__all")) { ui.search = ""; ui.section = "__all" } }
                     if (topRated.isNotEmpty()) {
-                        item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top") { ui.search = ""; ui.section = "__top" } }
+                        item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", chosen("__top")) { ui.search = ""; ui.section = "__top" } }
                     }
                     if (history.isNotEmpty()) {
-                        item { FocusRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history") { ui.search = ""; ui.section = "__history" } }
+                        item { FocusRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history", chosen("__history")) { ui.search = ""; ui.section = "__history" } }
                     }
                     if (favorites.isNotEmpty()) {
-                        item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites") { ui.search = ""; ui.section = "__favorites" } }
+                        item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites", chosen("__favorites")) { ui.search = ""; ui.section = "__favorites" } }
                     }
                     item { Text(t("GENRES"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
                     items(genres.toList(), key = { it.first }) { (genre, list) ->
-                        FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre)) { ui.search = ""; ui.section = genre }
+                        FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre).then(chosen(genre))) { ui.search = ""; ui.section = genre }
                     }
                 }
                 ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -1054,20 +1098,35 @@ private fun LibraryContent(
             if (shown.isEmpty()) {
                 Text(t(if (query.isNotEmpty()) "No results" else "Nothing here yet"), color = Muted, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
             } else {
-                PosterGrid(shown, if (query.isNotEmpty()) "?$query" else section, state.favorites, state.positions, restoreKey, onRestored) { ui.details = it }
+                PosterGrid(shown, if (query.isNotEmpty()) "?$query" else section, state.favorites, state.positions, restoreKey, onRestored, onBack = ::backToChosen) { ui.details = it }
             }
         }
     }
 }
 
-/** Posters a row in the Movies and Series grids. */
-private const val PosterColumns = 7
+/**
+ * Back pressed on a grid: its press goes back to the side list's chosen entry (Action, a country)
+ * instead of up to the tabs, and its release is taken too so the app does not also go back.
+ * When there is no entry to go to, Back does what it did before.
+ */
+private fun backToList(event: androidx.compose.ui.input.key.KeyEvent, armed: BooleanArray, onBack: () -> Boolean): Boolean = when {
+    event.type == KeyEventType.KeyDown -> { armed[0] = event.nativeKeyEvent.repeatCount == 0 && onBack(); armed[0] }
+    event.type == KeyEventType.KeyUp && armed[0] -> { armed[0] = false; true }
+    else -> false
+}
+
+/** Posters a row in the Movies and Series grids: five, larger, with room between them. */
+private const val PosterColumns = 5
 
 @Composable
 private fun PosterGrid(
     titles: List<Channel>, listKey: String, favorites: Set<String>, positions: Map<String, Pair<Long, Long>>,
-    restoreKey: String?, onRestored: () -> Unit, onOpen: (Channel) -> Unit
+    restoreKey: String?, onRestored: () -> Unit,
+    /** Back from a poster: to the side list's chosen entry, when there is one to go to (true). */
+    onBack: (() -> Boolean)? = null,
+    onOpen: (Channel) -> Unit
 ) {
+    val backArmed = remember { booleanArrayOf(false) }
     // Each list starts at its own top.
     key(listKey) {
         val restoreIndex = remember(titles, restoreKey) { if (restoreKey == null) -1 else titles.indexOfFirst { it.key == restoreKey } }
@@ -1076,10 +1135,12 @@ private fun PosterGrid(
         RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
         var focusedKey by remember { mutableStateOf<String?>(null) }
         GlideToFocus(gridState, focusedKey)
-        // CH+ / CH- (and Page Down / Up) turn a whole page: three rows (21 titles) on, same column,
-        // so a library of a thousand titles is crossed in a few presses.
+        // CH+ / CH- (and Page Down / Up) turn a whole page: four rows (20 titles) on, same column,
+        // so a library of a thousand titles is crossed in a few presses. The same keys and the same
+        // direction as the channel grid, at the same calm pace when held.
         var pageTarget by remember { mutableStateOf<String?>(null) }
         val pageFocus = remember { FocusRequester() }
+        val lastPage = remember { longArrayOf(0L) }
         LaunchedEffect(pageTarget) {
             val key = pageTarget ?: return@LaunchedEffect
             val index = titles.indexOfFirst { it.key == key }
@@ -1108,25 +1169,28 @@ private fun PosterGrid(
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 LazyVerticalGrid(
-                    // Seven posters a row: the page uses its width.
+                    // Five posters a row: larger, with room around each.
                     columns = GridCells.Fixed(PosterColumns),
                     state = gridState,
                     modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-                        val down = event.key == Key.ChannelUp || event.key == Key.PageDown
-                        val up = event.key == Key.ChannelDown || event.key == Key.PageUp
+                        if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
+                        val down = event.key == Key.ChannelDown || event.key == Key.PageDown
+                        val up = event.key == Key.ChannelUp || event.key == Key.PageUp
                         if (!down && !up) return@onPreviewKeyEvent false
-                        if (event.type == KeyEventType.KeyDown) {
+                        val now = android.os.SystemClock.uptimeMillis()
+                        if (event.type == KeyEventType.KeyDown && now - lastPage[0] >= 140L) {
+                            lastPage[0] = now
                             val from = titles.indexOfFirst { it.key == focusedKey }.coerceAtLeast(0)
-                            val page = PosterColumns * 3
+                            val page = PosterColumns * 4
                             val to = (from + if (down) page else -page).coerceIn(0, titles.lastIndex)
                             if (to != from) pageTarget = titles[to].key
                         }
                         true
                     },
                     // Free room under the last row, so every row can glide up to the focus height.
-                    contentPadding = PaddingValues(start = 12.dp, top = 10.dp, end = 16.dp, bottom = maxHeight),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(start = 20.dp, top = 12.dp, end = 24.dp, bottom = maxHeight),
+                    horizontalArrangement = Arrangement.spacedBy(30.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
                     gridItems(titles, key = { it.key }) { item ->
                         PosterCard(
@@ -1859,7 +1923,9 @@ private fun ChannelGrid(
     /** The channel playing (or last played): its tile carries a small green dot. */
     onAirKey: String? = null,
     /** Opens a tile; by default it plays with this grid's channels as the side list. */
-    onOpen: ((Channel) -> Unit)? = null
+    onOpen: ((Channel) -> Unit)? = null,
+    /** Back from a tile: to the side list's chosen entry, when there is one to go to (true). */
+    onBack: (() -> Boolean)? = null
 ) {
     if (channels.isEmpty()) {
         EmptyState("No channels yet", "Add a playlist or choose another group.", "Settings") { model.selectTab("Settings") }
@@ -1927,7 +1993,9 @@ private fun ChannelGrid(
         expected[0] = if (from >= 0 && to in channels.indices) channels[to].key else null
         return false
     }
+    val backArmed = remember { booleanArrayOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+        if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
         if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
             return@onPreviewKeyEvent event.type == KeyEventType.KeyDown &&
                 arrow(if (event.key == Key.DirectionDown) 1 else -1, event.nativeKeyEvent.repeatCount > 0)
