@@ -409,6 +409,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return info
     }
 
+    /** A series an episode is played from: listed in the Series page's watch history. */
+    fun rememberShow(show: Channel) = rememberWatched(show)
+
     private fun rememberWatched(channel: Channel) {
         if (channel.kind() != ChannelKind.Live) {
             // Movies and episodes have a history of their own.

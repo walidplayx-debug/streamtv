@@ -953,7 +953,8 @@ private fun LibraryContent(
     ui.details?.takeIf { kind == ChannelKind.Series && it.url.startsWith(com.streamtv.data.ShowScheme) }?.let { show ->
         SeriesDetails(
             show, state, model,
-            onPlay = { episode, start, after -> onPlay(episode, start, after) },
+            // The series itself goes into the watch history too: from there it opens on its page.
+            onPlay = { episode, start, after -> model.rememberShow(show); onPlay(episode, start, after) },
             onFavorite = { model.toggleFavorite(show) },
             onClose = { ui.details = null; onReturn(show.key) }
         )
