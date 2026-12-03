@@ -1442,7 +1442,9 @@ private fun TitleColumn(item: Channel, pills: List<String>, plot: String?, actio
         }
         plot?.takeIf { it.isNotBlank() }?.let {
             Spacer(Modifier.height(12.dp))
-            Text(it, color = White.copy(alpha = .75f), fontSize = 13.sp, lineHeight = 19.sp, maxLines = 6, overflow = TextOverflow.Ellipsis,
+            // It gives way when the buttons need the room (Resume, Start over, time left), so they
+            // never fall off the bottom of the screen.
+            Text(it, Modifier.weight(1f, fill = false), color = White.copy(alpha = .75f), fontSize = 13.sp, lineHeight = 19.sp, maxLines = 6, overflow = TextOverflow.Ellipsis,
                 style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
         }
         Spacer(Modifier.height(8.dp))
