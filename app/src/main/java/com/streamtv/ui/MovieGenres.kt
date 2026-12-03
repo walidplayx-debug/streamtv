@@ -64,3 +64,48 @@ internal object MovieGenres {
         return base.substring(0, match.range.first).trim().takeIf { it.length >= 4 }
     }
 }
+
+/**
+ * Where a series comes from (Arabic, Turkish, Foreign…), read from its provider category in Arabic
+ * or English, the same for every provider. A category that says nothing of it (a platform such as
+ * Netflix or OSN) leaves it to the title: Arabic letters make it Arabic, others Foreign.
+ */
+internal object TitleOrigins {
+    val order = listOf("Arabic", "Turkish", "Foreign", "Asian", "Dubbed", "Kids & anime", "Shows")
+
+    // Checked in this order: kids' and TV shows first, so "SH Kids" or "Ramadan cooking" go there
+    // and not under a country. Short words ("tr", "dub") count only as whole words.
+    private val words: List<Pair<String, List<String>>> = listOf(
+        "Kids & anime" to listOf("أطفال", "اطفال", "kids", "children", "anime", "أنمي", "انمي", "cartoon", "كرتون", "سبيستون", "spacetoon", "crunchyroll"),
+        "Shows" to listOf("برامج", "shows", "مسابقات", "قرآن", "quran", "مطبخ", "cooking", "ثقف", "educate", "وثائقي", "documentar", "reality", "الواقع",
+            "إسلامي", "اسلامي", "islamic", "مسرح", "theater", "theatre", "أغاني", "اغاني", "مباريات", "matches", "تعلم", "learn"),
+        "Dubbed" to listOf("مدبلج", "dubbed", "dub"),
+        "Turkish" to listOf("ترك", "turkish", "turk", "türk", "tr"),
+        "Asian" to listOf("آسيو", "اسيو", "asian", "korea", "كوري", "صين", "chinese", "japan", "ياباني", "هند", "indian", "thai"),
+        "Arabic" to listOf("عرب", "arab", "سوري", "syria", "مصر", "egypt", "خليج", "gulf", "لبنان", "leban", "مغرب", "maghreb",
+            "عراق", "iraq", "أردن", "jordan", "سعود", "saudi", "كويت", "kuwait", "رمضان", "ramadan"),
+        "Foreign" to listOf("أجنب", "اجنب", "foreign", "european", "أوروب", "اوروب", "american", "british",
+            "ألمان", "المان", "german", "فرنس", "french", "إسبان", "اسبان", "spanish", "إيطال", "ايطال", "italian")
+    )
+    private val shortWords = setOf("tr", "dub")
+    private val cache = HashMap<String, String?>()
+
+    private fun ofGroup(group: String): String? = synchronized(cache) {
+        cache.getOrPut(group) {
+            val lower = group.lowercase()
+            val tokens = lower.split(Regex("[^\\p{L}]+")).toSet()
+            words.firstOrNull { (_, keys) -> keys.any { if (it in shortWords) it in tokens else it in lower } }?.first
+        }
+    }
+
+    fun of(title: Channel): String =
+        ofGroup(title.group) ?: if (title.name.any { it in '؀'..'ۿ' }) "Arabic" else "Foreign"
+
+    /** The titles of each origin, in [order]; origins without titles are left out. */
+    fun group(titles: List<Channel>): LinkedHashMap<String, List<Channel>> {
+        val byOrigin = titles.groupBy { of(it) }
+        val result = LinkedHashMap<String, List<Channel>>()
+        for (origin in order) byOrigin[origin]?.let { result[origin] = it }
+        return result
+    }
+}

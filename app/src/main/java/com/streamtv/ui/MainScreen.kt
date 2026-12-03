@@ -919,7 +919,12 @@ private class LibraryUi {
     var section by mutableStateOf("__all")
     var search by mutableStateOf("")
     var details by mutableStateOf<Channel?>(null)
+    /** The Series folder open in the side list ("": none); null until one is opened or closed. */
+    var open by mutableStateOf<String?>(null)
 }
+
+/** One folder of the Series side list (Arabic, Comedy…): its titles, and the entries it opens on. */
+private class Shelf(val key: String, val title: String, val titles: List<Channel>, val subs: List<Shelf> = emptyList())
 
 /**
  * Movies or Series: a menu that always stays on the side (search, watch history, favourites and the
@@ -977,6 +982,30 @@ private fun LibraryContent(
             if (fixed.size >= 2) fixed else titles.groupBy { it.group.ifBlank { "Other" } }
         }
     }
+    // Series: folders by origin (Arabic, Turkish, Foreign…), each opening on the provider's own
+    // categories in it, then the genres, each opening on its origins. Films keep the plain genres.
+    val language = LocalAppLanguage.current
+    val shelves: List<Shelf> = remember(titles, kind, language) {
+        if (kind != ChannelKind.Series) emptyList() else Memo.of("shelves", titles, language) {
+            val origins = TitleOrigins.group(titles)
+            if (origins.size < 2) emptyList() else {
+                val byOrigin = origins.map { (origin, list) ->
+                    // Biggest category first; a single one would only repeat its folder.
+                    val categories = list.groupBy { it.group }.entries.sortedByDescending { it.value.size }
+                    Shelf("o:$origin", origin, list, if (categories.size < 2) emptyList() else categories.map { (group, inIt) ->
+                        Shelf("o:$origin/$group", tidyName(group, language).ifBlank { group }, inIt)
+                    })
+                }
+                val fixed = MovieGenres.group(titles)
+                val byGenre = if (fixed.size < 2) emptyList() else fixed.map { (genre, list) ->
+                    val split = TitleOrigins.group(list)
+                    Shelf("g:$genre", genre, list, if (split.size < 2) emptyList() else split.map { (origin, inIt) -> Shelf("g:$genre/$origin", origin, inIt) })
+                }
+                byOrigin + byGenre
+            }
+        }
+    }
+    val shelfTitles: Map<String, List<Channel>> = remember(shelves) { shelves.flatMap { listOf(it) + it.subs }.associate { it.key to it.titles } }
     // The provider's own ratings: its 100 best rated titles, when it rates them.
     val topRated = remember(titles) {
         Memo.of("topRated", titles) { titles.filter { it.rating > 0f }.sortedByDescending { it.rating }.take(100) }
@@ -987,7 +1016,7 @@ private fun LibraryContent(
         chosen == "__top" -> if (topRated.isEmpty()) "__all" else chosen
         chosen == "__history" -> if (history.isEmpty()) "__all" else chosen
         chosen == "__favorites" -> if (favorites.isEmpty()) "__all" else chosen
-        chosen == "__all" || genres.containsKey(chosen) -> chosen
+        chosen == "__all" || genres.containsKey(chosen) || shelfTitles.containsKey(chosen) -> chosen
         else -> "__all"
     }
     val shown = when {
@@ -996,7 +1025,21 @@ private fun LibraryContent(
         section == "__history" -> history
         section == "__favorites" -> favorites
         section == "__all" -> titles
-        else -> genres[section].orEmpty()
+        else -> shelfTitles[section] ?: genres[section].orEmpty()
+    }
+    // The open folder: the one chosen, or else the one holding the chosen entry.
+    val openShelf = ui.open ?: section.takeIf { it.startsWith("o:") || it.startsWith("g:") }?.substringBefore('/')
+    // The folders' rows as listed: a heading where the kind changes, the open folder's entries under it.
+    val shelfRows: List<Any> = remember(shelves, openShelf) {
+        buildList {
+            var heading: String? = null
+            for (shelf in shelves) {
+                val kindHeading = if (shelf.key.startsWith("o:")) "BY ORIGIN" else "GENRES"
+                if (kindHeading != heading) { add(kindHeading); heading = kindHeading }
+                add(shelf)
+                if (shelf.key == openShelf) addAll(shelf.subs)
+            }
+        }
     }
     Row(Modifier.fillMaxSize()) {
         val menuState = rememberLazyListState()
@@ -1006,6 +1049,8 @@ private fun LibraryContent(
         // The entry whose titles the grid shows (Action, Top rated…): Back from a poster comes back to it.
         val chosenFocus = remember { FocusRequester() }
         val menuScope = rememberCoroutineScope()
+        val shelfFocus = remember { HashMap<String, FocusRequester>() }
+        val shelfBack = remember { booleanArrayOf(false) }
         fun chosen(key: String) = if (query.isEmpty() && section == key) Modifier.focusRequester(chosenFocus) else Modifier
         fun backToChosen(): Boolean {
             if (query.isNotEmpty()) return false
@@ -1017,7 +1062,8 @@ private fun LibraryContent(
                 "__top" -> 2
                 "__history" -> 2 + (if (topRated.isNotEmpty()) 1 else 0)
                 "__favorites" -> 1 + extras
-                else -> genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 3 + extras + it } ?: return false
+                else -> if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.takeIf { it >= 0 }?.let { 2 + extras + it } ?: return false
+                    else genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 3 + extras + it } ?: return false
             }
             menuScope.launch {
                 menuState.scrollToItem((index - 2).coerceAtLeast(0))
@@ -1028,7 +1074,7 @@ private fun LibraryContent(
         }
         // Back from a title or the player, the chosen genre is brought back into view.
         LaunchedEffect(Unit) {
-            val genreIndex = genres.keys.indexOf(section)
+            val genreIndex = if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.let { if (it >= 0) it - 1 else -1 } else genres.keys.indexOf(section)
             if (query.isEmpty() && genreIndex >= 0) {
                 val before = (if (liveMenu) 2 else 3) + (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
                 menuState.scrollToItem((before + genreIndex - 2).coerceAtLeast(0))
@@ -1040,19 +1086,52 @@ private fun LibraryContent(
             Box(Modifier.width(214.dp).fillMaxHeight()) {
                 LazyColumn(state = menuState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     item { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
-                    item { FocusRow("All", titles.size.toString(), query.isEmpty() && section == "__all", chosen("__all")) { ui.search = ""; ui.section = "__all" } }
+                    item { FocusRow("All", titles.size.toString(), query.isEmpty() && section == "__all", chosen("__all"), compact = true) { ui.search = ""; ui.section = "__all" } }
                     if (topRated.isNotEmpty()) {
-                        item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", chosen("__top")) { ui.search = ""; ui.section = "__top" } }
+                        item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", chosen("__top"), compact = true) { ui.search = ""; ui.section = "__top" } }
                     }
                     if (history.isNotEmpty()) {
-                        item { FocusRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history", chosen("__history")) { ui.search = ""; ui.section = "__history" } }
+                        item { FocusRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history", chosen("__history"), compact = true) { ui.search = ""; ui.section = "__history" } }
                     }
                     if (favorites.isNotEmpty()) {
-                        item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites", chosen("__favorites")) { ui.search = ""; ui.section = "__favorites" } }
+                        item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites", chosen("__favorites"), compact = true) { ui.search = ""; ui.section = "__favorites" } }
                     }
+                    if (shelves.isNotEmpty()) {
+                        items(shelfRows, key = { if (it is Shelf) it.key else "h:$it" }) { row ->
+                            if (row is String) Text(t(row), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp))
+                            else if (row is Shelf) {
+                                val head = row.key.substringBefore('/')
+                                val inner = head != row.key
+                                val open = row.key == openShelf
+                                FocusRow(
+                                    row.title, row.titles.size.toString(), query.isEmpty() && section == row.key,
+                                    Modifier.padding(start = if (inner) 22.dp else 0.dp).centred(row.key).then(chosen(row.key))
+                                        .then(if (inner) Modifier else Modifier.focusRequester(shelfFocus.getOrPut(row.key) { FocusRequester() }))
+                                        // Back inside an open folder closes it, back on its own row.
+                                        .then(if (!inner) Modifier else Modifier.onPreviewKeyEvent { event ->
+                                            event.key == Key.Back && backToList(event, shelfBack) {
+                                                ui.open = ""
+                                                menuScope.launch { withFrameNanos { }; runCatching { shelfFocus[head]?.requestFocus() } }
+                                                true
+                                            }
+                                        }),
+                                    compact = true,
+                                    leading = if (inner || row.subs.isEmpty()) null else {
+                                        { Text(if (open) "▾" else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = 15.sp) }
+                                    }
+                                ) {
+                                    ui.search = ""
+                                    ui.section = row.key
+                                    // A folder's own row shows all of it, and opens it (or closes it when open).
+                                    if (!inner && row.subs.isNotEmpty()) ui.open = if (open) "" else row.key
+                                }
+                            }
+                        }
+                    } else {
                     item { Text(t("GENRES"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
                     items(genres.toList(), key = { it.first }) { (genre, list) ->
                         FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre).then(chosen(genre))) { ui.search = ""; ui.section = genre }
+                    }
                     }
                 }
                 ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
