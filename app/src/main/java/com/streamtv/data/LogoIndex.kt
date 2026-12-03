@@ -257,5 +257,11 @@ internal fun logoNames(name: String): List<String> {
     val first = words.firstOrNull()
     val noCode = if (first != null && words.size > 1 && first.length in 2..3 && first.all { it in 'A'..'Z' } && first in countryCodes)
         words.drop(1).joinToString(" ") else null
-    return listOfNotNull(name, tidy, noCode).map { LogoIndex.normalize(it) }.filter { it.length >= 2 }.distinct()
+    // A country written in front ("Tunisia Hannibal", "EG Egypt ON Drama"): the channel's own name after it.
+    val noCountry = com.streamtv.ui.leadingCountry(noCode ?: tidy)?.second
+    // "AL Sahel" is "Sahel TV" there: the article in front is tried without too.
+    val noArticle = (noCountry ?: noCode ?: tidy).split(' ').let { w -> if (w.size > 1 && w[0].lowercase() in setOf("al", "el")) w.drop(1).joinToString(" ") else null }
+    val names = listOfNotNull(name, tidy, noCode, noCountry, noArticle).map { LogoIndex.normalize(it) }.filter { it.length >= 2 }
+    // The database writes "Al Insen TV" where a provider writes "AL Insen", and the other way round.
+    return (names + names.map { if (it.endsWith("tv") && it.length > 4) it.dropLast(2) else it + "tv" }).distinct()
 }

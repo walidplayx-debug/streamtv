@@ -252,6 +252,21 @@ private val groupCountryCache = java.util.concurrent.ConcurrentHashMap<String, S
 private fun looksLike(code: String, country: String) = code == country || code == runCatching { Locale("", country).isO3Country }.getOrNull() ||
     Locale("", country).getDisplayCountry(Locale.ENGLISH).replace(" ", "").uppercase().startsWith(code)
 
+/**
+ * A country named in front of a channel's name, as providers write it ("Tunisia Hannibal TV",
+ * "Egypt ON Drama"): the country's code and the name after it; null when it starts with none, or
+ * when nothing would be left.
+ */
+internal fun leadingCountry(name: String): Pair<String, String>? {
+    val words = name.trim().split(Regex("\\s+"))
+    for (n in minOf(3, words.size - 1) downTo 1) {
+        val code = countryWords[countryText(words.take(n).joinToString(" ")).trim()] ?: continue
+        val rest = words.drop(n).joinToString(" ")
+        return if (rest.any { it.isLetterOrDigit() }) code to rest else null
+    }
+    return null
+}
+
 /** The code in front of a provider's category: "DE ⚡ Sky Sport", "TR ⚡ Spor", "USA ⚡ NEWS", "İN ⚡ india". */
 private val categoryCode = Regex("""^[^\p{L}]*(\p{L}{1,5})\s*[⚡:|\]]""")
 

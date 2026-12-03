@@ -18,10 +18,19 @@ class SharedLogoTest {
     }
 
     @Test fun theCountryCodeInFrontIsLeftOutForTheLookup() {
-        assertEquals(listOf("egonsport2", "onsport2"), logoNames("EG ON Sport 2 BK HD"))
-        assertEquals(listOf("frtf1", "tf1"), logoNames("FR| TF1 FHD"))
+        // The name as given is tried first, then without the code.
+        assertEquals("egonsport2", logoNames("EG ON Sport 2 BK HD").first())
+        assertTrue("onsport2" in logoNames("EG ON Sport 2 BK HD"))
+        assertTrue("tf1" in logoNames("FR| TF1 FHD"))
         assertTrue("onent" in logoNames("[osn] EG ON ENT"))
         // A name that only looks like a code keeps it: MBC is not a country.
-        assertEquals(listOf("mbc3"), logoNames("MBC 3 HD"))
+        assertTrue(logoNames("MBC 3 HD").none { it.startsWith("3") })
+    }
+
+    @Test fun aCountryOrAnArticleInFrontIsTriedWithout() {
+        assertTrue("hannibal" in logoNames("[tun] Tunisia Hannibal HD"))
+        assertTrue("hannibaltv" in logoNames("[tun] Tunisia Hannibal HD"))
+        assertTrue("saheltv" in logoNames("[tun] Tunisia AL Sahel HD"))
+        assertTrue("alinsentv" in logoNames("AL Insen"))
     }
 }
