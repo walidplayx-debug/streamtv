@@ -1881,8 +1881,6 @@ private fun ChannelGrid(
     val names = remember(channels, language) { Memo.of("tileNames", channels, language) { tileNames(channels, language) } }
     val marks = remember(names) { Memo.of("marks", channels, language) { distinguishingLabels(channels.map { it.copy(name = names[it.key] ?: it.name) }) } }
     val qualities = remember(channels) { Memo.of("qualities", channels) { qualityBadges(channels) } }
-    // Sports channels under one logo show what tells them apart clearly ("HD1", "Xtra SD1").
-    val sporty = remember(channels) { Memo.of("sporty", channels) { channels.filter { isSports(it) }.mapTo(HashSet()) { it.key } } }
     // CH+ / CH− (or Page up / down) jump four rows at a time (16 channels with four across). A held
     // key repeats at a calm, fixed pace, so it speeds through the list without piling up work.
     val tileFocus = remember { HashMap<String, FocusRequester>() }
@@ -1965,7 +1963,7 @@ private fun ChannelGrid(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             gridItems(channels, key = { it.key }) { channel ->
-                ChannelCard(channel, names[channel.key] ?: channel.name, channel.key in sporty, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
+                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }
         // A thin, faint bar on the far side of the tiles (the left in Arabic) shows where in the list you are.
@@ -1975,7 +1973,7 @@ private fun ChannelGrid(
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, name: String, sports: Boolean, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit) {
+private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -2030,7 +2028,7 @@ private fun ChannelCard(channel: Channel, name: String, sports: Boolean, favorit
             // With a label, the logo is smaller and stands clear of the words under it.
             Modifier.fillMaxSize().padding(
                 start = if (mark != null) 12.dp else 8.dp, end = if (mark != null) 12.dp else 8.dp,
-                top = if (mark != null) 6.dp else 8.dp, bottom = if (mark != null) (if (sports) 29.dp else 25.dp) else 8.dp
+                top = if (mark != null) 6.dp else 8.dp, bottom = if (mark != null) 29.dp else 8.dp
             ),
             fontSize = 25.sp, corner = 8.dp,
             placeholder = Brush.linearGradient(channelGradient(channel.name)), logoPadding = 2.dp,
@@ -2039,8 +2037,7 @@ private fun ChannelCard(channel: Channel, name: String, sports: Boolean, favorit
         // The same channel in another quality: a small badge in the corner where reading starts
         // (top left, top right in Arabic); the star keeps the other one.
         if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
-        if (mark != null && sports) SportLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 2.dp).height(26.dp))
-        else if (mark != null) TileLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp).height(18.dp))
+        if (mark != null) SportLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 2.dp).height(26.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
     }
 }

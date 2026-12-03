@@ -325,10 +325,6 @@ private val Genres = listOf(
     "Shopping" to listOf("shop", "تسوق")
 )
 
-/** A sports channel: its category is a sports one, or its name says so ("BEIN Sport 1 A", "TRT SPOR"). */
-internal fun isSports(channel: Channel): Boolean =
-    "Sports" in genresOf(channel) || channel.name.contains("sport", ignoreCase = true) || channel.name.contains("spor ", ignoreCase = true)
-
 private fun genresOf(channel: Channel): Set<String> {
     val found = channel.group.split(';').mapNotNull { part ->
         val text = part.lowercase()

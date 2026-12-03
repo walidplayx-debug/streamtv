@@ -230,22 +230,26 @@ object LogoTone {
 }
 
 /**
- * For channels that share one logo (one channel in several languages or regions), the words that
- * tell each apart: what is left of its name once the words all of them share, and quality tags
- * like "(1080p)" or "HD", are taken out. "DW Arabic", "DW English" -> "Arabic", "English";
- * "24 Horas", "24 Horas Catalunya" -> (nothing), "Catalunya". Returns channel key -> label.
+ * For channels that share one logo (a family: beIN Sports, OSN, one channel in several languages),
+ * the words that tell each apart: the words most of the family shares (the logo says them),
+ * picture sizes ("720", "1080") and quality tags are left out. "DW Arabic", "DW English" ->
+ * "Arabic", "English"; "Alwan Sport 1", "Alwan Sport 2" -> "1", "2". (On a sports tile the label
+ * also loses "Sports": see [sportLabelText].) Returns channel key -> label.
  */
 fun distinguishingLabels(channels: List<com.streamtv.data.Channel>): Map<String, String> {
     val noise = Regex("""\s*[\(\[][^)\]]*[\)\]]""")
-    val quality = setOf("hd", "fhd", "uhd", "sd", "4k", "hevc", "h265", "720p", "1080p", "2160p", "480p", "360p", "tv")
+    val quality = setOf("hd", "fhd", "uhd", "sd", "4k", "hevc", "h265", "720p", "1080p", "2160p", "480p", "360p", "tv",
+        "720", "1080", "2160", "576", "480", "360")
     fun words(name: String) = noise.replace(name, " ").split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in quality }
     val out = HashMap<String, String>()
     channels.filter { !it.logo.isNullOrBlank() }.groupBy { it.logo!! }.values.filter { it.size > 1 }.forEach { group ->
         val all = group.map { words(it.name) }
-        val shared = all.map { w -> w.map { it.lowercase() }.toSet() }.reduce { x, y -> x intersect y }
+        // Words more than half the family has are the logo's ("beIN", "DW"); numbers always tell
+        // channels apart, so they are never counted as the family's.
+        val counts = all.flatMap { w -> w.filter { word -> word.any { it.isLetter() } }.map { it.lowercase() }.toSet() }.groupingBy { it }.eachCount()
+        val family = counts.filter { it.value * 2 > group.size }.keys
         group.zip(all).forEach { (channel, w) ->
-            // A bare number ("1", "2" under one logo) says too little: then the whole name.
-            val label = w.filter { it.lowercase() !in shared }.joinToString(" ").let { l -> if (l.isNotBlank() && l.none { it.isLetter() }) w.joinToString(" ") else l }
+            val label = w.filter { it.lowercase() !in family }.joinToString(" ")
             if (label.isNotBlank()) out[channel.key] = label
         }
     }
@@ -298,7 +302,7 @@ internal fun sportLabelText(text: String): String {
     return kept.joinToString(" ").ifBlank { text }
 }
 
-/** A sports tile's label: what tells the channel apart ("HD1", "Xtra SD1", "News"), bold and clear. */
+/** A family tile's label: what tells the channel apart ("7", "Xtra 7", "News"), bold and clear. */
 @Composable
 fun SportLabel(text: String, onLight: Boolean, modifier: Modifier = Modifier) {
     Box(modifier.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {

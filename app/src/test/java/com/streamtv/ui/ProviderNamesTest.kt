@@ -2,8 +2,6 @@ package com.streamtv.ui
 
 import com.streamtv.data.Channel
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Names as an Xtream provider gives them (from the owner's TV, December 2026). */
@@ -79,13 +77,17 @@ class ProviderNamesTest {
         assertEquals(news.map { it.name }, news.map { tileNames(news, "en")[it.key] })
     }
 
-    @Test fun aSharedLogoLabelSaysMoreThanANumber() {
+    @Test fun aFamilyUnderOneLogoShowsOnlyWhatTellsItsChannelsApart() {
         val alwan = listOf("Sport 1 HD", "Sport 1 SD", "Sport 2 HD").map { channel(it, "Alwan", logo = "http://logo/alwan.png") }
         val labels = distinguishingLabels(alwan)
-        assertEquals(listOf("Sport 1", "Sport 1", "Sport 2"), alwan.map { labels[it.key] })
-        // Words that do tell them apart are still enough on their own.
+        assertEquals(listOf("1", "1", "2"), alwan.map { labels[it.key] })
         val dw = listOf("DW Arabic", "DW English").map { channel(it, "News", logo = "http://logo/dw.png") }
         assertEquals(listOf("Arabic", "English"), dw.map { distinguishingLabels(dw)[it.key] })
+        // beIN: nine SPORTS and nine Xtra under one logo; on the tile "Sports" goes too.
+        val bein = (1..9).map { "beIN SPORTS $it 1080" } + (1..9).map { "beIN Xtra $it" } + listOf("beIN Sports News")
+        val family = bein.map { channel(it, "beIN", logo = "http://logo/bein.png") }
+        val shown = distinguishingLabels(family).let { l -> family.map { sportLabelText(l[it.key]!!) } }
+        assertEquals("7", shown[6]); assertEquals("Xtra 7", shown[15]); assertEquals("News", shown[18])
     }
 
     @Test fun aSportsLabelLeavesOutWhatTheLogoSaysAndPictureSizes() {
@@ -95,12 +97,5 @@ class ProviderNamesTest {
         assertEquals("Xtra SD1", sportLabelText("Xtra SD1"))
         assertEquals("6", sportLabelText("SPORTS 6"))
         assertEquals("Sports", sportLabelText("Sports"))
-    }
-
-    @Test fun sportsChannelsAreKnownByCategoryOrName() {
-        assertTrue(isSports(channel("BEIN Sports 1 HD", "بي ان سبورت ➤ beIN HD")))
-        assertTrue(isSports(channel("Alkass 1 HD", "VİP ⚡ Al KASS SPORT")))
-        assertTrue(isSports(channel("TRT SPOR HD", "TR ⚡ Spor ™️")))
-        assertFalse(isSports(channel("BEIN Drama 1 HD", "بي ان سبورت الترفهية ➤ Bein Entertainment")))
     }
 }
