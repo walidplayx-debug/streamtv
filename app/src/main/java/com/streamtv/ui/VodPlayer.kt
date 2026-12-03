@@ -95,8 +95,8 @@ private val VodMuted get() = ActivePalette.current.overlayMuted
 private const val ControlsMillis = 4_500L
 /** At the end of an episode, the next one starts by itself after this many seconds. */
 private const val NextEpisodeSeconds = 10
-/** The preview waits until the chosen place has stayed still this long: no picture while the key is held. */
-private const val PreviewSeekMillis = 500L
+/** While the place moves, the preview follows it at most this often, so a held key does not flood it. */
+private const val PreviewSeekMillis = 250L
 /** The preview player is kept this long after choosing ends, ready for the next time. */
 private const val PreviewKeepMillis = 15_000L
 /** While left/right is held, the place moves one step this often. */
@@ -186,8 +186,8 @@ fun VodPlayerScreen(
     var preview by remember { mutableStateOf<ExoPlayer?>(null) }
     var previewShown by remember { mutableStateOf(false) }
     var previewFailed by remember { mutableStateOf(false) }
-    // The place the preview was last sent to.
-    val previewAt = remember { longArrayOf(-1L) }
+    // When it was last sent to a place.
+    val previewSeekAt = remember { longArrayOf(0L) }
     fun dropPreview() {
         preview?.release()
         preview = null
@@ -395,18 +395,16 @@ fun VodPlayerScreen(
             }
         }
     }
-    // The picture shows only once the chosen place has stayed still a moment: while the key moves
-    // it, nothing is fetched and the old picture is hidden. The small silent player is made then,
-    // the first time it is needed; it shows once it has the picture of the new place.
+    // The picture follows the chosen place while it moves, a few times a second. The small silent
+    // player is made the first time it is needed; it shows once it has drawn a picture.
     LaunchedEffect(scrubTarget) {
         val target = scrubTarget
-        previewShown = false
         if (target != null) {
-            delay(PreviewSeekMillis)
-            previewAt[0] = target
+            // Follows the place as it moves, keeping the last picture until the next is drawn.
+            delay((previewSeekAt[0] + PreviewSeekMillis - SystemClock.uptimeMillis()).coerceAtLeast(0L))
+            previewSeekAt[0] = SystemClock.uptimeMillis()
             if (preview == null && !previewFailed) {
-                // Shown once it has drawn the picture of the place still chosen.
-                preview = Players.createPreview(context) { if (previewAt[0] == scrubTarget) previewShown = true }.apply {
+                preview = Players.createPreview(context) { if (scrubTarget != null) previewShown = true }.apply {
                     addListener(object : Player.Listener {
                         override fun onPlayerError(error: PlaybackException) { previewFailed = true; dropPreview() }
                     })
@@ -415,6 +413,7 @@ fun VodPlayerScreen(
                 }
             } else preview?.seekTo(target)
         } else if (preview != null) {
+            previewShown = false
             delay(PreviewKeepMillis)
             dropPreview()
         }
@@ -752,13 +751,14 @@ private fun TimeBar(
             // the stretch to the chosen place is white, so the two never look alike.
             val nowX = if (jump != null && duration > 0) size.width * ((position - jump).toFloat() / duration).coerceIn(0f, 1f) else x
             val watched = minOf(x, nowX)
+            // The stretch is see-through white drawn from the start, under the green: the bar looks
+            // stretched to the chosen place, one piece, not a second bar beside it.
+            if (nowX != x) {
+                drawRoundRect(VodWhite.copy(alpha = .38f), topLeft = Offset(0f, y - thick / 2f), size = Size(maxOf(x, nowX).coerceAtLeast(thick), thick), cornerRadius = corner)
+            }
             if (watched > 0f) {
                 // The part watched in the app's green, like the info bar's programme line.
                 drawRoundRect(ActivePalette.current.number, topLeft = Offset(0f, y - thick / 2f), size = Size(watched.coerceAtLeast(thick), thick), cornerRadius = corner)
-            }
-            if (nowX != x) {
-                val from = minOf(x, nowX)
-                drawRoundRect(VodWhite.copy(alpha = .9f), topLeft = Offset(from, y - thick / 2f), size = Size(kotlin.math.abs(x - nowX).coerceAtLeast(thick), thick), cornerRadius = corner)
             }
             if (lift > 0f) {
                 val w = 3.dp.toPx()
