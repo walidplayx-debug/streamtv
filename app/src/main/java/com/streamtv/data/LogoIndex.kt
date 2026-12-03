@@ -65,6 +65,8 @@ object LogoIndex {
         byId[id]?.let { return it }
         // iptv-org ids may carry a feed: "France3.fr@Paris".
         byId[id.substringBefore('@')]?.let { return it }
+        // The plain name first; the other spellings only when it is not known.
+        byName[normalize(channel.name)]?.let { id -> byId[id]?.let { return it } }
         for (name in logoNames(channel.name)) byName[name]?.let { id -> byId[id]?.let { return it } }
         return null
     }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import android.net.Uri
@@ -185,7 +186,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             queue = queueView.of(raw.queue, raw.hidden, raw.names, raw.logos, raw.logoVersion),
             selected = raw.selected?.let { chosen -> personal(LogoIndex.fill(listOf(chosen)).first(), raw.names, raw.logos, chosen.logo) }
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvState())
+    // Filling in logos and names over tens of thousands of channels takes seconds on a TV: done away
+    // from the thread that draws the screen and reads the remote, which froze the app.
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, TvState())
     init {
         // Logos for channels without one: read once at start (downloaded at most once a week).
         viewModelScope.launch {

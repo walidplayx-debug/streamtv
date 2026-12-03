@@ -1812,9 +1812,17 @@ private fun ChannelGrid(
     // what tells them apart; every other tile stays clean.
     // Tiles read the names without the provider's decoration and its category's repeated lead words.
     val language = LocalAppLanguage.current
-    val names = remember(channels, language) { Memo.of("tileNames", channels, language) { tileNames(channels, language) } }
-    val marks = remember(names) { Memo.of("marks", channels, language) { distinguishingLabels(channels.map { it.copy(name = names[it.key] ?: it.name) }) } }
-    val qualities = remember(channels) { Memo.of("qualities", channels) { qualityBadges(channels) } }
+    // Worked out away from the screen's thread (seconds for a big list on a TV): the tiles show the
+    // provider's names first, then the clean ones and their labels.
+    val clean by androidx.compose.runtime.produceState(Triple(emptyMap<String, String>(), emptyMap<String, String>(), emptyMap<String, String>()), channels, language) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val found = tileNames(channels, language)
+            Triple(found, distinguishingLabels(channels.map { it.copy(name = found[it.key] ?: it.name) }), qualityBadges(channels))
+        }
+    }
+    val names = clean.first
+    val marks = clean.second
+    val qualities = clean.third
     // CH+ / CH− (or Page up / down) jump four rows at a time (16 channels with four across). A held
     // key repeats at a calm, fixed pace, so it speeds through the list without piling up work.
     val tileFocus = remember { HashMap<String, FocusRequester>() }
