@@ -37,6 +37,11 @@ object Players {
         view.subtitleView?.let { styleSubtitles(it) }
     }
 
+    /** Subtitles above the player's bar and buttons ([up]), or at their usual place. */
+    fun liftSubtitles(view: androidx.media3.ui.PlayerView, up: Boolean) {
+        view.subtitleView?.setBottomPaddingFraction(if (up) .3f else androidx.media3.ui.SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION)
+    }
+
     fun styleSubtitles(subtitles: androidx.media3.ui.SubtitleView) {
         val boxed = subtitleBox(subtitles.context)
         subtitles.apply {

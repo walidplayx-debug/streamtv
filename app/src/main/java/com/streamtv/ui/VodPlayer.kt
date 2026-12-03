@@ -432,9 +432,7 @@ fun VodPlayerScreen(
     }
     // While the bar and buttons show, subtitles move up above them instead of hiding beneath.
     LaunchedEffect(controls, playerView) {
-        playerView?.subtitleView?.setBottomPaddingFraction(
-            if (controls) .3f else androidx.media3.ui.SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION
-        )
+        playerView?.let { Players.liftSubtitles(it, controls) }
     }
     // The controls step away on their own while the title plays.
     LaunchedEffect(controls, touch, playing, (menu != null)) {
