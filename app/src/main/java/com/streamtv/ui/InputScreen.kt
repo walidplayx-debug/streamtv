@@ -389,11 +389,11 @@ fun LogoSearchScreen(
     val firstResult = remember { FocusRequester() }
     // A logo picked for a channel whose picture others share: for all of them, or this one only.
     var pending by remember { mutableStateOf<String?>(null) }
-    val allButton = remember { FocusRequester() }
+    val firstChoice = remember { FocusRequester() }
     BackHandler { keyboard?.hide(); if (pending != null) pending = null else onCancel() }
     LaunchedEffect(pending) {
         if (pending != null) repeat(20) {
-            if (runCatching { allButton.requestFocus() }.isSuccess) return@LaunchedEffect
+            if (runCatching { firstChoice.requestFocus() }.isSuccess) return@LaunchedEffect
             withFrameNanos { }
         }
     }
@@ -453,8 +453,9 @@ fun LogoSearchScreen(
             pending?.let { url ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     LogoChoice(url, Modifier) {}
-                    EntryButton(t("All channels with this picture") + " · " + shared, primary = true, modifier = Modifier.focusRequester(allButton)) { onPickAll(url) }
-                    EntryButton("This channel only") { onPick(url) }
+                    // This channel first: the whole category only when asked for.
+                    EntryButton("This channel only", primary = true, modifier = Modifier.focusRequester(firstChoice)) { onPick(url) }
+                    EntryButton(t("All channels with this picture") + " · " + shared) { onPickAll(url) }
                 }
                 return@Column
             }
