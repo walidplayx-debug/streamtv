@@ -284,6 +284,34 @@ fun TileLabel(text: String, onLight: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+/** The label's number, when it ends in one or holds one ("SPORTS 6", "Xtra 1"): the words before it, and it. */
+internal fun labelNumber(text: String): Pair<String, String>? {
+    val words = text.split(' ').filter { it.isNotBlank() }
+    val at = words.indexOfLast { w -> w.all { it.isDigit() } }
+    if (at < 0) return null
+    return words.filterIndexed { i, _ -> i != at }.joinToString(" ") to words[at]
+}
+
+/**
+ * A sports tile's label: what tells the channel apart, large ("SPORTS **6**"), the words before
+ * the number small beside it; a label without a number is large itself ("**Global**").
+ */
+@Composable
+fun SportLabel(text: String, onLight: Boolean, modifier: Modifier = Modifier) {
+    val ink = if (onLight) Color(0xFF2A3045) else Color(0xFFD6D8DE)
+    val split = labelNumber(text)
+    val style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false), fontFamily = StvFont)
+    Row(modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        if (split != null && split.first.isNotEmpty()) {
+            Text(split.first, color = ink.copy(alpha = .75f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, style = style, modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(5.dp))
+        }
+        Text(split?.second ?: text, color = ink, fontSize = if (split != null) 24.sp else 17.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
+    }
+}
+
 /** A stream's quality as a short tag: "4K", "HD" or "SD" (empty when the name says nothing). */
 fun qualityTag(name: String): String = when (val q = channelQuality(name)) {
     "" -> ""

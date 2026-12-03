@@ -2,6 +2,8 @@ package com.streamtv.ui
 
 import com.streamtv.data.Channel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Names as an Xtream provider gives them (from the owner's TV, December 2026). */
@@ -84,5 +86,19 @@ class ProviderNamesTest {
         // Words that do tell them apart are still enough on their own.
         val dw = listOf("DW Arabic", "DW English").map { channel(it, "News", logo = "http://logo/dw.png") }
         assertEquals(listOf("Arabic", "English"), dw.map { distinguishingLabels(dw)[it.key] })
+    }
+
+    @Test fun aSportsLabelPutsItsNumberApart() {
+        assertEquals("SPORTS" to "6", labelNumber("SPORTS 6"))
+        assertEquals("Sport A" to "2", labelNumber("Sport 2 A"))
+        assertEquals("" to "1", labelNumber("1"))
+        assertEquals(null, labelNumber("Global"))
+    }
+
+    @Test fun sportsChannelsAreKnownByCategoryOrName() {
+        assertTrue(isSports(channel("BEIN Sports 1 HD", "بي ان سبورت ➤ beIN HD")))
+        assertTrue(isSports(channel("Alkass 1 HD", "VİP ⚡ Al KASS SPORT")))
+        assertTrue(isSports(channel("TRT SPOR HD", "TR ⚡ Spor ™️")))
+        assertFalse(isSports(channel("BEIN Drama 1 HD", "بي ان سبورت الترفهية ➤ Bein Entertainment")))
     }
 }
