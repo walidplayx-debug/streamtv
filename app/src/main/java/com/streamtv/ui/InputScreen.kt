@@ -343,7 +343,8 @@ private fun EntryButton(
     val scale by animateFloatAsState(if (focused) 1.04f else 1f, spring(stiffness = 430f), label = "entryButtonScale")
     Box(
         modifier.scale(scale).clip(CircleShape)
-            .background(if (focused) EntryWhite else EntryGlass)
+            // Focused: the viewer's focus colour, as everywhere else in the app.
+            .background(if (focused) ActivePalette.current.lit else EntryGlass)
             .border(1.dp, EntryWhite.copy(alpha = if (primary) .7f else .12f), CircleShape)
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
@@ -352,7 +353,7 @@ private fun EntryButton(
     ) {
         Text(
             t(text),
-            color = if (focused) EntryInk else EntryWhite,
+            color = if (focused) ActivePalette.current.onLit else EntryWhite,
             fontSize = if (small) 14.sp else 17.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
