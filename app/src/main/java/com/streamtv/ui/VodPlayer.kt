@@ -186,6 +186,8 @@ fun VodPlayerScreen(
     var preview by remember { mutableStateOf<ExoPlayer?>(null) }
     var previewShown by remember { mutableStateOf(false) }
     var previewFailed by remember { mutableStateOf(false) }
+    // The place the preview was last sent to.
+    val previewAt = remember { longArrayOf(-1L) }
     fun dropPreview() {
         preview?.release()
         preview = null
@@ -401,10 +403,11 @@ fun VodPlayerScreen(
         previewShown = false
         if (target != null) {
             delay(PreviewSeekMillis)
+            previewAt[0] = target
             if (preview == null && !previewFailed) {
-                preview = Players.createPreview(context).apply {
+                // Shown once it has drawn the picture of the place still chosen.
+                preview = Players.createPreview(context) { if (previewAt[0] == scrubTarget) previewShown = true }.apply {
                     addListener(object : Player.Listener {
-                        override fun onRenderedFirstFrame() { previewShown = true }
                         override fun onPlayerError(error: PlaybackException) { previewFailed = true; dropPreview() }
                     })
                     setMediaSource(Players.stream(context, channel.url), target)
@@ -745,9 +748,17 @@ private fun TimeBar(
             val corner = CornerRadius(thick / 2f)
             drawRoundRect(Color(0x47FFFFFF), topLeft = Offset(0f, y - thick / 2f), size = Size(size.width, thick), cornerRadius = corner)
             val x = size.width * fraction
-            if (x > 0f) {
+            // While choosing a place: the part watched stays green up to where the title is, and
+            // the stretch to the chosen place is white, so the two never look alike.
+            val nowX = if (jump != null && duration > 0) size.width * ((position - jump).toFloat() / duration).coerceIn(0f, 1f) else x
+            val watched = minOf(x, nowX)
+            if (watched > 0f) {
                 // The part watched in the app's green, like the info bar's programme line.
-                drawRoundRect(ActivePalette.current.number, topLeft = Offset(0f, y - thick / 2f), size = Size(x.coerceAtLeast(thick), thick), cornerRadius = corner)
+                drawRoundRect(ActivePalette.current.number, topLeft = Offset(0f, y - thick / 2f), size = Size(watched.coerceAtLeast(thick), thick), cornerRadius = corner)
+            }
+            if (nowX != x) {
+                val from = minOf(x, nowX)
+                drawRoundRect(VodWhite.copy(alpha = .9f), topLeft = Offset(from, y - thick / 2f), size = Size(kotlin.math.abs(x - nowX).coerceAtLeast(thick), thick), cornerRadius = corner)
             }
             if (lift > 0f) {
                 val w = 3.dp.toPx()

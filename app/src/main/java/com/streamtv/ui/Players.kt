@@ -129,7 +129,7 @@ object Players {
      * A small silent player for the picture above the bar while choosing a place: pictures only
      * (no sound, no subtitles), low resolution, a short buffer, and seeks to the nearest keyframe.
      */
-    fun createPreview(context: Context): ExoPlayer {
+    fun createPreview(context: Context, onFrame: () -> Unit): ExoPlayer {
         val app = context.applicationContext
         val selector = DefaultTrackSelector(app).apply {
             setParameters(
@@ -145,7 +145,13 @@ object Players {
             .setTrackSelector(selector)
             .setLoadControl(buffers)
             .build()
-            .apply { setSeekParameters(SeekParameters.CLOSEST_SYNC); volume = 0f; playWhenReady = false }
+            .apply {
+                setSeekParameters(SeekParameters.CLOSEST_SYNC); volume = 0f; playWhenReady = false
+                // Each picture drawn: paused, it draws only the one at each new place. Told on the
+                // main thread; "first frame" alone is told once, not after every move.
+                val main = android.os.Handler(android.os.Looper.getMainLooper())
+                setVideoFrameMetadataListener { _, _, _, _ -> main.post(onFrame) }
+            }
     }
 
     /** What players say they are when the playlist names nothing: accepted by most IPTV servers. */
