@@ -126,8 +126,16 @@ private val qualityWords = setOf("hd", "fhd", "uhd", "sd", "4k", "8k", "hdr", "h
  */
 fun tileNames(channels: List<Channel>, appLanguage: String): Map<String, String> {
     val out = HashMap<String, String>()
+    val countries = categoryCountries(channels.mapTo(HashSet()) { it.group })
     for (group in channels.groupBy { it.group }.values) {
-        val words = group.map { tidyName(it.name, appLanguage).split(' ').filter { w -> w.isNotBlank() }.toMutableList() }
+        // The category's own country in front of a name ("Tunisia NAT 2" in "تونس ➤ Tunisia") goes:
+        // the category says it. Another country stays ("Saudi Quran" among the Quran channels).
+        val country = countries[group.first().group]?.singleOrNull()
+        val words = group.map { channel ->
+            val tidy = tidyName(channel.name, appLanguage)
+            val own = leadingCountry(tidy)?.takeIf { it.first == country }?.second ?: tidy
+            own.split(' ').filter { w -> w.isNotBlank() }.toMutableList()
+        }
         // At most three lead words, each shared by at least seven channels in ten.
         if (group.size >= 3) repeat(3) {
             val lead = words.mapNotNull { it.firstOrNull()?.lowercase()?.trim { c -> c in Edge }?.takeIf { w -> w.isNotEmpty() } }

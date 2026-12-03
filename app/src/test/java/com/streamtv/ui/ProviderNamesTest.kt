@@ -98,4 +98,12 @@ class ProviderNamesTest {
         assertEquals("6", sportLabelText("SPORTS 6"))
         assertEquals("Sports", sportLabelText("Sports"))
     }
+
+    @Test fun theCategorysOwnCountryInFrontOfANameGoesOffTheTile() {
+        val tunisia = listOf("[tun] Tunisia NAT 2 HD", "[tun] Tunisia Hannibal HD", "Almostkella").map { channel(it, "تونس ➤ Tunisia") }
+        assertEquals(listOf("NAT 2 HD", "Hannibal HD", "Almostkella"), tunisia.map { tileNames(tunisia, "en")[it.key] })
+        // Another country, or a category of none, keeps it: "Saudi Quran" next to "Misr Quran".
+        val quran = listOf("Saudi Quran HD", "MISR Quran Kareem HD", "Sunnah HD").map { channel(it, "إسلامي ➤ Islamic") }
+        assertEquals("Saudi Quran HD", tileNames(quran, "en")[quran[0].key])
+    }
 }
