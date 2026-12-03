@@ -21,6 +21,8 @@ class StreamTvApp : Application() {
                 // own share (a quarter) grew with the larger memory a big playlist needs.
                 .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.125).build() }
                 .crossfade(true)
+                // SVG logos, such as a pasted link to a channel's own site, draw like any other picture.
+                .components { add(coil.decode.SvgDecoder.Factory()) }
                 // Wikimedia refuses pictures asked for without a name: logos found by "Search logo".
                 .okHttpClient {
                     okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
