@@ -1,166 +1,143 @@
 # PROJECT_CONTEXT: STV (streamtv)
 
 A standalone reference for continuing work on this project in a new conversation.
-It was written on 2026-12-02 and covers the state up to version **493**.
+Rewritten on 2026-12-03 from: the previous version of this file (written 2026-12-02, up to version 493),
+`CLAUDE.md`, the release skill, and the full messages of every commit up to `b34b85a`.
+
+**How sure each part is:**
+- "Built" = it is in a commit on `main` (read from the commit messages and the code tree).
+- The owner's confirmation on the TV is **not known** for anything after version 493, unless a commit says he asked for it.
+- The result of the build for the last commits, and the latest published version number, could **not be checked** (see section 9).
 
 ---
 
 ## 1. The project and its goal
 - **STV** is an IPTV player for **Android TV**. It opens M3U playlists and Xtream accounts and plays live channels, films and series.
-- **Owner:** Walid. He is the only user for now, and the app is still being tried out.
+- **Owner:** Walid. He is the only user for now, and the app is still being tried out. He tests on a real TV with a large Xtream provider (about 19 300 live channels plus thousands of films and series).
 - **Goal:** a professional, light app built for the remote, with a clear identity. Channels are found by their logo rather than by long names.
-- **Repository:** `walidplayx-debug/streamtv` on GitHub. The local copy is at `/home/claude/streamtv`.
+- **Repository:** `walidplayx-debug/streamtv` on GitHub (public).
 
 ## 2. Structure and technology
-- **Language and UI:** Kotlin and Jetpack Compose, in one module, `app/`.
+- **Language and UI:** Kotlin and Jetpack Compose, one module `app/`.
 - **Compose:** ui and foundation 1.6.8, material3 1.2.1. This version has no `BringIntoViewSpec`, so scrolling is done by hand.
 - **Playback:** Media3 1.5.0 (exoplayer, hls, dash, ui), with FFmpeg audio decoders for Dolby and DTS.
-- **Storage:** Room is only a cache of the playlist; DataStore holds the preferences.
-- **Android versions:** minSdk 23, targetSdk 34, compileSdk 35.
-- **There is no SDK on the agent's machine.** GitHub Actions is the compiler.
-  - Every push to `main` builds the app, runs lint and the tests, then publishes `stv.apk` to the `latest` release.
-  - The version number appears as `Version code: N` in the release notes.
-- **The build does not always start on its own.** When a push starts no run, start it by hand:
-  ```
-  gh api -X POST repos/walidplayx-debug/streamtv/actions/workflows/build.yml/dispatches -f ref=main
-  ```
-- **The `gh` GraphQL API is blocked.** Use the REST API only (`gh api repos/...`).
-- **Lint runs in the build.** `Iterable.forEach` inside a composable failed the build because of the API 23 minimum. Use a plain `for` loop.
+- **Storage:** Room is only a cache of the playlist (`data/StreamDatabase.kt`; a schema change bumps its version, destructive fallback). DataStore holds preferences.
+- **Android versions:** minSdk 23, targetSdk 34, compileSdk 35. `versionName` is "1.0.1"; `versionCode` comes from CI (`ciVersionCode`).
+- **There is usually no Android SDK where the agent runs. GitHub Actions is the compiler.**
+  - Workflows: `.github/workflows/build.yml` (build, lint, tests, publish `stv.apk` to the `latest` release) and `screens.yml`.
+  - The version number is the CI run number, written as `Version code: N` in the release notes.
+  - **A push to `main` is a release to every user.** A failed run publishes nothing.
+- **Notes from earlier sessions (carried over, not re-checked now):**
+  - A push sometimes starts no run. Start it by hand:
+    `gh api -X POST repos/walidplayx-debug/streamtv/actions/workflows/build.yml/dispatches -f ref=main`
+  - The `gh` GraphQL API is blocked; use the REST API (`gh api repos/...`).
+  - Lint runs in the build and has failed it several times. Known causes: `Iterable.forEach` inside a composable (API 23 minimum: use a plain `for` loop); a `@Composable` call such as `t()` inside a non-composable lambda; an `Int * Dp` (write `(n * 32).dp`); an unstable Media3 call (kept in `Players.kt` to pass lint); state assigned in a way lint rejects (see the "Build fix" commits of 3 Dec).
 
-## 3. Current state (built and published)
-- **Latest version:** **493**. All builds succeeded.
-- **Branch:** `main` only.
-- **Latest commit:** `0684aaa`, which adds the summary file `docs/session-2026-12-01-02.md`.
-- **Latest code commit:** "Search without filter tabs; loading dots light one after another" (493).
-- `PROJECT_CONTEXT.md` (this file) is added in the commit after `0684aaa`.
+## 3. Identity and look (built, settled by the owner: do not undo)
+- **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
+- **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
+- **Background:** one black gradient (`1A1B1E → 0A0A0B → 000`) in `Palettes.Default`. No theme or blur backgrounds (tried, removed). `Modifier.pageBackdrop()` and `Glow` remain, but `glows` is empty.
+- **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
+- **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
+- **Focus colour is the viewer's** (Settings › Appearance): `FocusHues = white, green, red, trueblue, blue` (the last is shown as "Blue grey"), 3 shades each, built by `focusColours()` / `paletteWithFocus()` in `Palette.kt`. Default on first install: `green:1` (green, medium), saved under `focus_colour`. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
+- **Do not change:** the top bar (framed tabs, equal widths), the channel tiles' colour (it lets the logo show), the corner wordmark, error and option cards' style. Size or spacing may change.
+- **Tips** (`Hints.kt`) never cover content: above the player's bar or under the channel grid.
 
-## 4. Decisions in force (all of them already built)
+## 4. Behaviour built before 3 December (versions up to 493)
+- **Lists:** side lists keep the focused row in the middle (`CentreFocus`). By language: first 10 languages, the app's language first, rest under "More languages" (`foldLanguages`). By country: regions that open and close (`byRegion`, `regionsOf`, `shownSections`); a country moves only inside its region (`sameRegion`); a region moves from its heading, held OK › Move section (`moveRegion`, tested). The order heading ("BY COUNTRY / LANGUAGE…") is always shown under All channels (12sp, Muted). Search has no filter tabs (`scope` is always "All": dead code remains).
+- **Live player:** channel bar buttons `•••`, sound, `CC`, `EPG`, same size, then a fixed-width progress line. TV guide (`GuideWheel`) starts at the programme on now; the parser keeps 2 h back to 24 h ahead (`XmlTvParser.kt`). OK on a coming programme sets a reminder (bell `BellGlyph`). Reminders: corner card, moves to the channel after 10 s unless a film is playing, not shown if that channel already plays, not shown more than 5 min after the start (`REMINDER_LATE_MILLIS`, tested). Reconnecting keeps the last picture. The "Can't play" card is smaller and calls `onBack()` after 60 s without a key.
+- **Settings:** Down from the tabs lands on the side list; OK on a section enters it. Parental control "Show list" opens locked channels, hidden channels (asks for the PIN) and hidden sections, each restorable one by one; "Restore all" stays. Update notice: small red dot (`AlertBadge`) beside "Settings" and "About".
+- **App:** Back from the main screen calls `moveTaskToBack`. `configChanges` in the manifest stops restarts when TV settings change. The guide address is read from the first line of an iptv-org style playlist; the recommended guide is `https://dearbulut.github.io/iptv/epg/guide.xml.gz`.
 
-### Identity
-- **Logo:** the owner's original STV letters. The source file is `/home/claude/stv-logo/src/stv_mark2.png`, which may not exist in a new session.
-- **App icon and TV banner:** green #00784A with white letters and a white light from the top-left corner.
-  - Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
-- **Wordmark inside the app:** `drawable-nodpi/stv_wordmark.png`, letters graded from mint to white.
-  - The corner wordmark is white at 0.6 opacity and must not change.
-- **Background:** one black gradient (`1A1B1E → 0A0A0B → 000`) in `Palettes.Default`.
-  - There is no background choice. Theme and blur backgrounds were tried and removed.
-  - `Modifier.pageBackdrop()` and `Glow` remain, but `glows` is empty.
-- **Opening screen (`StartCover`):** the still wordmark, with 3 mint dots under it that light up one at a time while loading.
-  - There is no decorative movement. The animations that were tried stuttered on the TV.
-- **Mint green `ActivePalette.current.number` (#21B482) is for meaning only:** channel numbers, progress, loading.
-  - Channel numbers stay green whatever the focus colour is.
+## 5. Behaviour built on 2–3 December (after 493), from the commits
+All of this is on `main`. For each, the commit message says what the owner asked or saw. Not known: whether he has confirmed each on the TV.
 
-### Focus colour
-- **The viewer picks it** in Settings › Appearance.
-- **5 colours in one row:** `FocusHues = white, green, red, trueblue, blue`. The last one, `blue`, is shown as "Blue grey".
-- **3 shades for each**, built by `focusColours()` and `paletteWithFocus()` in `Palette.kt`.
-  - The red is the rose red: `D8636B / C04A55 / 9A3340`.
-- **Default on first install:** `green:1` (green, medium). It is saved under the `focus_colour` key.
-- **Text on a light focus is dark** (`onLit`).
-- **A press keeps the focus colour.** `press = fill`, and the text no longer turns white on press.
-- **The choice ring `RadioMark()`** replaces ✓ everywhere a choice is made. Its filled dot takes the focus colour (`lit`).
-- **The open tab or list entry when not focused:** a faint flat fill (white at 0.06 to 0.08), with no glass and no frame.
+**Provider names and country (Xtream)** — files `ui/ProviderNames.kt`, `ui/ChannelGrouping.kt`
+- Names are made plain: emoji, ™, invisible marks, small capitals, odd spaces, Turkish İ, "VIP" tags and short lead tags ("KD | ", "[osn] ", "Sh: ", "(ar) ") go while something meaningful is left. A section shows the half in the app's language. The stored name is untouched: the player's bar and search show it whole (the bar uses the clean name; see commit `d59da2a`).
+- By country: the country is read from the provider's category name (English and Arabic, whole words), codes in front of categories are learnt ("DE ⚡ …" is Germany; a code used for two countries is left to the names); when four channels in five still have no country, the provider's categories are shown instead under their own heading.
+- By category: the provider's order is kept; consecutive categories of one country fold under the country's name (209 entries instead of 317 on the owner's list).
 
-### Lists
-- **Side lists keep the focused row in the middle** (`CentreFocus`).
-- **By language:** the first 10 languages show, the app's language first, and the rest go under "More languages" (`foldLanguages`).
-- **By country:** regions that open and close (`byRegion`, `regionsOf`, `shownSections`).
-  - A country only moves inside its own region (`sameRegion`).
-  - A whole region moves from its heading: held OK › Move section (`moveRegion`, covered by a test).
-  - The entry being moved stays in the middle of the list, with room under the last entry.
-- **The order heading** ("BY COUNTRY / LANGUAGE…") always shows under All channels, small: 12sp, Muted.
-- **Search:** no filter tabs (All / Live / Movies / Series). The `scope` variable stays at "All".
-- **Channel tiles:** unchanged. Their colour lets the logo show. There is no mark on the playing channel.
+**Tiles and logos** — files `ui/ChannelLogo.kt`, `data/LogoIndex.kt`, `data/LogoSearch.kt`, `ui/MainScreen.kt`
+- A picture used by 4+ channels under 3+ different names counts as a provider stand-in and does not hide the channel's own logo (the lookup tries the name without decoration and without a country in front). Logo hits on the owner's list went from 940 to 3 901 of 9 769.
+- Under a shared logo a tile shows only what tells channels apart ("7", "Xtra 7", "News"; numbers stay, picture sizes never show; sports tiles in clear bold letters like "HD1"). A tile leaves out the category's own country ("Tunisia NAT 2" → "NAT 2"). A label is never a bare number unless it is the only thing that tells them apart.
+- Picking a logo for a channel whose provider picture is shared asks: "This channel only" (first, focused) or "All channels with this picture". A channel's own pick wins over the category's; "Original logo" takes back its own pick, else the category's.
+- SVG logos now show.
+- Entry screens (Search logo, playlist, login): a focused button takes the viewer's focus colour.
 
-### Player
-- **Channel bar buttons:** `•••` (three dots), then sound, `CC` and `EPG`, all the same size. A fixed-width progress line comes after the last button.
-- **TV guide (`GuideWheel`):**
-  - It starts at the programme on now. Programmes already over are hidden, and `guideOpenedAt` is updated when the guide opens.
-  - The parser keeps from 2 hours back to 24 hours ahead (`XmlTvParser.kt:63`).
-  - OK on a coming programme sets a reminder, shown by a larger filled bell (`BellGlyph`, 19dp).
-  - The "Now" tag on the lit row reverses the row's colours so it reads with any focus colour.
-- **Reminders:**
-  - They show in a corner card. Unless a film is playing, the card moves to the channel by itself after 10 seconds.
-  - They do not show when that channel is already playing.
-  - They do not show more than 5 minutes after the programme starts (`REMINDER_LATE_MILLIS`, covered by a test).
-- **Reconnecting:** the last picture stays on screen (`setKeepContentOnPlayerReset(true)` while reconnecting, `false` on a channel change).
-- **The "Can't play" card:** about 20% smaller. After 60 seconds with no key pressed it calls `onBack()`.
-- **Tips (`Hints`, `HintPlace`):** above the player's bar (`AboveBar`) or under the channel grid (`UnderGrid`), never covering anything. They follow the app's language.
+**Lists and pages (films, series)** — files `ui/MainScreen.kt`, `ui/MovieGenres.kt`, `data/Series.kt`
+- Movies and Series: five larger posters a row. CH+/CH− turn four rows at a time, same direction as the channel grid. Back from a poster or tile goes to the side list's chosen entry; Back from the list goes to the tabs.
+- Film and series pages use the whole screen: a column (poster, name, story, wide buttons Play / Resume, Start over, favourite) and a grid beside it (film: other parts and similar titles under their own headings; series: the chosen season's episodes three a row, seasons listed in the column). When a film has been started, the plot gives way (fewer lines) so the buttons always fit.
+- Series side list: folders by origin (Arabic, Turkish, Foreign, Asian, Dubbed, Kids & anime, Shows) read from category names or the title's letters; a folder opens on the provider's categories, each genre on its origins; Back in an open folder closes it; rows are lower. Films keep their old list.
+- Series watch history now lists the series (playing an episode adds its series; choosing it opens the series page, whose Resume shows the season and episode reached).
 
-### Settings
-- **Navigation:** Down from the tabs lands on the side list. OK on a section enters its page.
-- **Parental control:** "Show list" opens the locked channels, the hidden channels and the hidden sections.
-  - Each one comes back on its own ("Show again" or "Unlock"). "Restore all" stays.
-  - The hidden-channel list asks for the PIN.
-- **Updates:** a small red dot (`AlertBadge`, 9dp) right beside the word "Settings" and the word "About".
+**Performance**
+- Big playlists froze the app (names and logos worked out on the UI thread, 5–10 s on a TV). That work now runs in the background; tiles show the provider's names first and the clean ones a moment later.
 
-### The app
-- **Back from the main screen** calls `moveTaskToBack` instead of closing the app, so the viewer comes back to the same place.
-- **`configChanges`** in the manifest stops the app from restarting when TV settings change.
+**Film and episode player** — file `ui/VodPlayer.kt`, `ui/Players.kt`
+- Episodes opened from a series page have "⏮ Previous episode" and "Next episode ⏭" buttons at any time.
+- Choosing a place on the bar: the film goes on where it was; **OK plays the chosen place, Back keeps the old one**. A small preview picture (160×90) follows the place, at most four new pictures a second, keeping the last one until the next is drawn; while choosing, the title and buttons hide. The stretch from the title's position to the chosen place is see-through white under the green.
+- Subtitles rise above the bar while the controls show.
 
-## 5. Problems not solved or not confirmed
-- **Not tried on the TV yet** (written in 490–493, and the owner has not confirmed them):
-  - moving a region to the bottom of the list
-  - Settings navigation, OK on a section, and the parental-control lists
-  - the red update dot. It only shows when a newer version exists, so it could not be shown on the emulator.
-  - the order of the opening dots
-- **The country order saved before 489 is still on the TV.** Asia was at the top; the owner was told to move it back down himself.
-- **Remaining code:** in search, `scope` and its branches are now always "All". They do no harm, but they are dead code.
-- **The iptv-org playlist** has many channels blocked outside their country (Geo-blocked). This is not an app bug.
+## 6. Problems not solved or not confirmed
+- **Not confirmed on the TV** (owner's confirmation unknown): everything in section 5, in particular the preview picture while moving the bar (it was fixed three times on 3 Dec: `ae2dbd1`, `71d85aa`, `c81cc10`), the previous/next episode buttons, the series folders, the background name work on a big list.
+- **Still listed as not tried from before 493:** moving a region to the bottom; Settings navigation and the parental-control lists; the red update dot (only shows when a newer version exists); the order of the opening dots.
+- **Country order saved before version 489 may still be on the TV** (Asia at the top); the owner was told to move it back himself.
+- **Dead code:** in search, `scope` and its branches are always "All".
+- **The iptv-org playlist** has many channels blocked outside their country (Geo-blocked): not an app bug.
+- **Build result of the last commits is unknown** (see section 9).
 
-## 6. Proposals that were discussed but not built (do not build them without asking)
-- Simpler wording for the "Can't play" message when a channel is "[Geo-blocked]" (for example "This channel does not work in your country"). It was mentioned; the owner kept the current style.
-- Turning the channel's `[Geo-blocked]` from its name into an explanation. Not requested.
+## 7. Proposals discussed but NOT built (do not build without asking)
+- Simpler wording for the "Can't play" message on a "[Geo-blocked]" channel (for example "This channel does not work in your country"). The owner kept the current style.
+- Turning "[Geo-blocked]" in a channel's name into an explanation. Not requested.
 
-## 7. Important files
+## 8. Important files
 | File | What it holds |
 |---|---|
-| `CLAUDE.md` | Work rules and the owner's design rules. **Read it first.** |
+| `CLAUDE.md` | Work rules and the owner's design rules. **Read it first.** (Read automatically.) |
 | `.claude/skills/release/SKILL.md` | Release steps: commit, push, wait for the build, fix |
-| `app/src/main/java/com/streamtv/MainActivity.kt` | Entry point, Back handling (moveTaskToBack), StartCover |
-| `ui/MainScreen.kt` | Main screens: Live TV, side lists, settings, search, tiles, StartCover |
-| `ui/PlayerScreen.kt` | Live player: bar, TV guide, reminders, track menus, error card |
-| `ui/VodPlayer.kt` | Film and series player |
-| `ui/Palette.kt` | Colours, `focusColours`, `paletteWithFocus`, `pageBackdrop` |
-| `ui/ChannelGrouping.kt` | Sections, regions, `foldLanguages`, `moveRegion`, `sameRegion` |
-| `ui/MainViewModel.kt` | State (TvState), preferences, reminders, hide and lock |
-| `ui/Hints.kt` | Tips and where they show |
-| `ui/UpdateNotice.kt`, `ui/AppUpdate.kt` | The update dot and checking for updates |
-| `ui/ExtraStrings.kt` | Translations of new strings in 9 languages |
-| `data/PlaylistPreferences.kt` | DataStore keys (`focus_colour`, `live_list_choice`, `programme_reminders`…) |
-| `data/XmlTvParser.kt`, `data/EpgRepository.kt` | Reading the TV guide |
-| `app/src/test/java/com/streamtv/ui/RegionTest.kt`, `GuideTest.kt` | Tests for regions, languages and reminders |
-| `docs/session-2026-12-01-02.md` | Short summary of the last session |
-| `/tmp/tools/addstr.py` | Script that adds a JSON of translations to the 9 languages. **Outside the repository; may not exist in a new session.** |
+| `app/src/main/java/com/streamtv/MainActivity.kt` | Entry point, Back handling, StartCover |
+| `…/ui/MainScreen.kt` | Main screens: Live TV, films, series, side lists, settings, search, tiles, film and series pages |
+| `…/ui/PlayerScreen.kt` | Live player: bar, TV guide, reminders, track menus, error card |
+| `…/ui/VodPlayer.kt` | Film and episode player (bar, preview, prev/next episode) |
+| `…/ui/Players.kt` | Player helpers (holds the unstable Media3 call kept for lint) |
+| `…/ui/Palette.kt` | Colours, `focusColours`, `paletteWithFocus`, `pageBackdrop` |
+| `…/ui/ChannelGrouping.kt` | Sections, regions, country/category grouping, `foldLanguages`, `moveRegion` |
+| `…/ui/ProviderNames.kt` | Cleaning provider names, tile labels |
+| `…/ui/ChannelLogo.kt`, `data/LogoIndex.kt`, `data/LogoSearch.kt` | Logos: lookup, stand-ins, picks |
+| `…/ui/MovieGenres.kt`, `data/Series.kt` | Film genres, series origins and folders |
+| `…/ui/MainViewModel.kt` | State (TvState), preferences, reminders, hide and lock, history |
+| `…/ui/Hints.kt`, `ui/UpdateNotice.kt`, `ui/AppUpdate.kt` | Tips; update dot and update check |
+| `…/ui/Strings.kt`, `StringsMore.kt`, `ExtraStrings.kt` | Texts; `ExtraStrings.kt` holds new strings' translations in 9 languages |
+| `…/data/XtreamApi.kt`, `M3uParser.kt`, `PlaylistRepository.kt` | Playlist loading (Xtream API first, `get.php` fallback) |
+| `…/data/XmlTvParser.kt`, `EpgRepository.kt` | TV guide |
+| `…/data/PlaylistPreferences.kt` | DataStore keys (`focus_colour`, `live_list_choice`, `programme_reminders`…) |
+| `app/src/test/java/com/streamtv/{ui,data}/` | Tests: Region, Guide, Pin, ProviderNames, CountryRuns, GroupCountry, TitleOrigin, ScrubStep, PlaylistGuide, GuideAddress, M3uParser, Resume, SharedLogo, Shows |
+| `docs/session-2026-12-01-02.md` | Owner-facing summary of the 1–2 Dec session (versions 469–493), in Levantine Arabic |
+| `tools/gen_channel_languages.py` | Generates channel-language data |
 
-## 8. Constraints and preferences (required)
-- **Language:** reply in Levantine Arabic, short, suited to a phone screen.
-- **For any photo, video or note:**
-  1. Say in a line what you understood.
-  2. Ask "anything else?".
-  3. **Change nothing** until he writes «خلص» or «اعمل هدول».
-- **Before any change:** think like an ordinary user. What happens if he presses here, and where does he end up? Do not hand over anything that has not been thought through.
-- **Proposals:**
-  - Send pictures or videos in the chat with SendUserFile. Interactive widgets do not show on his phone.
-  - **Order them from right to left.**
-  - Show the current look first, then 3 or 4 options, with one recommendation.
-- **Do not change** the top bar, the channel tiles, the corner wordmark or the style of the cards. Changing size or spacing is allowed.
-- **No glass, no decorative animation, no new backgrounds.**
-- **Every visible string** goes through `t("English")`, with a translation in all 9 languages: fr, ar, es, ru, zh, tr, de, pt, nl.
-- **Colours** come from `ActivePalette.current` only.
-- **Logic bug:** write a failing test in `app/src/test/` first, then the fix.
-- **One topic per commit.** The message says what changed for the viewer and why, and ends with:
-  ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-  Claude-Session: https://claude.ai/code/session_01SHVxphsPCb7A6tJcpAP4NY
-  ```
-  In a new session, use the attribution the session itself gives.
-- **Never say it is done** before the build succeeds and the version number is read.
+Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/addstr.py` (adds a JSON of translations to the 9 languages) and `/home/claude/stv-logo/src/stv_mark2.png` (logo source).
 
 ## 9. Last state of the code
-- **Branch:** `main`. No other branches and no open pull requests.
-- **Commit:** `0684aaa`, plus the commit that adds this file.
-- **Latest published version:** 493.
+- **Branch:** `main` (the only branch on the remote; open pull requests: not checked).
+- **Last commit:** `b34b85afa7673133b4b23aaacd715640b32ef1c0`, 2026-12-03 08:47 (+01:00): "Series: the watch history lists the series watched, opening on their page". This file is added in the commit after it, if it is committed.
+- **Latest published version number: not known.** It is the CI run number of the last successful build. Commit messages mention 497 and 501 as versions on 2 Dec; the last ones are higher.
+- **Build result of the last commits (`71d85aa`, `c81cc10`, `418c633`, `b34b85a`): not known.** The session that wrote this had no GitHub API access, only read access to the code. The build-fix commits of 3 Dec show lint failing often, so read the run before saying anything is published.
+- **Access:** a session with read access can clone and read but cannot push. To push, the session needs the repository attached with push access.
 
-## 10. Next step
-There is no open task. The next step is to wait for the owner's notes after he tries **493** on the TV, especially the items in section 5. Then collect his notes the usual way until «خلص».
+## 10. Rules to follow (from `CLAUDE.md`, plus what the owner asked in this project)
+- **Language:** reply in Levantine Arabic, short, phone-friendly.
+- **Four rules:** state assumptions and ask when unclear; least code; touch only the lines the change needs; logic bug → failing test first in `app/src/test/`, then the fix (screen-only issues: say how to reproduce on the TV).
+- **For every photo, video or note:** say in a line or two what you understood, ask "anything else?", **change nothing** until he writes «خلص» / «اعمل هدول». Notes come in batches.
+- **Before any change:** think like an ordinary user (what happens if he presses here, where does he end up).
+- **Proposals:** pictures or short videos sent in the chat (SendUserFile), because interactive previews do not show on his phone; ordered right to left; the current look first, then 3–4 options and one recommendation; no long explanation.
+- **Every visible string** goes through `t("English")` with translations in all 9 languages (fr, ar, es, ru, zh, tr, de, pt, nl) in `ui/ExtraStrings.kt`.
+- **Colours** come from `ActivePalette.current` only.
+- **One topic per commit.** Message: what changed for the viewer and why. Use the attribution the session itself gives (earlier commits used `Co-Authored-By: Claude Opus 5.5` and a `Claude-Session:` link).
+- **Never say it is done** before the build of that commit succeeds and the version number is read.
+- **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
+
+## 11. Next step
+There is no open task and nothing is half-done in the code.
+1. Check that the last commits built and read the latest published version (needs a session with GitHub API access).
+2. Wait for the owner's notes after he tries the latest version on the TV, especially the items in section 6.
+3. Collect his notes (say what you understood, "anything else?") and change nothing until «خلص».
