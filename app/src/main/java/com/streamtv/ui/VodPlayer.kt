@@ -93,8 +93,6 @@ import kotlinx.coroutines.delay
 private val VodWhite = Color.White
 private val VodMuted get() = ActivePalette.current.overlayMuted
 private const val ControlsMillis = 4_500L
-/** Left/right let go this long: the film jumps to the chosen place by itself (no OK needed). */
-private const val ScrubSettleMillis = 900L
 /** At the end of an episode, the next one starts by itself after this many seconds. */
 private const val NextEpisodeSeconds = 10
 /** The preview waits until the chosen place has stayed still this long: no picture while the key is held. */
@@ -416,13 +414,6 @@ fun VodPlayerScreen(
         } else if (preview != null) {
             delay(PreviewKeepMillis)
             dropPreview()
-        }
-    }
-    // Choosing a place ends by itself: once the arrows rest, the film goes there, as on Apple TV.
-    LaunchedEffect(scrubTarget, speedMode) {
-        if (scrubTarget != null && !speedMode) {
-            delay(ScrubSettleMillis)
-            commitScrub()
         }
     }
     // Fast-forward / rewind: the place moves on its own at the chosen speed until OK or Back.
