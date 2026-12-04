@@ -448,8 +448,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
         when (state.tab) {
             // Movies and Series use the Live TV style of list for their menus.
-            "Movies" -> LibraryContent(ChannelKind.Movie, state, model, movieUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle, liveMenu = true)
-            "Series" -> LibraryContent(ChannelKind.Series, state, model, seriesUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle, liveMenu = true)
+            "Movies" -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { LibraryContent(ChannelKind.Movie, state, model, movieUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle, liveMenu = true) }
+            "Series" -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { LibraryContent(ChannelKind.Series, state, model, seriesUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle, liveMenu = true) }
             "Favorites" -> {
                 ScreenHeading("Favorites", "${state.channels.count { state.favorites.hasFavorite(it) }} ${t("saved channels")}")
                 Spacer(Modifier.height(20.dp))
