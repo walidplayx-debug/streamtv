@@ -89,6 +89,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -1059,12 +1062,12 @@ private fun LibraryContent(
             // Scrolled out of the list: brought back into view first.
             val extras = listOf(topRated, history, favorites).count { it.isNotEmpty() }
             val index = when (section) {
-                "__all" -> 1
-                "__top" -> 2
-                "__history" -> 2 + (if (topRated.isNotEmpty()) 1 else 0)
-                "__favorites" -> 1 + extras
-                else -> if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.takeIf { it >= 0 }?.let { 2 + extras + it } ?: return false
-                    else genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 3 + extras + it } ?: return false
+                "__all" -> 0
+                "__top" -> 1
+                "__history" -> 1 + (if (topRated.isNotEmpty()) 1 else 0)
+                "__favorites" -> extras
+                else -> if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.takeIf { it >= 0 }?.let { 1 + extras + it } ?: return false
+                    else genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 2 + extras + it } ?: return false
             }
             menuScope.launch {
                 menuState.scrollToItem((index - 2).coerceAtLeast(0))
@@ -1077,16 +1080,28 @@ private fun LibraryContent(
         LaunchedEffect(Unit) {
             val genreIndex = if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.let { if (it >= 0) it - 1 else -1 } else genres.keys.indexOf(section)
             if (query.isEmpty() && genreIndex >= 0) {
-                val before = (if (liveMenu) 2 else 3) + (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
+                val before = (if (liveMenu) 1 else 3) + (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
                 menuState.scrollToItem((before + genreIndex - 2).coerceAtLeast(0))
             }
         }
         val searchHint = if (kind == ChannelKind.Movie) "Search movies" else "Search series"
         if (liveMenu) {
             // The same list as Live TV: plain rows, section headings, the scroll bar on its edge.
-            Box(Modifier.width(250.dp).fillMaxHeight()) {
-                LazyColumn(state = menuState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    item { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
+            Column(Modifier.width(250.dp).fillMaxHeight()) {
+            // The search box stays where it is; the list moves under it and fades out at its line.
+            Box(Modifier.padding(end = 8.dp, bottom = 2.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
+            val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(
+                    state = menuState,
+                    modifier = Modifier.fillMaxSize().padding(end = 8.dp)
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            if (fadeTop) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = 36.dp.toPx()), blendMode = BlendMode.DstIn)
+                        },
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     item { FocusRow("All", titles.size.toString(), query.isEmpty() && section == "__all", chosen("__all"), compact = true) { ui.search = ""; ui.section = "__all" } }
                     if (topRated.isNotEmpty()) {
                         item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", chosen("__top"), compact = true) { ui.search = ""; ui.section = "__top" } }
@@ -1136,6 +1151,7 @@ private fun LibraryContent(
                     }
                 }
                 ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
+            }
             }
             Spacer(Modifier.width(22.dp))
         } else {
