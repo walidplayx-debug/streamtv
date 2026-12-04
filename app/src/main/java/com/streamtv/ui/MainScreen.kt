@@ -2438,7 +2438,7 @@ private fun SettingsContent(
                     val shade = state.focusColour.substringAfter(':').toIntOrNull() ?: 0
                     Text(t("Highlight colour"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        for ((key, label) in FocusHues.zip(listOf("White", "Green", "Red", "Blue", "Blue grey"))) {
+                        for ((key, label) in listOf("white" to "White", "green" to "Green", "red" to "Red", "trueblue" to "Blue")) {
                             ChoiceBox(t(label), hue == key, Modifier.weight(1f), centred = true) { model.setFocusColour(key, shade) }
                         }
                     }
@@ -2448,6 +2448,7 @@ private fun SettingsContent(
                         listOf("Light", "Medium", "Dark").forEachIndexed { i, label ->
                             ChoiceBox(t(label), shade == i, Modifier.weight(1f)) { model.setFocusColour(hue, i) }
                         }
+                        Spacer(Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(24.dp))
                 }
