@@ -179,9 +179,8 @@ fun PlayerScreen(
     val guide = remember(channel.key, programs, guideOpenedAt) {
         channelGuide(channel, programs).filter { it.endEpochMillis > guideOpenedAt }
     }
-    // Small icons inside the info bar; "more" is always there and opens the channel's options card.
-    // "More" first, always in the same place; then sound, CC and EPG when the channel has them.
-    val trackButtons = listOfNotNull("more", "audio".takeIf { liveSounds.size > 1 }, "subtitles".takeIf { liveSubtitles.isNotEmpty() },
+    // Sound, subtitles and the TV guide appear only when the channel provides them.
+    val trackButtons = listOfNotNull("audio".takeIf { liveSounds.size > 1 }, "subtitles".takeIf { liveSubtitles.isNotEmpty() },
         "guide".takeIf { guide.isNotEmpty() })
     // Where each icon sits across the screen, so its menu opens right above it.
     val trackButtonX = remember { mutableStateMapOf<String, Float>() }
@@ -562,10 +561,6 @@ fun PlayerScreen(
                         event.key == Key.DirectionLeft || event.key == Key.DirectionRight -> {
                             val step = if ((event.key == Key.DirectionRight) != rtl) 1 else -1
                             trackButton = (trackButton + step).coerceIn(0, (trackButtons.size - 1).coerceAtLeast(0))
-                        }
-                        // "More" opens the same options card as holding OK.
-                        ok && first && trackButtons.getOrNull(trackButton) == "more" -> {
-                            trackButton = -1; overlayState = OverlayState.None; onOptions()
                         }
                         ok && first -> trackButtons.getOrNull(trackButton)?.let { name ->
                             pressedButton = name
