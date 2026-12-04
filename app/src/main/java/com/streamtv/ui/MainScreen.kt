@@ -1084,7 +1084,7 @@ private fun LibraryContent(
         val searchHint = if (kind == ChannelKind.Movie) "Search movies" else "Search series"
         if (liveMenu) {
             // The same list as Live TV: plain rows, section headings, the scroll bar on its edge.
-            Box(Modifier.width(214.dp).fillMaxHeight()) {
+            Box(Modifier.width(250.dp).fillMaxHeight()) {
                 LazyColumn(state = menuState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     item { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
                     item { FocusRow("All", titles.size.toString(), query.isEmpty() && section == "__all", chosen("__all"), compact = true) { ui.search = ""; ui.section = "__all" } }
@@ -2308,7 +2308,7 @@ private fun SettingsContent(
         // The list scrolls instead of squeezing: on a short screen the last row ("About") was
         // pressed into a sliver and its name was cut down to a few marks.
         Column(
-            Modifier.width(220.dp).fillMaxHeight().padding(end = 8.dp)
+            Modifier.width(250.dp).fillMaxHeight().padding(end = 8.dp)
                 .focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()
                 .verticalScroll(rememberScrollState())
         ) {
