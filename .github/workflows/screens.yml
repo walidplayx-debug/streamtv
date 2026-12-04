@@ -6,7 +6,7 @@ on:
     inputs:
       steps:
         description: 'Steps, "name:KEY KEY;name:KEY" (DPAD_UP, DPAD_DOWN, DPAD_LEFT, DPAD_RIGHT, ENTER, BACK)'
-        default: 'tabs:BACK ENTER;search:DPAD_LEFT ENTER;films:DPAD_LEFT ENTER;series:DPAD_LEFT ENTER;settings:DPAD_LEFT ENTER'
+        default: 'focus:BACK;left:DPAD_LEFT;right:DPAD_RIGHT'
       language:
         description: 'App language'
         default: 'ar'
