@@ -2310,50 +2310,55 @@ private fun SettingsContent(
         // Read by the view model, off the main thread: a large file froze the screen here.
         if (uri != null) model.importPlaylist(uri)
     }
-    // The sections as a list like Live TV's. Moving onto a section opens it, no press needed;
-    // coming back into the list (from the page or the tabs) lands on the open section, so
-    // passing over the list never opens another one by accident.
+    // The sections as a list in the middle. Moving over them opens nothing: a section opens its
+    // own page only when OK is pressed on it, and Back brings the list back on that section.
     val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Appearance", "Parental control", "About")
     // One focus target per row that never changes, so opening a section does not rebuild its row.
     val rows = remember { sections.associateWith { FocusRequester() } }
-    val focusManager = LocalFocusManager.current
     val pageScope = rememberCoroutineScope()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    // Down from the tabs always lands on the sections list (the open one), never in the page.
-    Row(Modifier.fillMaxSize().focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()) {
-        // The list scrolls instead of squeezing: on a short screen the last row ("About") was
-        // pressed into a sliver and its name was cut down to a few marks.
-        Column(
-            Modifier.width(250.dp).fillMaxHeight().padding(end = 8.dp)
-                .focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()
-                .verticalScroll(rememberScrollState())
-        ) {
-            sections.forEach { item ->
-                FocusRow(
-                    item, "", item == section,
-                    modifier = Modifier.focusRequester(rows.getValue(item)),
-                    onFocus = { if (item != section) onSection(item) },
-                    alert = item == "About" && UpdateNotice.available, compact = true
-                ) {
-                    // OK on a section goes into its page, as the arrow towards the page does.
-                    onSection(item)
-                    pageScope.launch {
-                        withFrameNanos { }
-                        focusManager.moveFocus(if (rtl) FocusDirection.Left else FocusDirection.Right)
+    var pageOpen by remember { mutableStateOf(false) }
+    val pageFocus = remember { FocusRequester() }
+    BackHandler(enabled = pageOpen) {
+        pageOpen = false
+        pageScope.launch { withFrameNanos { }; runCatching { rows.getValue(section).requestFocus() } }
+    }
+    val values = mapOf(
+        "Playlist" to (state.playlists.firstOrNull { it.url == state.playlistUrl }?.name ?: ""),
+        "TV guide" to t(if (state.programs.isNotEmpty()) "Set" else "Not set"),
+        "Sleep timer" to if (state.sleepAt > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(state.sleepAt)) else t("Off"),
+        "Language" to (AppLanguages.firstOrNull { it.first == state.language }?.second ?: ""),
+        "Parental control" to t(if (state.pinSet) "Set" else "Not set")
+    )
+    if (!pageOpen) {
+        // Down from the tabs lands on the open section.
+        Box(Modifier.fillMaxSize().focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.width(540.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                sections.forEach { item ->
+                    FocusRow(
+                        item, values[item] ?: "", item == section,
+                        modifier = Modifier.focusRequester(rows.getValue(item)),
+                        alert = item == "About" && UpdateNotice.available, compact = true, chip = true
+                    ) {
+                        onSection(item)
+                        pageOpen = true
+                        pageScope.launch { withFrameNanos { }; runCatching { pageFocus.requestFocus() } }
                     }
                 }
             }
         }
-        // A thin line between the sections and the page, as beside Live TV's lists.
-        Spacer(Modifier.width(14.dp))
-        Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 6.dp).background(White.copy(alpha = .10f)))
-        Spacer(Modifier.width(22.dp))
+    } else {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pageScroll = rememberScrollState()
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Box(Modifier.width(620.dp).fillMaxHeight()) {
         ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
-        Column(Modifier.fillMaxSize().padding(end = 14.dp).verticalScroll(pageScroll)) {
-            // No page heading: the lit section box already says where you are. The first row lines up
-            // with the first section box.
+        Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
+            // The section's name, with the arrow back to the list (Back does the same).
+            Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (rtl) "›" else "‹", color = Muted, fontSize = 26.sp)
+                Spacer(Modifier.width(12.dp))
+                Text(t(section), color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
             Spacer(Modifier.height(10.dp))
             when (section) {
                 "Playlist" -> {
@@ -2510,6 +2515,7 @@ private fun SettingsContent(
                 "About" -> AppUpdateSection()
                 else -> SettingsRow("streamtv", "Version 1.0.0")
             }
+        }
         }
         }
     }
@@ -2718,6 +2724,8 @@ private fun FocusRow(
     lifted: Boolean = false,
     /** Lower rows with smaller text (the Settings sections). */
     compact: Boolean = false,
+    /** The trailing text sits in a small rounded chip (the Settings list). */
+    chip: Boolean = false,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -2731,7 +2739,12 @@ private fun FocusRow(
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
         Text(t(title), Modifier.weight(1f, fill = !alert), color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // The update dot sits right beside the word, as on the Settings tab.
-        if (alert) { Spacer(Modifier.width(8.dp)); AlertBadge(); Spacer(Modifier.weight(1f)) } else Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 16.sp)
+        if (alert) { Spacer(Modifier.width(8.dp)); AlertBadge(); Spacer(Modifier.weight(1f)) } else if (chip) {
+            if (trailing.isNotBlank()) Text(
+                trailing, color = if (focused) OnFocus else White.copy(alpha = .72f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 220.dp).clip(CircleShape).background(if (focused) Color.Black.copy(alpha = .22f) else White.copy(alpha = .09f)).padding(horizontal = 12.dp, vertical = 2.dp)
+            )
+        } else Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 16.sp)
     }
 }
 
