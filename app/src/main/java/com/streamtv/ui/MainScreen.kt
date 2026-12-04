@@ -2336,7 +2336,7 @@ private fun SettingsContent(
             Column(Modifier.width(540.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 sections.forEach { item ->
                     FocusRow(
-                        item, values[item] ?: "", item == section,
+                        item, values[item] ?: "", false,
                         modifier = Modifier.focusRequester(rows.getValue(item)),
                         alert = item == "About" && UpdateNotice.available, compact = true, chip = true
                     ) {
@@ -2733,7 +2733,7 @@ private fun FocusRow(
     val scale by animateFloatAsState(if (lifted) 1.06f else if (pressed) .97f else if (focused) 1.025f else 1f, spring(stiffness = 430f), label = "rowScale")
     Row(modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 4.dp).scale(scale).clip(RoundedCornerShape(15.dp))
         .border(if (lifted) 2.dp else 0.dp, if (lifted) White.copy(alpha = .85f) else Color.Transparent, RoundedCornerShape(15.dp))
-        .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else Color.Transparent))
+        .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else if (chip) White.copy(alpha = .055f) else Color.Transparent))
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
         .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
