@@ -76,6 +76,10 @@ private val CardMuted get() = ActivePalette.current.overlayMuted
 private val CardGlass get() = ActivePalette.current.panel
 private val CardBorder = Color(0x33FFFFFF)
 private val CardWidth = 288.dp
+// One row height in every language (Arabic letters made the rows taller), and a channel card
+// as tall as its most rows (heading 28 + 8, six rows of 42 + 4, 16 above and below): it never changes size.
+private val OptionRowHeight = 42.dp
+private val OptionsHeight = 344.dp
 
 /** What the front of the card offers for a channel. [onPick] gets "favorite", "history", "hide", "lock" or "rename". */
 class CardOptions(val channel: Channel, val starred: Boolean, val locked: Boolean, val inHistory: Boolean, val onPick: (String) -> Unit)
@@ -239,7 +243,8 @@ fun FlipCardDialog(
         val slide = remember { Animatable(1f) }
         LaunchedEffect(Unit) { if (anchor != null) slide.animateTo(0f, tween(320, easing = FastOutSlowInEasing)) else slide.snapTo(0f) }
         Box(
-            Modifier.fillMaxSize().then(if (anchor != null) Modifier else Modifier.absolutePadding(left = if (atList && !appRtl) 48.dp else 24.dp, top = 24.dp, right = if (atList && appRtl) 48.dp else 24.dp, bottom = 24.dp)),
+            // Away from the video the card stays under the tab bar (27 safe area + 62 bar + 18).
+            Modifier.fillMaxSize().then(if (anchor != null) Modifier else Modifier.absolutePadding(left = if (atList && !appRtl) 48.dp else 24.dp, top = if (atEnd) 24.dp else 107.dp, right = if (atList && appRtl) 48.dp else 24.dp, bottom = 24.dp)),
             contentAlignment = if (anchor != null) androidx.compose.ui.AbsoluteAlignment.CenterLeft else if (atList) (if (appRtl) androidx.compose.ui.AbsoluteAlignment.CenterRight else androidx.compose.ui.AbsoluteAlignment.CenterLeft) else if (atEnd) Alignment.CenterEnd else Alignment.Center
         ) {
             Box(
@@ -288,6 +293,7 @@ fun FlipCardDialog(
                 if (hasFront) {
                     Column(
                         Modifier.fillMaxWidth().graphicsLayer { alpha = if (backVisible) 0f else 1f }
+                            .then(if (options != null) Modifier.height(OptionsHeight) else Modifier)
                             .padding(horizontal = 14.dp, vertical = 16.dp)
                     ) {
                         if (options != null) ChannelOptionsFront(options, enabled = !flipped, settled = settled, focus = rowFocus) { lastRow[0] = it }
@@ -494,8 +500,8 @@ private fun ChannelOptionsFront(
     val locked = options.locked
     val inHistory = options.inHistory
     Text(channelDisplayName(channel.name), color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp))
-    Spacer(Modifier.height(10.dp))
+        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(28.dp).padding(horizontal = 12.dp))
+    Spacer(Modifier.height(8.dp))
     // A favourite's star is filled in white; taking it out leaves the outline again.
     row(if (starred) "Remove from favorites" else "Add to favorites", if (starred) "starFilled" else "star", "favorite")
     // Only for channels that are in "Last watched".
@@ -531,12 +537,12 @@ private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Bo
             .focusProperties { canFocus = enabled }
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            .height(OptionRowHeight).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         OptionIcon(icon, if (focused) ActivePalette.current.onLit.copy(alpha = .7f) else if (icon == "starFilled") CardWhite else Color(0xB3FFFFFF), Modifier.size(20.dp))
         Spacer(Modifier.width(14.dp))
-        Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 17.sp,
+        Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 16.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -89,6 +89,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Channel card (held OK on a tile): one fixed size in every language, as tall as its most rows (6, with "Remove from history"); rows 42 dp, text 16sp (`OptionRowHeight`, `OptionsHeight` in `FlipCard.kt`). Away from the video, cards sit under the tab bar (top 107 dp): in Arabic the card had grown over it. Owner to check in Arabic and English, a channel in and out of history.
 - next — Tiles no longer change a few seconds after the grid appears: clean names, labels and quality badges of each list are worked out once and kept on disk (`ui/TileNameCache.kt`, cacheDir/tile-names, newest 40 lists; key = fingerprint of keys, names, logos, categories, language; tested in `TileNameCacheTest`). Read at start while the opening dots show; start also waits up to 3 s for the logo index so the first grid matches the kept one. A new list (new playlist, picked logo, other language) still changes once. Owner to check: open All channels twice (restart between), a few sections, change language.
 - next — Light/dark tile back to the rule of 534 (owner's choice: Al Arabiya was better before). Undoes 540, e22cb01 and 82eca8e for the tile colour only.
 - next — Light/dark tile, third rule of 5 Dec: solid black or blue shapes (eagle, France 2/4, "20", A&E, :24, A1, 13) and Sky's small blue "sky" now get the light tile; white words with a black outline keep the dark one. The 20:09 rule took solid shapes for their own ground. Owner to check on the TV.
@@ -113,6 +114,8 @@ All of this is on `main`. For each, the commit message says what the owner asked
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
+- Top bar: a movement as the focus goes from tab to tab (5 Dec). Owner wants it **later**; options shown: jump (now), glide (recommended), stretch, fade.
+- Opening screen: the owner dislikes the three dots, but turned down a line, a filling line, a ring, a breathing logo and small text ("too ordinary"). Dropped for now; bring bolder ideas only if he asks again.
 - Simpler wording for the "Can't play" message on a "[Geo-blocked]" channel (for example "This channel does not work in your country"). The owner kept the current style.
 - Turning "[Geo-blocked]" in a channel's name into an explanation. Not requested.
 
