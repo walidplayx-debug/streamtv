@@ -103,6 +103,18 @@ class ProviderNamesTest {
         assertEquals(listOf("West", "East"), swim.map { distinguishingLabels(swim)[it.key] })
     }
 
+    @Test fun theQualityBadgeShowsOnlyWhenAChannelComesInTwoQualities() {
+        // Two versions of one channel, whatever their logos: the HD one gets the badge.
+        val arte = listOf(channel("arte (Germany) HD", "DE", logo = "http://logo/a.png"), channel("arte (Germany) [Geo-blocked]", "DE", logo = "http://logo/b.png"))
+        assertEquals(listOf("HD", null), arte.map { qualityBadges(arte)[it.key] })
+        // One version only: no badge, even when its name says HD.
+        val alone = listOf(channel("Arte HD", "DE"), channel("ZDF FHD", "DE"))
+        assertEquals(emptyMap<String, String>(), qualityBadges(alone))
+        // The ways providers write it: FHD is HD, UHD is 4K.
+        val zdf = listOf(channel("ZDF FHD", "DE"), channel("ZDF UHD", "DE"), channel("ZDF SD", "DE"))
+        assertEquals(listOf("HD", "4K", "SD"), zdf.map { qualityBadges(zdf)[it.key] })
+    }
+
     @Test fun aSportsLabelLeavesOutWhatTheLogoSaysAndPictureSizes() {
         assertEquals("HD1", sportLabelText("Sports HD1 1080"))
         assertEquals("SD4", sportLabelText("Sport SD4"))

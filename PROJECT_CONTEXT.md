@@ -89,6 +89,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Quality badge, general rule: versions are found by NAME (clean tile name without quality marks and [tags]), not by logo; badge only when a channel comes in 2+ qualities, never for a single version even if named HD. Reads the clean names ("ʜᴅ" → HD); FHD = HD, UHD = 4K (tested). Owner wants mechanisms, never per-channel fixes.
 - next — Labels, general rule (owner wants a mechanism, not one-channel fixes): only words EVERY channel under the logo has are dropped (was: more than half); round-bracket words count like any word; [tags] and picture sizes never show. Tested: arte trio, Sky Germany/Germany 2/Austria, beIN, Alwan, DW. A group with one odd channel may now show longer labels ("Rotana Cinema").
 - 542 — Labels: round brackets whole, [tags] never.
 - 541 — Tile label under a shared logo sits 6 dp above the tile's edge (was 2). Labels use the words in brackets when the names read the same without them ("arte (France)" / "arte (Germany)", tested). Search's watch history keeps the order it had when Search opened; one watched since comes at the end (owner's choice 1 of 2, taken by default).

@@ -1974,7 +1974,8 @@ private fun ChannelGrid(
         if (Memo.peek<Any>("tileNames", channels, language) != null) return@LaunchedEffect
         clean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val found = tileNames(channels, language)
-            Triple(found, distinguishingLabels(channels.map { it.copy(name = found[it.key] ?: it.name) }), qualityBadges(channels))
+            val named = channels.map { it.copy(name = found[it.key] ?: it.name) }
+            Triple(found, distinguishingLabels(named), qualityBadges(named))
         }
         Memo.put("tileNames", channels, language, value = clean)
     }

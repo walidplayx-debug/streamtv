@@ -326,21 +326,28 @@ fun SportLabel(text: String, onLight: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** A stream's quality as a short tag: "4K", "HD" or "SD" (empty when the name says nothing). */
-fun qualityTag(name: String): String = when (val q = channelQuality(name)) {
-    "" -> ""
-    "4K", "2160P" -> "4K"
-    "SD", "480P", "360P", "576P", "240P" -> "SD"
-    else -> "HD"
+/** A stream's quality as a short tag: "4K", "HD" or "SD" (empty when the name says nothing). FHD is HD, UHD is 4K. */
+fun qualityTag(name: String): String {
+    val q = Regex("\\b(\\d{3,4}p|4K|UHD|FHD|HD|SD)\\b", RegexOption.IGNORE_CASE).find(name)?.value?.uppercase() ?: return ""
+    return when (q) {
+        "4K", "UHD", "2160P" -> "4K"
+        "SD", "480P", "360P", "576P", "240P" -> "SD"
+        else -> "HD"
+    }
 }
 
 /**
- * Among channels that share one logo, those whose quality differs (ZDF HD next to ZDF 4K): channel
- * key -> its quality tag. Others get none.
+ * Channels that come in more than one quality (ZDF HD next to ZDF SD): channel key -> its quality
+ * tag. Versions are told by name, whatever their logos: the name without its quality marks and
+ * [tags]. A channel in one version gets none, even when its name says HD. Give it the tiles' clean
+ * names, so "ʜᴅ" and the like read as HD.
  */
 fun qualityBadges(channels: List<com.streamtv.data.Channel>): Map<String, String> {
+    val marks = Regex("\\b(\\d{3,4}p|4K|8K|UHD|FHD|HD|SD|HEVC|H26[45])\\b", RegexOption.IGNORE_CASE)
+    fun version(name: String) = marks.replace(name.replace(Regex("""\[[^\]]*]"""), " ").replace(Regex("[()]"), " "), " ")
+        .lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }.joinToString(" ")
     val out = HashMap<String, String>()
-    for (group in channels.filter { !it.logo.isNullOrBlank() }.groupBy { it.logo!! }.values) {
+    for (group in channels.groupBy { version(it.name) }.values) {
         if (group.size < 2) continue
         val tags = group.associate { it.key to qualityTag(it.name) }
         if (tags.values.toSet().size > 1) tags.forEach { (key, tag) -> if (tag.isNotEmpty()) out[key] = tag }
