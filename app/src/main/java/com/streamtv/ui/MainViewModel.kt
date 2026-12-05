@@ -121,6 +121,16 @@ private fun personal(channel: Channel, names: Map<String, String>, picked: Map<S
 }
 
 /**
+ * The channel playing, with the viewer's name and logo. It may come from a list that already shows
+ * another picture (the public index's), so a logo picked for its category is found by the
+ * provider's own picture, as in the lists: the channel bar kept the old logo otherwise.
+ */
+internal fun playingChannel(chosen: Channel, channels: List<Channel>, names: Map<String, String>, picked: Map<String, String>): Channel {
+    val original = if (picked.keys.any { it.startsWith("group:") }) channels.firstOrNull { it.key == chosen.key }?.logo ?: chosen.logo else chosen.logo
+    return personal(chosen, names, picked, original)
+}
+
+/**
  * Applies the viewer's hidden channels and custom names to a list, and fills in logos from the
  * public index for channels the playlist gives none, remembering the last result.
  */
@@ -184,7 +194,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         raw.copy(
             channels = channelsView.of(raw.channels, raw.hidden, raw.names, raw.logos, raw.logoVersion),
             queue = queueView.of(raw.queue, raw.hidden, raw.names, raw.logos, raw.logoVersion),
-            selected = raw.selected?.let { chosen -> personal(LogoIndex.fill(listOf(chosen)).first(), raw.names, raw.logos, chosen.logo) }
+            selected = raw.selected?.let { chosen -> playingChannel(LogoIndex.fill(listOf(chosen)).first(), raw.channels, raw.names, raw.logos) }
         )
     // Filling in logos and names over tens of thousands of channels takes seconds on a TV: done away
     // from the thread that draws the screen and reads the remote, which froze the app.
