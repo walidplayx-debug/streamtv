@@ -2398,7 +2398,7 @@ private fun SettingsContent(
     } else {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pageScroll = rememberScrollState()
-        Box(Modifier.width(620.dp).fillMaxHeight()) {
+        Box(Modifier.width(540.dp).fillMaxHeight()) {
         ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
         Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
             // The section's name, with the arrow back to the list (Back does the same).
@@ -2415,10 +2415,13 @@ private fun SettingsContent(
                     if (state.playlists.isNotEmpty()) {
                         Text(t("Your playlists"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
+                        // Three playlists in view, the rest scroll inside: the page keeps every option
+                        // on screen however many playlists are added.
+                        Column(Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
                         for (item in state.playlists) {
                             val active = item.url == state.playlistUrl
                             val detail = if (!active) null else if (state.loading) t("Loading…")
-                                else "${counts[ChannelKind.Live] ?: 0} ${t("live")}  ·  ${counts[ChannelKind.Movie] ?: 0} ${t("movies")}  ·  ${counts[ChannelKind.Series] ?: 0} ${t("series")}"
+                                else "${counts[ChannelKind.Live] ?: 0}  ·  ${counts[ChannelKind.Movie] ?: 0}  ·  ${counts[ChannelKind.Series] ?: 0}"
                             // Back up on the first playlist, the page returns to its top: the title and
                             // "Your playlists" cannot take the focus, so they would stay scrolled away.
                             Box(Modifier.onFocusChanged { if (it.hasFocus && item == state.playlists.first()) pageScope.launch { pageScroll.animateScrollTo(0) } }) {
@@ -2426,6 +2429,7 @@ private fun SettingsContent(
                                     onConfirm(ConfirmRequest("Remove this playlist?", item.name, "Remove") { model.removePlaylist(item) })
                                 }
                             }
+                        }
                         }
                         Spacer(Modifier.height(10.dp))
                     } else {
@@ -2568,13 +2572,13 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
         ) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The playing list: a mint dot before its name.
+                    if (active) Box(Modifier.padding(end = 8.dp).size(8.dp).clip(CircleShape).background(ActivePalette.current.number))
                     Text(entry.name, Modifier.weight(1f, fill = false), color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // The playing list's channel counts, beside its name.
                     detail?.let { Text("  ·  $it", color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1) }
                 }
-                Text(t(playlistLabel(entry.url)), color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (active) Text(t("Active"), color = if (focused) OnFocus else Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(10.dp))
         Box(
