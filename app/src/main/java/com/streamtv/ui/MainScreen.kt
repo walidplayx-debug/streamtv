@@ -676,9 +676,22 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             val index = when (query) {
                 "__favorites" -> 0
                 "__all" -> top
-                else -> shown.indexOfFirst { it.token.equals(query, true) }.takeIf { it >= 0 }?.let { top + 2 + it } ?: return false
+                else -> {
+                    // The chosen country's region was closed in the list: open it again, so the
+                    // country is there to go back to (Back used to do nothing then).
+                    val region = section?.let { regions[it.token] }
+                    val inShown = shown.indexOfFirst { it.token.equals(query, true) }
+                    if (inShown >= 0) top + 2 + inShown
+                    else if (region != null) {
+                        val reopened = shownSections(sections, regionHeads, regions, region).indexOfFirst { it.token.equals(query, true) }
+                        if (reopened < 0) return false
+                        model.setOpenRegion(region)
+                        top + 2 + reopened
+                    } else return false
+                }
             }
             listScope.launch {
+                withFrameNanos { }
                 groupsState.scrollToItem((index - 2).coerceAtLeast(0))
                 withFrameNanos { }
                 runCatching { chosenFocus.requestFocus() }
