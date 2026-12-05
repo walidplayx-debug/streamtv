@@ -163,12 +163,22 @@ object LogoSearch {
         val found = ArrayList<String>()
         for (i in 0 until results.length()) {
             val item = results.optJSONObject(i) ?: continue
-            // The small copy on Bing's own servers: always reachable, unlike some original sites.
-            val picture = item.optString("thumbnail").ifBlank { item.optString("image") }
+            val picture = picturePick(item.optString("image"), item.optString("thumbnail"))
             if (picture.startsWith("http")) found += picture
             if (found.size >= limit) break
         }
         return found
+    }
+
+    /**
+     * The original when it can be see-through (PNG, SVG, WebP): Bing's small copy is a JPEG, so a
+     * see-through logo came back on a white square. Otherwise the small copy on Bing's own servers,
+     * always reachable, unlike some original sites.
+     */
+    internal fun picturePick(image: String, thumbnail: String): String {
+        val path = image.substringBefore('?').lowercase()
+        val seeThrough = image.startsWith("http") && (path.endsWith(".png") || path.endsWith(".svg") || path.endsWith(".webp"))
+        return if (seeThrough) image else thumbnail.ifBlank { image }
     }
 
     private val bingThumb = Regex("""turl&quot;:&quot;(https?://[^&"]+)""")
