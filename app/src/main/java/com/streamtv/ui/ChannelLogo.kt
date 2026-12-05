@@ -202,12 +202,15 @@ fun smartSplit(name: String): String? {
 }
 
 /**
- * Decides which logos need the light tile: the tile on which less of the logo vanishes. Only the
- * logo's outline meets the tile (points beside a see-through one): dim points there (black, navy,
- * deep blue) vanish into the dark tile, pale ones (white, yellow) into the light one. A colour that
- * lies mostly inside the logo is its own ground (Al Arabiya's navy square, Sky's white box behind
- * "mix"), not lost. A logo that fills its picture brings its own background and keeps the dark tile.
- * Each logo is judged once and remembered.
+ * Decides which logos need the light tile: the tile on which less of the logo vanishes. A point is
+ * lost on the dark tile when it is dim (contrast < 3: black, navy, blue) and on the light tile when
+ * it is pale (contrast < 2.5: white, light grey, yellow); a strong red, orange, yellow, green or pink
+ * shows on both. A patch of lost points counts only when it meets the tile (touches a see-through
+ * point) and is not a ground: other colours of the logo closed in by it (Al Arabiya's navy square,
+ * a black box behind white words). A solid shape with see-through holes (A&E, the "20" disc, the
+ * Bundestag eagle) has nothing inside it, so it is lost. The light tile is taken when more than 4%
+ * is lost on the dark one and clearly more than on the light one. A logo that fills its picture
+ * brings its own background and keeps the dark tile. Each logo is judged once and remembered.
  */
 object LogoTone {
     val known = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -225,20 +228,72 @@ object LogoTone {
 
     /** [grid]: the logo's points (ARGB), [steps] by [steps], row after row. */
     fun needsPlate(grid: IntArray, steps: Int): Boolean {
-        fun clear(x: Int, y: Int) = x !in 0 until steps || y !in 0 until steps || (grid[y * steps + x] ushr 24) < 60
-        var drawn = 0; var dim = 0; var pale = 0; var dimEdge = 0; var paleEdge = 0
-        for (y in 0 until steps) for (x in 0 until steps) {
-            if (clear(x, y)) continue
-            drawn++
-            val l = luminance(grid[y * steps + x])
-            val edge = clear(x - 1, y) || clear(x + 1, y) || clear(x, y - 1) || clear(x, y + 1)
-            if (contrast(l, darkTile) < 2.5) { dim++; if (edge) dimEdge++ }
-            if (l > lightTile && contrast(l, lightTile) < 2.5) { pale++; if (edge) paleEdge++ }
+        val size = steps * steps
+        val drawnAt = BooleanArray(size) { (grid[it] ushr 24) >= 60 }
+        val drawn = drawnAt.count { it }
+        if (drawn < steps || drawn * 10 >= size * 9) return false
+        val dim = BooleanArray(size)
+        val pale = BooleanArray(size)
+        for (i in 0 until size) {
+            if (!drawnAt[i] || strongHue(grid[i])) continue
+            val l = luminance(grid[i])
+            dim[i] = contrast(l, darkTile) < 3.0
+            pale[i] = contrast(l, lightTile) < 2.5
         }
-        if (drawn < steps || drawn * 10 >= steps * steps * 9) return false
-        val lostOnDark = if (dimEdge * 2 < dim) 0f else dimEdge.toFloat() / drawn
-        val lostOnLight = if (paleEdge * 2 < pale) 0f else paleEdge.toFloat() / drawn
-        return lostOnDark > .10f && lostOnDark > lostOnLight
+        val lostOnDark = lost(dim, drawnAt, steps).toFloat() / drawn
+        val lostOnLight = lost(pale, drawnAt, steps).toFloat() / drawn
+        return lostOnDark >= .04f && lostOnDark > 1.5f * lostOnLight
+    }
+
+    /** How many points of [kind] are lost: patches that meet the tile and close in no other colour. */
+    private fun lost(kind: BooleanArray, drawnAt: BooleanArray, n: Int): Int {
+        val patch = IntArray(n * n) { -1 }
+        var total = 0
+        var id = 0
+        for (start in 0 until n * n) {
+            if (!kind[start] || patch[start] >= 0) continue
+            val members = ArrayList<Int>()
+            val stack = arrayListOf(start)
+            patch[start] = id
+            var meetsTile = false
+            var x0 = n; var y0 = n; var x1 = -1; var y1 = -1
+            while (stack.isNotEmpty()) {
+                val i = stack.removeAt(stack.size - 1)
+                members.add(i)
+                val x = i % n; val y = i / n
+                x0 = minOf(x0, x); x1 = maxOf(x1, x); y0 = minOf(y0, y); y1 = maxOf(y1, y)
+                for ((a, b) in arrayOf(x - 1 to y, x + 1 to y, x to y - 1, x to y + 1)) {
+                    if (a !in 0 until n || b !in 0 until n || !drawnAt[b * n + a]) { meetsTile = true; continue }
+                    val j = b * n + a
+                    if (kind[j] && patch[j] < 0) { patch[j] = id; stack.add(j) }
+                }
+            }
+            if (meetsTile) {
+                var inside = 0
+                for (y in y0..y1) for (x in x0..x1) {
+                    val i = y * n + x
+                    if (!drawnAt[i] || kind[i]) continue
+                    if ((0 until x).any { patch[y * n + it] == id } && (x + 1 until n).any { patch[y * n + it] == id } &&
+                        (0 until y).any { patch[it * n + x] == id } && (y + 1 until n).any { patch[it * n + x] == id }) inside++
+                }
+                if (inside * 20 < members.size) total += members.size
+            }
+            id++
+        }
+        return total
+    }
+
+    /** Saturated and not blue or violet (Lab chroma above 45, hue outside 230-320 degrees). */
+    private fun strongHue(c: Int): Boolean {
+        fun lin(v: Int) = (v / 255.0).let { if (it <= .04045) it / 12.92 else Math.pow((it + .055) / 1.055, 2.4) }
+        val r = lin((c shr 16) and 0xFF); val g = lin((c shr 8) and 0xFF); val b = lin(c and 0xFF)
+        fun f(t: Double) = if (t > .008856) Math.cbrt(t) else 7.787 * t + 16.0 / 116
+        val fx = f((.4124 * r + .3576 * g + .1805 * b) / .9505)
+        val fy = f(.2126 * r + .7152 * g + .0722 * b)
+        val fz = f((.0193 * r + .1192 * g + .9505 * b) / 1.089)
+        val la = 500 * (fx - fy); val lb = 200 * (fy - fz)
+        val hue = (Math.toDegrees(Math.atan2(lb, la)) + 360) % 360
+        return Math.hypot(la, lb) > 45 && hue !in 230.0..320.0
     }
 
     private fun luminance(c: Int): Double {
