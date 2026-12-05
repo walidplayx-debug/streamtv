@@ -1,13 +1,12 @@
 # PROJECT_CONTEXT: STV (streamtv)
 
 A standalone reference for continuing work on this project in a new conversation.
-Rewritten on 2026-12-03 from: the previous version of this file (written 2026-12-02, up to version 493),
-`CLAUDE.md`, the release skill, and the full messages of every commit up to `b34b85a`.
+Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (up to version 537).
+**Kept current:** every push that changes the app updates this file (see "Latest changes").
 
 **How sure each part is:**
 - "Built" = it is in a commit on `main` (read from the commit messages and the code tree).
-- The owner's confirmation on the TV is **not known** for anything after version 493, unless a commit says he asked for it.
-- The result of the build for the last commits, and the latest published version number, could **not be checked** (see section 9).
+- The owner's confirmation on the TV is **not known** unless written here.
 
 ---
 
@@ -39,7 +38,7 @@ Rewritten on 2026-12-03 from: the previous version of this file (written 2026-12
 - **Background:** one black gradient (`1A1B1E → 0A0A0B → 000`) in `Palettes.Default`. No theme or blur backgrounds (tried, removed). `Modifier.pageBackdrop()` and `Glow` remain, but `glows` is empty.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
-- **Focus colour is the viewer's** (Settings › Appearance): `FocusHues = white, green, red, trueblue, blue` (the last is shown as "Blue grey"), 3 shades each, built by `focusColours()` / `paletteWithFocus()` in `Palette.kt`. Default on first install: `green:1` (green, medium), saved under `focus_colour`. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
+- **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); `focusColours()` / `paletteWithFocus()` in `Palette.kt` remain. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
 - **Do not change:** the top bar (framed tabs, equal widths), the channel tiles' colour (it lets the logo show), the corner wordmark, error and option cards' style. Size or spacing may change.
 - **Tips** (`Hints.kt`) never cover content: above the player's bar or under the channel grid.
 
@@ -78,13 +77,30 @@ All of this is on `main`. For each, the commit message says what the owner asked
 - Choosing a place on the bar: the film goes on where it was; **OK plays the chosen place, Back keeps the old one**. A small preview picture (160×90) follows the place, at most four new pictures a second, keeping the last one until the next is drawn; while choosing, the title and buttons hide. The stretch from the title's position to the chosen place is see-through white under the green.
 - Subtitles rise above the bar while the controls show.
 
+## 5b. Changes of 3–5 December (versions 494–537)
+- **Settings:** the sections are a list in the middle (540 dp); a section opens only on OK, Back returns to the list (`e604e8f`, `5268dc6`). No Appearance section.
+- **Settings › Playlist** (537): a playlist shows its name only (no address); the playing one has a mint dot and short counts ("11480 · 5 · 0"); the playlists sit in a box of three that scrolls inside, so the page keeps every option on screen; the page is as wide as the settings list. Back up to the first playlist returns the page to its top (534). Unnamed playlists are stored as "Playlist N" in English (not translated; the owner was told).
+- **Movies and Series:** always left to right, side list as wide as Live TV's; search box fixed; no darkened posters; no preview picture on the film bar.
+- **Live TV:** the channel card opens beside the side list (Arabic too); Back from the tiles returns to the chosen country even with its region closed (532; owner confirmed it works); back from a channel the grid and tile names stay still (529).
+- **Light tile for dark logos** (`LogoTone.plate` in `ChannelLogo.kt`, tested in `LogoToneTest`): light tile when average lightness < 0.36 or dark share > **0.25** (was 0.35; CNBC 0.32 needed it, Univision 0.19 stays dark, decided with the owner). vevo retro rock (red letters, d = 0) stays on the dark tile, accepted.
+- **Search logo** (535): a PNG/SVG/WebP original is used instead of Bing's JPEG thumbnail, so see-through logos have no white square (`LogoSearch.picturePick`, tested). Logos already picked keep their white square until picked again.
+- **Player bar logo** (536): a logo picked for a whole category now shows in the live player's bar too (`playingChannel` in `MainViewModel.kt`, tested in `PlayingLogoTest`).
+- **Not built (owner declined):** a new Settings layout; a new Playlist page design beyond the above; showing US stations as "FOX 13 Memphis" instead of call signs.
+
+## Latest changes
+(Newest first; one or two lines per push.)
+- 537 — Settings › Playlist: names only, box of three, page as wide as the list.
+- 536 — Player bar shows the logo picked for a category.
+- 535 — Search logo keeps see-through PNGs.
+- 534 — Light tile at dark share 0.25; diagnostic numbers removed; Playlist page back to top.
+
 ## 6. Problems not solved or not confirmed
-- **Not confirmed on the TV** (owner's confirmation unknown): everything in section 5, in particular the preview picture while moving the bar (it was fixed three times on 3 Dec: `ae2dbd1`, `71d85aa`, `c81cc10`), the previous/next episode buttons, the series folders, the background name work on a big list.
+- **Not confirmed on the TV:** the previous/next episode buttons, the series folders, the background name work on a big list (section 5); 534–537 (section 5b). The film bar's preview picture was removed on 4 Dec (`e55dba9`).
 - **Still listed as not tried from before 493:** moving a region to the bottom; Settings navigation and the parental-control lists; the red update dot (only shows when a newer version exists); the order of the opening dots.
 - **Country order saved before version 489 may still be on the TV** (Asia at the top); the owner was told to move it back himself.
 - **Dead code:** in search, `scope` and its branches are always "All".
 - **The iptv-org playlist** has many channels blocked outside their country (Geo-blocked): not an app bug.
-- **Build result of the last commits is unknown** (see section 9).
+- **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
 - Simpler wording for the "Can't play" message on a "[Geo-blocked]" channel (for example "This channel does not work in your country"). The owner kept the current style.
@@ -118,11 +134,8 @@ All of this is on `main`. For each, the commit message says what the owner asked
 Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/addstr.py` (adds a JSON of translations to the 9 languages) and `/home/claude/stv-logo/src/stv_mark2.png` (logo source).
 
 ## 9. Last state of the code
-- **Branch:** `main` (the only branch on the remote; open pull requests: not checked).
-- **Last commit:** `b34b85afa7673133b4b23aaacd715640b32ef1c0`, 2026-12-03 08:47 (+01:00): "Series: the watch history lists the series watched, opening on their page". This file is added in the commit after it, if it is committed.
-- **Latest published version number: not known.** It is the CI run number of the last successful build. Commit messages mention 497 and 501 as versions on 2 Dec; the last ones are higher.
-- **Build result of the last commits (`71d85aa`, `c81cc10`, `418c633`, `b34b85a`): not known.** The session that wrote this had no GitHub API access, only read access to the code. The build-fix commits of 3 Dec show lint failing often, so read the run before saying anything is published.
-- **Access:** a session with read access can clone and read but cannot push. To push, the session needs the repository attached with push access.
+- **Branch:** `main` only. Version numbers are CI run numbers; the latest is in "Latest changes".
+- **Access:** to push, the session needs the repository attached with push access.
 
 ## 10. Rules to follow (from `CLAUDE.md`, plus what the owner asked in this project)
 - **Language:** reply in Levantine Arabic, short, phone-friendly.
@@ -133,11 +146,10 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Every visible string** goes through `t("English")` with translations in all 9 languages (fr, ar, es, ru, zh, tr, de, pt, nl) in `ui/ExtraStrings.kt`.
 - **Colours** come from `ActivePalette.current` only.
 - **One topic per commit.** Message: what changed for the viewer and why. Use the attribution the session itself gives (earlier commits used `Co-Authored-By: Claude Opus 5.5` and a `Claude-Session:` link).
-- **Never say it is done** before the build of that commit succeeds and the version number is read.
+- **Do not wait for the build:** push and send the run's link right away (the owner follows it); check the result at his next message and fix a failure.
+- **Update this file in every push** that changes the app.
+- **Tokens:** the owner wants short answers and short conversations; a new conversation starts from this file.
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-There is no open task and nothing is half-done in the code.
-1. Check that the last commits built and read the latest published version (needs a session with GitHub API access).
-2. Wait for the owner's notes after he tries the latest version on the TV, especially the items in section 6.
-3. Collect his notes (say what you understood, "anything else?") and change nothing until «خلص».
+No open task. Wait for the owner's notes on 534–537 (light tiles, search logo, player bar logo, Playlist page).

@@ -31,8 +31,8 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   turn while loading. A movement that stutters on a TV is worse than none.
 - **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing".
   The "STV" wordmark in the corner stays as it is.
-- **Focus colour is the viewer's** (Settings › Appearance; green, medium by default); text on a light
-  focus is dark. The open tab or list entry, when not focused: a faint flat fill, no glass, no frame.
+- **Focus colour:** always green, medium (the Appearance section was removed on 5 Dec); text on a
+  light focus is dark. The open tab or list entry, when not focused: a faint flat fill, no glass, no frame.
 - **The top bar stays as it is** (framed tabs, equal widths); error and option cards keep their
   style. When asked to change these, change size or spacing, not the style.
 - **Tips never cover content:** above the player's channel bar, under the channel grid.
@@ -43,9 +43,14 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 
 ## Building and releasing
 
-- There is usually no Android SDK where the agent runs: **CI is the compiler**. After a push,
-  wait for the run on that commit and read its result; on failure read the job log
-  (`grep " e: "`) and fix before saying anything is done. A failed build publishes nothing.
+- There is usually no Android SDK where the agent runs: **CI is the compiler**.
+- **Do not wait for the build** (the owner asked): push, then send the run's link at once
+  (`gh api "repos/walidplayx-debug/streamtv/actions/runs?head_sha=$(git rev-parse HEAD)" --jq '.workflow_runs[0].html_url'`)
+  and say it is not confirmed yet. The owner follows the run. When the next message comes, check
+  the last run; on failure read the job log (`grep " e: "`) and fix. A failed build publishes nothing.
+- **Keep `PROJECT_CONTEXT.md` current:** every push that changes the app updates it in the same
+  push (a line or two under "Latest changes", and any rule or open problem that changed), so a new
+  conversation starts from it without the owner explaining again.
 - One topic per commit, a message that says what changed for the viewer and why.
 - See `.claude/skills/release/SKILL.md` for the exact steps.
 
