@@ -175,6 +175,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var playlistJob: Job? = null
     private var epgJob: Job? = null
     private var reminderJob: Job? = null
+    private var logoJob: Job? = null
     /** When the guide was last loaded; it holds only the next day, so it is refreshed when older. */
     private var epgLoadedAt = 0L
 
@@ -201,7 +202,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, TvState())
     init {
         // Logos for channels without one: read once at start (downloaded at most once a week).
-        viewModelScope.launch {
+        logoJob = viewModelScope.launch {
             if (LogoIndex.load(getApplication())) _state.value = _state.value.copy(logoVersion = _state.value.logoVersion + 1)
         }
         viewModelScope.launch { preferences.hiddenKeys.collect { keys -> _state.value = _state.value.copy(hidden = keys) } }
@@ -228,6 +229,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (cached.isNotEmpty() && _state.value.channels.isEmpty()) {
                 _state.value = _state.value.copy(channels = cached, selected = cached.lastWatched(lastChannelId) ?: cached.firstOrNull())
             }
+            // While the opening screen shows: the tiles' names kept from before, and the logo index
+            // (it changes logos, so the grid would otherwise be worked out again a moment later).
+            withContext(Dispatchers.IO) { TileNameCache.load(File(getApplication<Application>().cacheDir, "tile-names")) }
+            withTimeoutOrNull(3_000) { logoJob?.join() }
             preferences.playlistUrl.collect { saved ->
                 // No playlist is bundled: a fresh install shows the welcome screen instead.
                 if (_state.value.playlistUrl.isBlank() && saved.isNotBlank()) {

@@ -70,7 +70,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 - Series watch history now lists the series (playing an episode adds its series; choosing it opens the series page, whose Resume shows the season and episode reached).
 
 **Performance**
-- Big playlists froze the app (names and logos worked out on the UI thread, 5–10 s on a TV). That work now runs in the background; tiles show the provider's names first and the clean ones a moment later.
+- Big playlists froze the app (names and logos worked out on the UI thread, 5–10 s on a TV). That work now runs in the background, once per list, and is kept on disk (`TileNameCache`): only a list never seen before shows the provider's names first and the clean ones a moment later.
 
 **Film and episode player** — file `ui/VodPlayer.kt`, `ui/Players.kt`
 - Episodes opened from a series page have "⏮ Previous episode" and "Next episode ⏭" buttons at any time.
@@ -89,6 +89,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Tiles no longer change a few seconds after the grid appears: clean names, labels and quality badges of each list are worked out once and kept on disk (`ui/TileNameCache.kt`, cacheDir/tile-names, newest 40 lists; key = fingerprint of keys, names, logos, categories, language; tested in `TileNameCacheTest`). Read at start while the opening dots show; start also waits up to 3 s for the logo index so the first grid matches the kept one. A new list (new playlist, picked logo, other language) still changes once. Owner to check: open All channels twice (restart between), a few sections, change language.
 - next — Light/dark tile back to the rule of 534 (owner's choice: Al Arabiya was better before). Undoes 540, e22cb01 and 82eca8e for the tile colour only.
 - next — Light/dark tile, third rule of 5 Dec: solid black or blue shapes (eagle, France 2/4, "20", A&E, :24, A1, 13) and Sky's small blue "sky" now get the light tile; white words with a black outline keep the dark one. The 20:09 rule took solid shapes for their own ground. Owner to check on the TV.
 - next — Light/dark tile: new outline-contrast rule (see section 5b). Sky and HSE get the light tile; Al Arabiya and BBC stay dark. Owner should check Univision and others.
@@ -161,4 +162,4 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-No open task. The tile rule is back to 534 at the owner's request.
+Owner to check the tile-name cache (no change a few seconds after the grid appears; see Latest changes).

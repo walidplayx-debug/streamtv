@@ -1963,21 +1963,37 @@ private fun ChannelGrid(
     // what tells them apart; every other tile stays clean.
     // Tiles read the names without the provider's decoration and its category's repeated lead words.
     val language = LocalAppLanguage.current
-    // Worked out away from the screen's thread (seconds for a big list on a TV): the tiles show the
-    // provider's names first, then the clean ones and their labels.
-    // Kept from the last time, so a grid shown again (back from a channel) has its final names at once.
-    var clean by remember(channels, language) {
-        mutableStateOf(Memo.peek<Triple<Map<String, String>, Map<String, String>, Map<String, String>>>("tileNames", channels, language)
-            ?: Triple(emptyMap<String, String>(), emptyMap<String, String>(), emptyMap<String, String>()))
-    }
-    LaunchedEffect(channels, language) {
-        if (Memo.peek<Any>("tileNames", channels, language) != null) return@LaunchedEffect
-        clean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val found = tileNames(channels, language)
-            val named = channels.map { it.copy(name = found[it.key] ?: it.name) }
-            Triple(found, distinguishingLabels(named), qualityBadges(named))
+    // Worked out once per list away from the screen's thread (seconds for a big list on a TV) and kept
+    // on disk (TileNameCache), so a list seen before, even before the app was closed, shows its final
+    // tiles at once; only a new list shows the provider's names first, then the clean ones and labels.
+    val context = LocalContext.current
+    val print = remember(channels, language) { TileNameCache.fingerprint(channels, language) }
+    fun asMaps(entry: TileNameCache.Entry?): Triple<Map<String, String>, Map<String, String>, Map<String, String>> {
+        if (entry == null || entry.names.size != channels.size) return Triple(emptyMap(), emptyMap(), emptyMap())
+        fun map(values: Array<String>) = HashMap<String, String>().also { out ->
+            for (i in channels.indices) if (values[i].isNotEmpty()) out[channels[i].key] = values[i]
         }
-        Memo.put("tileNames", channels, language, value = clean)
+        return Triple(map(entry.names), map(entry.labels), map(entry.badges))
+    }
+    var clean by remember(print) { mutableStateOf(asMaps(TileNameCache.peek(print))) }
+    LaunchedEffect(print) {
+        if (TileNameCache.peek(print) != null) return@LaunchedEffect
+        val list = channels
+        val entry = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val found = tileNames(list, language)
+            val named = list.map { it.copy(name = found[it.key] ?: it.name) }
+            val labels = distinguishingLabels(named)
+            val badges = qualityBadges(named)
+            TileNameCache.Entry(
+                Array(list.size) { found[list[it].key] ?: "" },
+                Array(list.size) { labels[list[it].key] ?: "" },
+                Array(list.size) { badges[list[it].key] ?: "" }
+            )
+        }
+        clean = asMaps(entry)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            TileNameCache.save(java.io.File(context.cacheDir, "tile-names"), print, entry)
+        }
     }
     val names = clean.first
     val marks = clean.second
