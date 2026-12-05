@@ -473,7 +473,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             model.selectTab(tab)
         }, tabFocus) { topBarFocused = it }
         // The pages start right under the tab bar; the tab already says where you are.
-        Spacer(Modifier.height(if (state.tab == "Live TV" || state.tab == "Movies" || state.tab == "Series") 18.dp else 30.dp))
+        Spacer(Modifier.height(if (state.tab == "Live TV" || state.tab == "Movies" || state.tab == "Series" || state.tab == "Settings") 18.dp else 30.dp))
         val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
         when (state.tab) {
             // Movies and Series use the Live TV style of list for their menus.
@@ -2432,7 +2432,6 @@ private fun SettingsContent(
     // One focus target per row that never changes, so opening a section does not rebuild its row.
     val rows = remember { sections.associateWith { FocusRequester() } }
     val pageScope = rememberCoroutineScope()
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var pageOpen by pageOpenState
     val pageFocus = remember { FocusRequester() }
     BackHandler(enabled = pageOpen) {
@@ -2468,20 +2467,23 @@ private fun SettingsContent(
         val pageScroll = rememberScrollState()
         Box(Modifier.width(540.dp).fillMaxHeight()) {
         ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
+        // The section's name, small and quiet beside the page (not above it), set off by a short line;
+        // the page itself starts right under the tab bar. Back returns to the list.
+        Row(
+            Modifier.align(Alignment.TopStart).offset(x = (-150).dp).width(138.dp).height(46.dp),
+            horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(t(section), Modifier.weight(1f, fill = false), color = Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.width(1.dp).height(30.dp).background(White.copy(alpha = .18f)))
+        }
         Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
-            // The section's name, with the arrow back to the list (Back does the same).
-            Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (rtl) "›" else "‹", color = Muted, fontSize = 26.sp)
-                Spacer(Modifier.width(12.dp))
-                Text(t(section), color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(10.dp))
             when (section) {
                 "Playlist" -> {
                     val counts = remember(state.channels) { state.channels.groupingBy { it.kind() }.eachCount() }
                     // Your playlists first; the one playing carries its counts (no separate "now playing" line).
                     if (state.playlists.isNotEmpty()) {
-                        Text(t("Your playlists"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         // Edit beside a playlist opens its address and what can be done with it (the
                         // address of the open one is kept); OK on a playlist plays it.
                         var details by detailsState
@@ -2506,7 +2508,6 @@ private fun SettingsContent(
                             if (state.playlists.size < count[0]) { withFrameNanos { }; runCatching { activeFocus.requestFocus() } }
                             count[0] = state.playlists.size
                         }
-                        Spacer(Modifier.height(4.dp))
                         // Three playlists in view, the rest scroll inside: the page keeps every option
                         // on screen however many playlists are added.
                         Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
