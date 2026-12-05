@@ -243,14 +243,19 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     // Settings' open page, the playing playlist's buttons and the last one pressed live here, above
     // the edit screen's return: Back from renaming comes back one step, to those buttons.
     val settingsPageOpen = remember { mutableStateOf(false) }
-    val playlistDetails = remember { mutableStateOf(false) }
+    val playlistDetails = remember { mutableStateOf<String?>(null) }
     val lastPlaylistEdit = remember { mutableStateOf<String?>(null) }
     playlistEdit?.let { (kind, target) ->
         val rename = kind == "rename"
         SingleFieldScreen(
             title = if (rename) "Rename playlist" else "Change link", hint = if (rename) "Playlist name" else "Playlist address  https://…",
             initial = if (rename) target.name else target.url, pin = false, error = null, saveLabel = "Save",
-            onSave = { value -> if (rename) model.renamePlaylist(target, value) else model.relinkPlaylist(target, value); playlistEdit = null },
+            onSave = { value ->
+                if (rename) model.renamePlaylist(target, value) else model.relinkPlaylist(target, value)
+                // Its buttons stay open under the new address.
+                if (!rename && playlistDetails.value == target.url && value.trim().startsWith("http")) playlistDetails.value = value.trim()
+                playlistEdit = null
+            },
             onCancel = { playlistEdit = null }
         )
         return
@@ -2414,7 +2419,7 @@ private fun Globe(tint: Color, modifier: Modifier) {
 private fun SettingsContent(
     state: TvState, model: MainViewModel, section: String, onSection: (String) -> Unit,
     onConfirm: (ConfirmRequest) -> Unit, onEditPlaylist: (String, PlaylistEntry) -> Unit, onEntry: (String) -> Unit,
-    pageOpenState: MutableState<Boolean>, detailsState: MutableState<Boolean>, lastEdit: MutableState<String?>
+    pageOpenState: MutableState<Boolean>, detailsState: MutableState<String?>, lastEdit: MutableState<String?>
 ) {
     val context = LocalContext.current
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -2477,13 +2482,21 @@ private fun SettingsContent(
                     // Your playlists first; the one playing carries its counts (no separate "now playing" line).
                     if (state.playlists.isNotEmpty()) {
                         Text(t("Your playlists"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                        // OK on the playing playlist opens its address and what can be done with it.
+                        // Edit beside a playlist opens its address and what can be done with it (the
+                        // address of the open one is kept); OK on a playlist plays it.
                         var details by detailsState
                         val editFocus = remember { FocusRequester() }
+                        val editButtons = remember { HashMap<String, FocusRequester>() }
                         // Back from Rename / Change link: the focus is put back on the button pressed.
                         LaunchedEffect(Unit) {
-                            if (details && lastEdit.value != null) { withFrameNanos { }; runCatching { editFocus.requestFocus() } }
+                            if (details != null && lastEdit.value != null) { withFrameNanos { }; runCatching { editFocus.requestFocus() } }
                             lastEdit.value = null
+                        }
+                        // Back with the buttons open closes them, onto that playlist's Edit.
+                        BackHandler(enabled = details != null) {
+                            val url = details
+                            details = null
+                            pageScope.launch { withFrameNanos { }; runCatching { editButtons[url]?.requestFocus() } }
                         }
                         // After a removal the remote lands on the playing playlist, not on the next
                         // row's Remove (a quick second OK removed that one too).
@@ -2504,19 +2517,20 @@ private fun SettingsContent(
                             // Back up on the first playlist, the page returns to its top: the title and
                             // "Your playlists" cannot take the focus, so they would stay scrolled away.
                             Box(Modifier.onFocusChanged { if (it.hasFocus && item == state.playlists.first()) pageScope.launch { pageScroll.animateScrollTo(0) } }) {
-                                PlaylistRow(item, active, { if (active) details = !details else model.selectPlaylist(item) }, detail, if (active) Modifier.focusRequester(activeFocus) else Modifier) {
-                                    onConfirm(ConfirmRequest("Remove this playlist?", item.name, "Remove") { model.removePlaylist(item) })
+                                PlaylistRow(item, active, { if (!active) model.selectPlaylist(item) }, detail, if (active) Modifier.focusRequester(activeFocus) else Modifier,
+                                    Modifier.focusRequester(editButtons.getOrPut(item.url) { FocusRequester() })) {
+                                    details = if (details == item.url) null else item.url
                                 }
                             }
                         }
                         }
-                        state.playlists.firstOrNull { it.url == state.playlistUrl }?.takeIf { details }?.let { playing ->
+                        state.playlists.firstOrNull { it.url == details }?.let { playing ->
                             Text(playing.url, color = Muted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 WhiteButton("Rename playlist", if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier) { onEditPlaylist("rename", playing) }
                                 if (playing.url.startsWith("http")) WhiteButton("Change link", if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier) { onEditPlaylist("relink", playing) }
                                 WhiteButton("Remove") {
-                                    onConfirm(ConfirmRequest("Remove this playlist?", playing.name, "Remove") { details = false; model.removePlaylist(playing) })
+                                    onConfirm(ConfirmRequest("Remove this playlist?", playing.name, "Remove") { details = null; model.removePlaylist(playing) })
                                 }
                             }
                         }
@@ -2647,9 +2661,9 @@ private fun SettingsContent(
 }
 
 @Composable
-private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, modifier: Modifier = Modifier, onRemove: () -> Unit) {
+private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, modifier: Modifier = Modifier, editModifier: Modifier = Modifier, onEdit: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    var removeFocused by remember { mutableStateOf(false) }
+    var editFocused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onOpen)
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -2668,13 +2682,14 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             detail?.let { Text(it, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         Spacer(Modifier.width(10.dp))
+        // Edit: rename, change the link or remove this playlist.
         Box(
-            Modifier.fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(if (removeFocused) Color(0xFFFF6B5E) else White.copy(alpha = .05f))
-                .onFocusChanged { removeFocused = it.isFocused }.clickable(onClick = onRemove)
+            editModifier.fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(if (editFocused) ActivePalette.current.lit else White.copy(alpha = .05f))
+                .onFocusChanged { editFocused = it.isFocused }.clickable(onClick = onEdit)
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(t("Remove"), color = if (removeFocused) White else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(t("Edit"), color = if (editFocused) OnFocus else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
