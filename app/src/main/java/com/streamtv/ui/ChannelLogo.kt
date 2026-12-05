@@ -202,40 +202,51 @@ fun smartSplit(name: String): String? {
 }
 
 /**
- * Decides which logos need a light plate: those that are mostly dark, or whose drawn parts are
- * dark enough to vanish against the dark tile through their see-through gaps. Each logo is
- * judged once and remembered.
+ * Decides which logos need the light tile: the tile on which less of the logo vanishes. Only the
+ * logo's outline meets the tile (points beside a see-through one): dim points there (black, navy,
+ * deep blue) vanish into the dark tile, pale ones (white, yellow) into the light one. A colour that
+ * lies mostly inside the logo is its own ground (Al Arabiya's navy square, Sky's white box behind
+ * "mix"), not lost. A logo that fills its picture brings its own background and keeps the dark tile.
+ * Each logo is judged once and remembered.
  */
 object LogoTone {
     val known = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    // The middle of each tile's gradient (Palette: tile, lightTile), as relative luminance.
+    private val darkTile = luminance(0xFF1E222A.toInt())
+    private val lightTile = luminance(0xFFA9B0BC.toInt())
 
     fun needsPlate(bitmap: android.graphics.Bitmap): Boolean {
         if (bitmap.width <= 0 || bitmap.height <= 0) return false
         val steps = 28
-        var drawn = 0
-        var dark = 0
-        var light = 0.0
-        for (y in 0 until steps) for (x in 0 until steps) {
-            val c = bitmap[x * (bitmap.width - 1) / (steps - 1), y * (bitmap.height - 1) / (steps - 1)]
-            val a = (c ushr 24) and 0xFF
-            if (a < 60) continue
-            val l = (.299 * ((c shr 16) and 0xFF) + .587 * ((c shr 8) and 0xFF) + .114 * (c and 0xFF)) / 255.0
-            drawn++
-            light += l
-            if (l < .22) dark++
-        }
-        if (drawn < steps) return false
-        return plate(light / drawn, dark.toFloat() / drawn, drawn.toFloat() / (steps * steps))
+        return needsPlate(IntArray(steps * steps) { i ->
+            bitmap[(i % steps) * (bitmap.width - 1) / (steps - 1), (i / steps) * (bitmap.height - 1) / (steps - 1)]
+        }, steps)
     }
 
-    /**
-     * A light tile for a logo that is dark on average, or whose dark points are a quarter or more
-     * of it: CNBC (0.32) needs one, Univision's grey words (0.19) read well on the dark tile.
-     * A logo that fills its picture (`filled`, 0.9 or more) brings its own background, like Al
-     * Arabiya's navy square, and keeps the dark tile.
-     */
-    fun plate(light: Double, darkShare: Float, filled: Float = 0f): Boolean =
-        filled < .9f && (light < .36 || darkShare > .25f)
+    /** [grid]: the logo's points (ARGB), [steps] by [steps], row after row. */
+    fun needsPlate(grid: IntArray, steps: Int): Boolean {
+        fun clear(x: Int, y: Int) = x !in 0 until steps || y !in 0 until steps || (grid[y * steps + x] ushr 24) < 60
+        var drawn = 0; var dim = 0; var pale = 0; var dimEdge = 0; var paleEdge = 0
+        for (y in 0 until steps) for (x in 0 until steps) {
+            if (clear(x, y)) continue
+            drawn++
+            val l = luminance(grid[y * steps + x])
+            val edge = clear(x - 1, y) || clear(x + 1, y) || clear(x, y - 1) || clear(x, y + 1)
+            if (contrast(l, darkTile) < 2.5) { dim++; if (edge) dimEdge++ }
+            if (l > lightTile && contrast(l, lightTile) < 2.5) { pale++; if (edge) paleEdge++ }
+        }
+        if (drawn < steps || drawn * 10 >= steps * steps * 9) return false
+        val lostOnDark = if (dimEdge * 2 < dim) 0f else dimEdge.toFloat() / drawn
+        val lostOnLight = if (paleEdge * 2 < pale) 0f else paleEdge.toFloat() / drawn
+        return lostOnDark > .10f && lostOnDark > lostOnLight
+    }
+
+    private fun luminance(c: Int): Double {
+        fun lin(v: Int) = (v / 255.0).let { if (it <= .04045) it / 12.92 else Math.pow((it + .055) / 1.055, 2.4) }
+        return .2126 * lin((c shr 16) and 0xFF) + .7152 * lin((c shr 8) and 0xFF) + .0722 * lin(c and 0xFF)
+    }
+
+    private fun contrast(a: Double, b: Double) = (maxOf(a, b) + .05) / (minOf(a, b) + .05)
 }
 
 /**
