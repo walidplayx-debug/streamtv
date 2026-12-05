@@ -1890,6 +1890,9 @@ private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusReque
     }
 }
 
+/** How many tiles fit in a row of the channel grid, as last measured (a grid shown again starts from it). */
+private object GridColumns { var last = 4 }
+
 @Composable
 private fun ChannelGrid(
     channels: List<Channel>, title: String, programs: List<EpgProgram>, favorites: Set<String>, model: MainViewModel,
@@ -1909,7 +1912,15 @@ private fun ChannelGrid(
     // so Favourites could open half-way down with its first rows out of sight.
     key(title) {
     val restoreIndex = remember(channels, restoreKey) { if (restoreKey == null) -1 else channels.indexOfFirst { it.key == restoreKey } }
-    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = if (restoreIndex >= 0) (restoreIndex - 8).coerceAtLeast(0) else 0)
+    // Back from a channel, the grid opens with that tile's row already where the glide would put it
+    // (the second row), so nothing slides after the screen is shown.
+    val startRow = if (restoreIndex >= 0) (restoreIndex - restoreIndex % GridColumns.last - GridColumns.last).coerceAtLeast(0) else 0
+    val topRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.roundToPx() }
+    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = startRow, initialFirstVisibleItemScrollOffset = if (startRow > 0) topRoom else 0)
+    SideEffect {
+        val shown = gridState.layoutInfo.visibleItemsInfo
+        shown.firstOrNull()?.let { first -> GridColumns.last = shown.count { it.row == first.row }.coerceAtLeast(1) }
+    }
     val restoreFocus = remember { FocusRequester() }
     RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
     var focusedKey by remember { mutableStateOf<String?>(null) }
@@ -1920,12 +1931,18 @@ private fun ChannelGrid(
     val language = LocalAppLanguage.current
     // Worked out away from the screen's thread (seconds for a big list on a TV): the tiles show the
     // provider's names first, then the clean ones and their labels.
-    var clean by remember(channels, language) { mutableStateOf(Triple(emptyMap<String, String>(), emptyMap<String, String>(), emptyMap<String, String>())) }
+    // Kept from the last time, so a grid shown again (back from a channel) has its final names at once.
+    var clean by remember(channels, language) {
+        mutableStateOf(Memo.peek<Triple<Map<String, String>, Map<String, String>, Map<String, String>>>("tileNames", channels, language)
+            ?: Triple(emptyMap<String, String>(), emptyMap<String, String>(), emptyMap<String, String>()))
+    }
     LaunchedEffect(channels, language) {
+        if (Memo.peek<Any>("tileNames", channels, language) != null) return@LaunchedEffect
         clean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val found = tileNames(channels, language)
             Triple(found, distinguishingLabels(channels.map { it.copy(name = found[it.key] ?: it.name) }), qualityBadges(channels))
         }
+        Memo.put("tileNames", channels, language, value = clean)
     }
     val names = clean.first
     val marks = clean.second
