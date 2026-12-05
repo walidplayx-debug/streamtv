@@ -89,7 +89,8 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
-- next — Light tile: a logo that fills 90%+ of its picture (its own background, e.g. Al Arabiya's navy square, BBC's red square) keeps the dark tile (`LogoTone.plate(filled)`, tested). Owner said to try it and will ask to undo if it looks worse.
+- next — Tile label under a shared logo sits 6 dp above the tile's edge (was 2). Labels use the words in brackets when the names read the same without them ("arte (France)" / "arte (Germany)", tested). Search's watch history keeps the order it had when Search opened; one watched since comes at the end (owner's choice 1 of 2, taken by default).
+- 540 — Light tile: a logo that fills 90%+ of its picture (its own background, e.g. Al Arabiya's navy square, BBC's red square) keeps the dark tile (`LogoTone.plate(filled)`, tested). Owner said to try it and will ask to undo if it looks worse.
 - 539 — Settings › Playlist: smaller rows, name cut at ~8 letters, counts with words at the row's end; OK on the playing playlist shows its address + Rename / Change link / Remove (`renamePlaylist`, `relinkPlaylist`); after a removal the focus goes to the playing playlist (a quick second OK removed the next one).
 - 537 — Settings › Playlist: names only, box of three, page as wide as the list.
 - 536 — Player bar shows the logo picked for a category.

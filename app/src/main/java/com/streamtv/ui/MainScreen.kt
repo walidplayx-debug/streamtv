@@ -166,6 +166,10 @@ private fun rememberPress(onClick: () -> Unit): Pair<Boolean, () -> Unit> {
 fun MainScreen(state: TvState, model: MainViewModel) {
     // The channel to put focus back on when the player closes.
     var returnKey by remember { mutableStateOf<String?>(null) }
+    // Search's watch history keeps the order it had when the page opened, so a channel watched from it
+    // stays in its place; the order is taken again when Search is opened anew.
+    val historyOrder = remember { mutableStateOf<List<String>?>(null) }
+    SideEffect { if (state.tab != "Search") historyOrder.value = null }
     // Looks for a newer version now and then, for the red mark on Settings.
     // Only while the app is on screen: nothing runs after Home.
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
@@ -2135,7 +2139,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         // The same channel in another quality: a small badge in the corner where reading starts
         // (top left, top right in Arabic); the star keeps the other one.
         if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
-        if (mark != null) SportLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 2.dp).height(26.dp))
+        if (mark != null) SportLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 6.dp).height(22.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
     }
 }
@@ -2171,7 +2175,7 @@ private fun channelGradient(name: String): List<Color> {
 }
 
 @Composable
-private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit) {
+private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit, historyOrder: MutableState<List<String>?>) {
     // The TV's own keyboard floats wherever it likes and covers the results, so Search has a
     // keyboard of its own: it stays on one side and the results fill the other.
     // Most channel names are in English, so the keys always open in English; the globe key turns them Arabic.
@@ -2189,9 +2193,14 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
         }
     }
     // Before anything is typed, the page shows what was watched lately, so going back to it takes one press.
-    val matches = remember(pool, q, state.recent, state.recentVod) {
+    val recentNow = state.recent + state.recentVod
+    SideEffect { if (historyOrder.value == null) historyOrder.value = recentNow }
+    val kept = historyOrder.value
+    val matches = remember(pool, q, recentNow, kept) {
         if (q.isEmpty()) {
-            val order = (state.recent + state.recentVod).withIndex().associate { it.value to it.index }
+            // The order of when the page opened; one watched since then comes at the end.
+            val shown = if (kept == null) recentNow else kept.filter { it in recentNow } + recentNow.filterNot { it in kept }
+            val order = shown.withIndex().associate { it.value to it.index }
             pool.filter { it.key in order }.sortedBy { order[it.key] }
         } else pool.filter { it.name.contains(q, true) || it.group.contains(q, true) || it.country.contains(q, true) }
     }
