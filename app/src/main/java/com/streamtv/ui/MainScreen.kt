@@ -470,7 +470,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 Spacer(Modifier.height(20.dp))
                 ChannelGrid(state.channels.filter { state.favorites.hasFavorite(it) }, "Favorites", state.programs, state.favorites, model, returnKey, { returnKey = null }, openOptions, onAirKey = state.selected?.key)
             }
-            "Search" -> SearchContent(state, model, returnKey, { returnKey = null }, openOptions)
+            "Search" -> SearchContent(state, model, returnKey, { returnKey = null }, openOptions, historyOrder)
             "Settings" -> SettingsContent(state, model, settingsSection, { settingsSection = it }, { request ->
                 if (state.pinSet) {
                     model.protect(request.subject, "Please enter the PIN to remove this playlist", request.action)
