@@ -240,6 +240,11 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     }
     // Renaming a playlist or changing its address, from its row in Settings › Playlist.
     var playlistEdit by remember { mutableStateOf<Pair<String, PlaylistEntry>?>(null) }
+    // Settings' open page, the playing playlist's buttons and the last one pressed live here, above
+    // the edit screen's return: Back from renaming comes back one step, to those buttons.
+    val settingsPageOpen = remember { mutableStateOf(false) }
+    val playlistDetails = remember { mutableStateOf(false) }
+    val lastPlaylistEdit = remember { mutableStateOf<String?>(null) }
     playlistEdit?.let { (kind, target) ->
         val rename = kind == "rename"
         SingleFieldScreen(
@@ -481,7 +486,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 } else {
                     question = CardQuestion(request.subject, request.question, request.confirmLabel) { request.action(); question = null }
                 }
-            }, { kind, target -> playlistEdit = kind to target }) { entry = it }
+            }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit)
             else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, hideList = onLiveList && cardChannel != null)
         }
     }
@@ -2397,7 +2402,8 @@ private fun Globe(tint: Color, modifier: Modifier) {
 @OptIn(ExperimentalComposeUiApi::class)
 private fun SettingsContent(
     state: TvState, model: MainViewModel, section: String, onSection: (String) -> Unit,
-    onConfirm: (ConfirmRequest) -> Unit, onEditPlaylist: (String, PlaylistEntry) -> Unit, onEntry: (String) -> Unit
+    onConfirm: (ConfirmRequest) -> Unit, onEditPlaylist: (String, PlaylistEntry) -> Unit, onEntry: (String) -> Unit,
+    pageOpenState: MutableState<Boolean>, detailsState: MutableState<Boolean>, lastEdit: MutableState<String?>
 ) {
     val context = LocalContext.current
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -2411,7 +2417,7 @@ private fun SettingsContent(
     val rows = remember { sections.associateWith { FocusRequester() } }
     val pageScope = rememberCoroutineScope()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var pageOpen by remember { mutableStateOf(false) }
+    var pageOpen by pageOpenState
     val pageFocus = remember { FocusRequester() }
     BackHandler(enabled = pageOpen) {
         pageOpen = false
@@ -2461,7 +2467,13 @@ private fun SettingsContent(
                     if (state.playlists.isNotEmpty()) {
                         Text(t("Your playlists"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         // OK on the playing playlist opens its address and what can be done with it.
-                        var details by remember { mutableStateOf(false) }
+                        var details by detailsState
+                        val editFocus = remember { FocusRequester() }
+                        // Back from Rename / Change link: the focus is put back on the button pressed.
+                        LaunchedEffect(Unit) {
+                            if (details && lastEdit.value != null) { withFrameNanos { }; runCatching { editFocus.requestFocus() } }
+                            lastEdit.value = null
+                        }
                         // After a removal the remote lands on the playing playlist, not on the next
                         // row's Remove (a quick second OK removed that one too).
                         val activeFocus = remember { FocusRequester() }
@@ -2490,8 +2502,8 @@ private fun SettingsContent(
                         state.playlists.firstOrNull { it.url == state.playlistUrl }?.takeIf { details }?.let { playing ->
                             Text(playing.url, color = Muted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                WhiteButton("Rename playlist") { onEditPlaylist("rename", playing) }
-                                if (playing.url.startsWith("http")) WhiteButton("Change link") { onEditPlaylist("relink", playing) }
+                                WhiteButton("Rename playlist", if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier) { onEditPlaylist("rename", playing) }
+                                if (playing.url.startsWith("http")) WhiteButton("Change link", if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier) { onEditPlaylist("relink", playing) }
                                 WhiteButton("Remove") {
                                     onConfirm(ConfirmRequest("Remove this playlist?", playing.name, "Remove") { details = false; model.removePlaylist(playing) })
                                 }
