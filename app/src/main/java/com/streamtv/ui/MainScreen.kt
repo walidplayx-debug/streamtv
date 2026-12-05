@@ -971,9 +971,15 @@ private fun LibraryContent(
     }
     val name = if (kind == ChannelKind.Movie) "movies" else "series"
     if (titles.isEmpty()) {
-        EmptyState("No $name yet", "Your playlist has no $name. Add one that includes them in Settings.", "Settings") {
-            model.selectTab("Settings")
-        }
+        val playlist = state.playlists.firstOrNull { it.url == state.playlistUrl }?.name.orEmpty()
+        val hasLive = state.channels.any { it.kind() == ChannelKind.Live }
+        EmptyState(
+            if (kind == ChannelKind.Movie) "Movies" else "Series",
+            if (playlist.isBlank()) t("No $name yet") else t("Nothing here in “%s” yet.").replace("%s", playlist),
+            "Your playlist has no $name. Add one that includes them in Settings.",
+            "Add a playlist", { model.selectTab("Settings") },
+            if (hasLive) "Watch Live TV" else null, { model.selectTab("Live TV") }
+        )
         return
     }
     ui.details?.takeIf { kind == ChannelKind.Series && it.url.startsWith(com.streamtv.data.ShowScheme) }?.let { show ->
@@ -1928,7 +1934,7 @@ private fun ChannelGrid(
     onOpen: ((Channel) -> Unit)? = null
 ) {
     if (channels.isEmpty()) {
-        EmptyState("No channels yet", "Add a playlist or choose another group.", "Settings") { model.selectTab("Settings") }
+        EmptyState(title, t("No channels yet"), "Add a playlist or choose another group.", "Add a playlist", { model.selectTab("Settings") })
         return
     }
     // Every list opens at its top: the grid used to keep the place of the list shown before it,
@@ -2889,20 +2895,32 @@ private fun ScreenHeading(title: String, subtitle: String) {
     }
 }
 
+/**
+ * An empty page (no films, no series, no channels): a large light word for the page, one bold line,
+ * a quiet explanation, and the actions, left-aligned beside a thin line. [big] and [message] are
+ * translated here; [bold] comes translated.
+ */
 @Composable
-private fun EmptyState(title: String, message: String, button: String, onClick: () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 620.dp)) {
-            // A dark circle with a green "+" (the app's mark colour), not a tinted glass disc.
-            Box(Modifier.size(112.dp).clip(CircleShape).background(White.copy(alpha = .08f)), contentAlignment = Alignment.Center) {
-                Text("＋", color = Accent, fontSize = 48.sp)
+private fun EmptyState(
+    big: String, bold: String, message: String, button: String, onClick: () -> Unit,
+    second: String? = null, onSecond: () -> Unit = {}
+) {
+    Box(Modifier.fillMaxSize().padding(start = 54.dp), contentAlignment = Alignment.CenterStart) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Box(Modifier.width(1.dp).fillMaxHeight().background(White.copy(alpha = .14f)))
+            Spacer(Modifier.width(24.dp))
+            Column(Modifier.widthIn(max = 560.dp)) {
+                Text(t(big), color = White.copy(alpha = .92f), fontSize = 54.sp, fontWeight = FontWeight.ExtraLight, maxLines = 1)
+                Spacer(Modifier.height(10.dp))
+                Text(bold, color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(10.dp))
+                Text(t(message), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+                Spacer(Modifier.height(26.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    WhiteButton(button, onClick = onClick)
+                    if (second != null) WhiteButton(second, onClick = onSecond)
+                }
             }
-            Spacer(Modifier.height(24.dp))
-            Text(t(title), color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Text(t(message), color = Muted, fontSize = 19.sp, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(22.dp))
-            WhiteButton(button, onClick = onClick)
         }
     }
 }
