@@ -2074,13 +2074,14 @@ private fun ChannelGrid(
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }
-        // A thin, faint bar on the far side of the tiles (the left in Arabic) shows where in the list you are.
-        ScrollIndicator(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp))
-        // ▲ CH ▼, quiet, beside the top of the bar and nearer to it than to the tiles: CH turns the
-        // grid four rows at a time. Only when the list is longer than one such turn.
+        // A thin, faint bar 22 dp past the last column (the left in Arabic) shows where in the list you are.
         val columns = ((maxWidth - 36.dp + 16.dp) / 128.dp).toInt().coerceAtLeast(1)
+        val barAt = (columns * 128).dp + 22.dp
+        ScrollIndicator(gridState, Modifier.align(Alignment.CenterStart).offset(x = barAt).fillMaxHeight().padding(vertical = 12.dp))
+        // ▲ CH ▼, quiet, just past the top of the bar: CH turns the grid four rows at a time.
+        // Only when the list is longer than one such turn.
         if (channels.size > columns * 4) {
-            ChannelKeyHint(Modifier.align(Alignment.TopStart).offset(x = maxWidth - 3.dp - 8.dp - 24.dp, y = 12.dp))
+            ChannelKeyHint(Modifier.align(Alignment.TopStart).offset(x = barAt + 3.dp + 14.dp - 12.dp, y = 12.dp))
         }
     }
     }
@@ -2094,9 +2095,10 @@ private fun ChannelKeyHint(modifier: Modifier = Modifier) {
         Canvas(Modifier.size(12.dp, 8.dp)) {
             drawPath(Path().apply { moveTo(0f, size.height); lineTo(size.width, size.height); lineTo(size.width / 2f, 0f); close() }, tint)
         }
-        Spacer(Modifier.height(1.dp))
-        Text("CH", color = tint, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Spacer(Modifier.height(1.dp))
+        // The word's own line room above and below is left out, so the arrows sit close to it.
+        Spacer(Modifier.height(2.dp))
+        Text("CH", Modifier.height(8.dp).wrapContentHeight(unbounded = true), color = tint, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Spacer(Modifier.height(2.dp))
         Canvas(Modifier.size(12.dp, 8.dp)) {
             drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2f, size.height); close() }, tint)
         }
