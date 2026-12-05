@@ -608,7 +608,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun setOpenRegion(region: String) { _state.value = _state.value.copy(openRegion = region) }
     fun setUrl(value: String) { _state.value = _state.value.copy(playlistUrl = value) }
-    fun selectTab(value: String) { _state.value = _state.value.copy(tab = value) }
+    // Leaving a tab leaves its typed search behind: coming back to Search finds it clean.
+    fun selectTab(value: String) {
+        val now = _state.value
+        _state.value = now.copy(tab = value, searchText = if (value == now.tab) now.searchText else "")
+    }
     fun select(channel: Channel, from: List<Channel>? = null, title: String? = null) {
         // A locked channel asks for the PIN first.
         if (channel.key in _state.value.locked) {
