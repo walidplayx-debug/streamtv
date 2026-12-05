@@ -240,30 +240,28 @@ object LogoTone {
 
 /**
  * For channels that share one logo (a family: beIN Sports, OSN, one channel in several languages),
- * the words that tell each apart: the words most of the family shares (the logo says them),
+ * the words that tell each apart: the words every channel of the family has (the logo says them),
  * picture sizes ("720", "1080") and quality tags are left out. "DW Arabic", "DW English" ->
  * "Arabic", "English"; "Alwan Sport 1", "Alwan Sport 2" -> "1", "2". (On a sports tile the label
  * also loses "Sports": see [sportLabelText].) Returns channel key -> label.
  */
 fun distinguishingLabels(channels: List<com.streamtv.data.Channel>): Map<String, String> {
-    val noise = Regex("""\s*[\(\[][^)\]]*[\)\]]""")
     val quality = setOf("hd", "fhd", "uhd", "sd", "4k", "hevc", "h265", "720p", "1080p", "2160p", "480p", "360p", "tv",
         "720", "1080", "2160", "576", "480", "360")
-    fun words(name: String) = noise.replace(name, " ").split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in quality }
-    // The words in round brackets ("France" in "arte (France)"); tags in square ones ("[Geo-blocked]") never.
-    fun inBrackets(name: String) = Regex("""\(([^)]*)\)""").findAll(name).flatMap { it.groupValues[1].split(Regex("\\s+")) }
-        .filter { it.isNotBlank() && it.lowercase() !in quality }.toList()
+    // Words in round brackets count like the others ("France" in "arte (France)"); tags in square
+    // ones ("[Geo-blocked]") and picture sizes never show.
+    fun words(name: String) = name.replace(Regex("""\[[^\]]*]"""), " ").replace(Regex("[()]"), " ")
+        .split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in quality }
     val out = HashMap<String, String>()
     channels.filter { !it.logo.isNullOrBlank() }.groupBy { it.logo!! }.values.filter { it.size > 1 }.forEach { group ->
         val all = group.map { words(it.name) }
-        // Only when the names read the same without them, the words in round brackets are added, whole.
-        val same = all.map { it.joinToString(" ").lowercase() }.toSet().size < group.size
-        // Words more than half the family has are the logo's ("beIN", "DW"); numbers always tell
-        // channels apart, so they are never counted as the family's.
+        // Only the words every channel under the logo has are the logo's ("beIN", "arte"): a word some
+        // of them share still tells those from the rest ("Germany" in two of three). Numbers always
+        // tell channels apart, so they are never the logo's.
         val counts = all.flatMap { w -> w.filter { word -> word.any { it.isLetter() } }.map { it.lowercase() }.toSet() }.groupingBy { it }.eachCount()
-        val family = counts.filter { it.value * 2 > group.size }.keys
+        val family = counts.filter { it.value == group.size }.keys
         group.zip(all).forEach { (channel, w) ->
-            val label = (w.filter { it.lowercase() !in family } + if (same) inBrackets(channel.name) else emptyList()).joinToString(" ")
+            val label = w.filter { it.lowercase() !in family }.joinToString(" ")
             if (label.isNotBlank()) out[channel.key] = label
         }
     }

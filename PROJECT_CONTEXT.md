@@ -58,7 +58,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 **Tiles and logos** — files `ui/ChannelLogo.kt`, `data/LogoIndex.kt`, `data/LogoSearch.kt`, `ui/MainScreen.kt`
 - A picture used by 4+ channels under 3+ different names counts as a provider stand-in and does not hide the channel's own logo (the lookup tries the name without decoration and without a country in front). Logo hits on the owner's list went from 940 to 3 901 of 9 769.
-- Under a shared logo a tile shows only what tells channels apart ("7", "Xtra 7", "News"; numbers stay, picture sizes never show; sports tiles in clear bold letters like "HD1"). A tile leaves out the category's own country ("Tunisia NAT 2" → "NAT 2"). A label is never a bare number unless it is the only thing that tells them apart.
+- Under a shared logo a tile shows only what tells channels apart (words every sibling has are dropped; round-bracket words count; [tags] never; "7", "Xtra 7", "News"; numbers stay, picture sizes never show; sports tiles in clear bold letters like "HD1"). A tile leaves out the category's own country ("Tunisia NAT 2" → "NAT 2"). A label is never a bare number unless it is the only thing that tells them apart.
 - Picking a logo for a channel whose provider picture is shared asks: "This channel only" (first, focused) or "All channels with this picture". A channel's own pick wins over the category's; "Original logo" takes back its own pick, else the category's.
 - SVG logos now show.
 - Entry screens (Search logo, playlist, login): a focused button takes the viewer's focus colour.
@@ -89,7 +89,8 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
-- next — Labels: only words in round brackets are added, whole (never counted as the family's); [tags] like [Geo-blocked] never show. The owner's arte trio now reads France / Germany (HD badge) / Germany (tested).
+- next — Labels, general rule (owner wants a mechanism, not one-channel fixes): only words EVERY channel under the logo has are dropped (was: more than half); round-bracket words count like any word; [tags] and picture sizes never show. Tested: arte trio, Sky Germany/Germany 2/Austria, beIN, Alwan, DW. A group with one odd channel may now show longer labels ("Rotana Cinema").
+- 542 — Labels: round brackets whole, [tags] never.
 - 541 — Tile label under a shared logo sits 6 dp above the tile's edge (was 2). Labels use the words in brackets when the names read the same without them ("arte (France)" / "arte (Germany)", tested). Search's watch history keeps the order it had when Search opened; one watched since comes at the end (owner's choice 1 of 2, taken by default).
 - 540 — Light tile: a logo that fills 90%+ of its picture (its own background, e.g. Al Arabiya's navy square, BBC's red square) keeps the dark tile (`LogoTone.plate(filled)`, tested). Owner said to try it and will ask to undo if it looks worse.
 - 539 — Settings › Playlist: smaller rows, name cut at ~8 letters, counts with words at the row's end; OK on the playing playlist shows its address + Rename / Change link / Remove (`renamePlaylist`, `relinkPlaylist`); after a removal the focus goes to the playing playlist (a quick second OK removed the next one).

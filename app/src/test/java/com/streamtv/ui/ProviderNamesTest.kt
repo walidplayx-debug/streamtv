@@ -95,7 +95,10 @@ class ProviderNamesTest {
         // The owner's three: "Germany" in two of them is not the family's, and a [tag] never shows.
         val arte = listOf("arte (France)", "arte (Germany) HD", "arte (Germany) [Geo-blocked]").map { channel(it, "France", logo = "http://logo/arte.png") }
         assertEquals(listOf("France", "Germany", "Germany"), arte.map { distinguishingLabels(arte)[it.key] })
-        // When the names already differ, a tag in brackets stays out.
+        // Any word some siblings share still tells them from the rest, in brackets or not.
+        val sky = listOf("Sky Sport Germany", "Sky Sport Germany 2", "Sky Sport Austria").map { channel(it, "DE", logo = "http://logo/sky.png") }
+        assertEquals(listOf("Germany", "Germany 2", "Austria"), sky.map { distinguishingLabels(sky)[it.key] })
+        // A tag in square brackets stays out.
         val swim = listOf("Adult Swim West [Geo-blocked]", "Adult Swim East").map { channel(it, "US", logo = "http://logo/as.png") }
         assertEquals(listOf("West", "East"), swim.map { distinguishingLabels(swim)[it.key] })
     }
