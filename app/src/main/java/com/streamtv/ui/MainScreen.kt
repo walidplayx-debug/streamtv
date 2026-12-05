@@ -928,24 +928,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         }
         Spacer(Modifier.width(30.dp))
         Column(Modifier.weight(1f)) {
-            BoxWithConstraints {
-            // How many channels CH+ / CH− jump (four rows of the grid below: same tile size,
-            // spacing and side room), shown quietly beside the count once the list is longer than a jump.
-            val jump = 4 * (((maxWidth - 36.dp + 16.dp) / 128.dp).toInt()).coerceAtLeast(1)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (filtered.size > jump) {
-                    // Laid out left to right in every language: in Arabic it read "±CH".
-                    Text("CH±", Modifier.border(1.dp, Muted.copy(alpha = .35f), RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
-                        color = Muted.copy(alpha = .7f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                        style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr))
-                    Spacer(Modifier.width(6.dp))
-                    Text("$jump", color = Muted.copy(alpha = .6f), fontSize = 12.sp)
-                }
-                Spacer(Modifier.weight(1f))
-                Text("${filtered.size} ${t("channels")}", color = Muted, fontSize = 17.sp)
-            }
-            }
-            Spacer(Modifier.height(14.dp))
+            // No line above the tiles (the count is in the side list; CH sits by the scroll bar): the grid starts a little higher.
+            Spacer(Modifier.height(18.dp))
             ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen)
         }
     }
@@ -2087,7 +2071,31 @@ private fun ChannelGrid(
         }
         // A thin, faint bar on the far side of the tiles (the left in Arabic) shows where in the list you are.
         ScrollIndicator(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp))
+        // ▲ CH ▼, small and quiet, half-way between the last column and the bar: CH turns the grid
+        // four rows at a time. Only when the list is longer than one such turn.
+        val columns = ((maxWidth - 36.dp + 16.dp) / 128.dp).toInt().coerceAtLeast(1)
+        if (channels.size > columns * 4) {
+            val tilesEnd = (columns * 128).dp
+            ChannelKeyHint(Modifier.align(Alignment.CenterStart).offset(x = (tilesEnd + maxWidth - 3.dp) / 2 - 12.dp))
+        }
     }
+    }
+}
+
+/** ▲ CH ▼ stacked, 24 dp wide, in the muted grey of quiet hints. */
+@Composable
+private fun ChannelKeyHint(modifier: Modifier = Modifier) {
+    val tint = Muted.copy(alpha = .7f)
+    Column(modifier.width(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.size(7.dp, 5.dp)) {
+            drawPath(Path().apply { moveTo(0f, size.height); lineTo(size.width, size.height); lineTo(size.width / 2f, 0f); close() }, tint)
+        }
+        Spacer(Modifier.height(3.dp))
+        Text("CH", color = tint, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Spacer(Modifier.height(3.dp))
+        Canvas(Modifier.size(7.dp, 5.dp)) {
+            drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2f, size.height); close() }, tint)
+        }
     }
 }
 
