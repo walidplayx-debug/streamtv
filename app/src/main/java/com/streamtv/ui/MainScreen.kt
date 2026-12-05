@@ -1291,6 +1291,9 @@ private fun PosterGrid(
             // so twice as many fit on the screen.
             val current = remember(titles, focusedKey) { titles.firstOrNull { it.key == focusedKey } ?: titles.first() }
             Row(Modifier.fillMaxWidth().height(38.dp).padding(start = 12.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Name and group share the room before the count; a short name used to leave a gap at
+                // the row's end and pull the count inwards.
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Text(current.name, Modifier.weight(1f, fill = false), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(12.dp))
@@ -1298,6 +1301,7 @@ private fun PosterGrid(
                 val detail = t(current.group.ifBlank { "Other" }) +
                     (saved?.let { "  ·  " + "${formatTime((it.second - it.first).coerceAtLeast(0L))} ${t("left")}" } ?: "")
                 Text(detail, Modifier.weight(1f), color = Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 // A fixed slot at the row's end, so the count never moves with the words before it.
                 Text("${titles.size} ${t("titles")}", Modifier.width(110.dp), color = Muted, fontSize = 14.sp, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
