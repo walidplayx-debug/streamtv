@@ -2120,6 +2120,8 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
             placeholder = Brush.linearGradient(channelGradient(channel.name)), logoPadding = 2.dp,
             group = channel.group, compact = mark != null, onNeedsLight = { light = it }
         )
+        // TEMPORARY diagnostic: how this logo was judged (see LogoTone.describe).
+        LogoTone.debug[channel.logo]?.let { Text(it, color = Color.Yellow, fontSize = 8.sp, maxLines = 1, modifier = Modifier.align(Alignment.TopCenter)) }
         // The same channel in another quality: a small badge in the corner where reading starts
         // (top left, top right in Arabic); the star keeps the other one.
         if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))

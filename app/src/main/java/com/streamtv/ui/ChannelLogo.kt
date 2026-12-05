@@ -100,8 +100,11 @@ fun ChannelLogo(
                 contentScale = contentScale,
                 onSuccess = { success ->
                     if (smartPlate) {
-                        val dark = LogoTone.known[logo] ?: ((success.result.drawable as? BitmapDrawable)?.bitmap
+                        val cached = LogoTone.known[logo]
+                        val dark = cached ?: ((success.result.drawable as? BitmapDrawable)?.bitmap
                             ?.let { LogoTone.needsPlate(it) } ?: false).also { LogoTone.known[logo] = it }
+                        // TEMPORARY diagnostic: the numbers behind the verdict, shown on the tile.
+                        if (cached == null) LogoTone.debug[logo] = LogoTone.describe(success.result.drawable, dark)
                         onNeedsLight(dark)
                     }
                     loaded = true
@@ -208,6 +211,28 @@ fun smartSplit(name: String): String? {
  */
 object LogoTone {
     val known = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    // TEMPORARY diagnostic: how each logo was judged (size, opaque points, brightness, dark share).
+    val debug = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun describe(drawable: android.graphics.drawable.Drawable, verdict: Boolean): String {
+        val bitmap = (drawable as? BitmapDrawable)?.bitmap ?: return "${drawable.javaClass.simpleName} -> $verdict"
+        val steps = 28
+        var drawn = 0
+        var dark = 0
+        var light = 0.0
+        for (y in 0 until steps) for (x in 0 until steps) {
+            val c = bitmap[x * (bitmap.width - 1) / (steps - 1), y * (bitmap.height - 1) / (steps - 1)]
+            val a = (c ushr 24) and 0xFF
+            if (a < 60) continue
+            val l = (.299 * ((c shr 16) and 0xFF) + .587 * ((c shr 8) and 0xFF) + .114 * (c and 0xFF)) / 255.0
+            drawn++
+            light += l
+            if (l < .22) dark++
+        }
+        val avg = if (drawn > 0) light / drawn else 0.0
+        return "${bitmap.width}x${bitmap.height} n$drawn l${"%.2f".format(avg)} d${"%.2f".format(if (drawn > 0) dark.toFloat() / drawn else 0f)} ${if (verdict) "LIGHT" else "dark"}"
+    }
 
     fun needsPlate(bitmap: android.graphics.Bitmap): Boolean {
         if (bitmap.width <= 0 || bitmap.height <= 0) return false
