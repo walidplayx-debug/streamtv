@@ -1087,14 +1087,17 @@ private fun LibraryContent(
         val searchHint = if (kind == ChannelKind.Movie) "Search movies" else "Search series"
         if (liveMenu) {
             // The same list as Live TV: plain rows, section headings, the scroll bar on its edge.
-            Column(Modifier.width(250.dp).fillMaxHeight()) {
+            // A faint panel behind the list sets it apart from the posters.
+            Column(Modifier.width(250.dp).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(White.copy(alpha = .04f)).padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) {
             // The search box stays where it is; the list moves under it and fades out at its line.
-            Box(Modifier.padding(end = 8.dp, bottom = 2.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
+            Box(Modifier.padding(start = 5.dp, end = 17.dp, bottom = 4.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
             val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(
                     state = menuState,
-                    modifier = Modifier.fillMaxSize().padding(end = 8.dp)
+                    // Side room, so the focused row's growth is not cut off at the edge of the list.
+                    contentPadding = PaddingValues(start = 5.dp, end = 17.dp),
+                    modifier = Modifier.fillMaxSize()
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
@@ -1102,15 +1105,15 @@ private fun LibraryContent(
                         },
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    item { FocusRow("All", titles.size.toString(), query.isEmpty() && section == "__all", chosen("__all"), compact = true) { ui.search = ""; ui.section = "__all" } }
+                    item { FocusRow(if (kind == ChannelKind.Movie) "All movies" else "All series", titles.size.toString(), query.isEmpty() && section == "__all", Modifier.centred("__all").then(chosen("__all")), compact = true) { ui.search = ""; ui.section = "__all" } }
                     if (topRated.isNotEmpty()) {
-                        item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", chosen("__top"), compact = true) { ui.search = ""; ui.section = "__top" } }
+                        item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", Modifier.centred("__top").then(chosen("__top")), compact = true) { ui.search = ""; ui.section = "__top" } }
                     }
                     if (history.isNotEmpty()) {
-                        item { FocusRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history", chosen("__history"), compact = true) { ui.search = ""; ui.section = "__history" } }
+                        item { FocusRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history", Modifier.centred("__history").then(chosen("__history")), compact = true) { ui.search = ""; ui.section = "__history" } }
                     }
                     if (favorites.isNotEmpty()) {
-                        item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites", chosen("__favorites"), compact = true) { ui.search = ""; ui.section = "__favorites" } }
+                        item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites", Modifier.centred("__favorites").then(chosen("__favorites")), compact = true) { ui.search = ""; ui.section = "__favorites" } }
                     }
                     if (shelves.isNotEmpty()) {
                         items(shelfRows, key = { if (it is Shelf) it.key else "h:$it" }) { row ->
@@ -1259,7 +1262,8 @@ private fun PosterGrid(
                 val detail = t(current.group.ifBlank { "Other" }) +
                     (saved?.let { "  ·  " + "${formatTime((it.second - it.first).coerceAtLeast(0L))} ${t("left")}" } ?: "")
                 Text(detail, Modifier.weight(1f), color = Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${titles.size} ${t("titles")}", color = Muted, fontSize = 14.sp, maxLines = 1)
+                // A fixed slot at the row's end, so the count never moves with the words before it.
+                Text("${titles.size} ${t("titles")}", Modifier.width(110.dp), color = Muted, fontSize = 14.sp, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 LazyVerticalGrid(
@@ -1327,13 +1331,15 @@ private fun LibrarySearch(text: String, hint: String, large: Boolean = false, on
             keyboard?.hide()
         }
     }
+    // The big one has the shape and size of the list's rows ("All movies" below it).
+    val shape = if (large) RoundedCornerShape(15.dp) else CircleShape
     Row(
-        Modifier.fillMaxWidth().padding(vertical = if (large) 4.dp else 2.dp).height(if (large) 50.dp else 40.dp).clip(CircleShape)
+        Modifier.fillMaxWidth().padding(vertical = 2.dp).height(if (large) 42.dp else 40.dp).clip(shape)
             .background(if (focused || editing) FocusBrush else SolidColor(White.copy(alpha = .07f)))
-            .border(1.dp, White.copy(alpha = if (focused || editing) .5f else .10f), CircleShape)
+            .border(1.dp, White.copy(alpha = if (focused || editing) .5f else .10f), shape)
             .focusRequester(bar).onFocusChanged { focused = it.isFocused }
             .clickable { editing = true }
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = if (large) 16.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (editing) {
