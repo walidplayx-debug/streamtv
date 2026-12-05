@@ -75,7 +75,7 @@ private val CardWhite = Color.White
 private val CardMuted get() = ActivePalette.current.overlayMuted
 private val CardGlass get() = ActivePalette.current.panel
 private val CardBorder = Color(0x33FFFFFF)
-private val CardWidth = 288.dp
+private val CardWidth = 264.dp
 // One row height in every language (Arabic letters made the rows taller), and a channel card
 // as tall as its most rows (heading 28 + 8, six rows of 42 + 4, 16 above and below): it never changes size.
 private val OptionRowHeight = 42.dp
@@ -243,9 +243,9 @@ fun FlipCardDialog(
         val slide = remember { Animatable(1f) }
         LaunchedEffect(Unit) { if (anchor != null) slide.animateTo(0f, tween(320, easing = FastOutSlowInEasing)) else slide.snapTo(0f) }
         Box(
-            // Away from the video the card stays under the tab bar (27 safe area + 62 bar + 18).
+            // Away from the video the card starts right under the tab bar (27 safe area + 62 bar + 18).
             Modifier.fillMaxSize().then(if (anchor != null) Modifier else Modifier.absolutePadding(left = if (atList && !appRtl) 48.dp else 24.dp, top = if (atEnd) 24.dp else 107.dp, right = if (atList && appRtl) 48.dp else 24.dp, bottom = 24.dp)),
-            contentAlignment = if (anchor != null) androidx.compose.ui.AbsoluteAlignment.CenterLeft else if (atList) (if (appRtl) androidx.compose.ui.AbsoluteAlignment.CenterRight else androidx.compose.ui.AbsoluteAlignment.CenterLeft) else if (atEnd) Alignment.CenterEnd else Alignment.Center
+            contentAlignment = if (anchor != null) androidx.compose.ui.AbsoluteAlignment.CenterLeft else if (atList) (if (appRtl) androidx.compose.ui.AbsoluteAlignment.TopRight else androidx.compose.ui.AbsoluteAlignment.TopLeft) else if (atEnd) Alignment.CenterEnd else Alignment.TopCenter
         ) {
             Box(
                 Modifier
