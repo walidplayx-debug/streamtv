@@ -249,10 +249,13 @@ fun distinguishingLabels(channels: List<com.streamtv.data.Channel>): Map<String,
     val noise = Regex("""\s*[\(\[][^)\]]*[\)\]]""")
     val quality = setOf("hd", "fhd", "uhd", "sd", "4k", "hevc", "h265", "720p", "1080p", "2160p", "480p", "360p", "tv",
         "720", "1080", "2160", "576", "480", "360")
-    fun words(name: String) = noise.replace(name, " ").split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in quality }
+    fun words(name: String, brackets: Boolean = false) = (if (brackets) name.replace(Regex("[()\\[\\]]"), " ") else noise.replace(name, " "))
+        .split(Regex("[\\s;]+")).filter { it.isNotBlank() && it.lowercase() !in quality }
     val out = HashMap<String, String>()
     channels.filter { !it.logo.isNullOrBlank() }.groupBy { it.logo!! }.values.filter { it.size > 1 }.forEach { group ->
-        val all = group.map { words(it.name) }
+        var all = group.map { words(it.name) }
+        // Only when the names read the same without them, the words in brackets count: "arte (France)", "arte (Germany)".
+        if (all.map { it.joinToString(" ").lowercase() }.toSet().size < group.size) all = group.map { words(it.name, brackets = true) }
         // Words more than half the family has are the logo's ("beIN", "DW"); numbers always tell
         // channels apart, so they are never counted as the family's.
         val counts = all.flatMap { w -> w.filter { word -> word.any { it.isLetter() } }.map { it.lowercase() }.toSet() }.groupingBy { it }.eachCount()

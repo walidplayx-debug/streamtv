@@ -90,6 +90,15 @@ class ProviderNamesTest {
         assertEquals("7", shown[6]); assertEquals("Xtra 7", shown[15]); assertEquals("News", shown[18])
     }
 
+    @Test fun whatTellsSiblingsApartMayBeInBrackets() {
+        // One arte logo picked for all: only the brackets differ, and the tiles had no label.
+        val arte = listOf("arte (France)", "arte (Germany) HD").map { channel(it, "France", logo = "http://logo/arte.png") }
+        assertEquals(listOf("France", "Germany"), arte.map { distinguishingLabels(arte)[it.key] })
+        // When the names already differ, a tag in brackets stays out.
+        val swim = listOf("Adult Swim West [Geo-blocked]", "Adult Swim East").map { channel(it, "US", logo = "http://logo/as.png") }
+        assertEquals(listOf("West", "East"), swim.map { distinguishingLabels(swim)[it.key] })
+    }
+
     @Test fun aSportsLabelLeavesOutWhatTheLogoSaysAndPictureSizes() {
         assertEquals("HD1", sportLabelText("Sports HD1 1080"))
         assertEquals("SD4", sportLabelText("Sport SD4"))
