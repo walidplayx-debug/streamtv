@@ -2076,29 +2076,28 @@ private fun ChannelGrid(
         }
         // A thin, faint bar on the far side of the tiles (the left in Arabic) shows where in the list you are.
         ScrollIndicator(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp))
-        // ▲ CH ▼, small and quiet, half-way between the last column and the bar: CH turns the grid
-        // four rows at a time. Only when the list is longer than one such turn.
+        // ▲ CH ▼, quiet, beside the top of the bar and nearer to it than to the tiles: CH turns the
+        // grid four rows at a time. Only when the list is longer than one such turn.
         val columns = ((maxWidth - 36.dp + 16.dp) / 128.dp).toInt().coerceAtLeast(1)
         if (channels.size > columns * 4) {
-            val tilesEnd = (columns * 128).dp
-            ChannelKeyHint(Modifier.align(Alignment.CenterStart).offset(x = (tilesEnd + maxWidth - 3.dp) / 2 - 12.dp))
+            ChannelKeyHint(Modifier.align(Alignment.TopStart).offset(x = maxWidth - 3.dp - 8.dp - 24.dp, y = 12.dp))
         }
     }
     }
 }
 
-/** ▲ CH ▼ stacked, 24 dp wide, in the muted grey of quiet hints. */
+/** ▲ CH ▼ stacked, 24 dp wide, in the muted grey of quiet hints; the arrows about as wide as "CH". */
 @Composable
 private fun ChannelKeyHint(modifier: Modifier = Modifier) {
     val tint = Muted.copy(alpha = .7f)
     Column(modifier.width(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.size(7.dp, 5.dp)) {
+        Canvas(Modifier.size(12.dp, 8.dp)) {
             drawPath(Path().apply { moveTo(0f, size.height); lineTo(size.width, size.height); lineTo(size.width / 2f, 0f); close() }, tint)
         }
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(1.dp))
         Text("CH", color = tint, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Spacer(Modifier.height(3.dp))
-        Canvas(Modifier.size(7.dp, 5.dp)) {
+        Spacer(Modifier.height(1.dp))
+        Canvas(Modifier.size(12.dp, 8.dp)) {
             drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2f, size.height); close() }, tint)
         }
     }
