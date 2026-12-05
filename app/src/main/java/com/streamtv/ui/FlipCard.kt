@@ -138,6 +138,8 @@ private suspend fun FocusRequester.focusWhenReady() {
 fun FlipCardDialog(
     /** Over the playing video: on the side of the screen, with nothing dimmed. */
     atEnd: Boolean,
+    /** Live TV's channel card: on the side where the list is, with nothing dimmed. */
+    atList: Boolean = false,
     /** The PIN pad on the back; or [question], a yes/no question there instead. */
     pin: PinFace?,
     question: CardQuestion?,
@@ -157,7 +159,7 @@ fun FlipCardDialog(
     val hasFront = options != null || menu != null
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { if (atEnd) window?.setDimAmount(0f) }
+        SideEffect { if (atEnd || atList) window?.setDimAmount(0f) }
 
         // The back keeps its last words while the card turns back to the front. Before the first
         // question it is laid out empty: both faces are measured from the very first frame, so the
@@ -234,8 +236,8 @@ fun FlipCardDialog(
         val slide = remember { Animatable(1f) }
         LaunchedEffect(Unit) { if (anchor != null) slide.animateTo(0f, tween(320, easing = FastOutSlowInEasing)) else slide.snapTo(0f) }
         Box(
-            Modifier.fillMaxSize().then(if (anchor != null) Modifier else Modifier.padding(24.dp)),
-            contentAlignment = if (anchor != null) androidx.compose.ui.AbsoluteAlignment.CenterLeft else if (atEnd) Alignment.CenterEnd else Alignment.Center
+            Modifier.fillMaxSize().then(if (anchor != null) Modifier else Modifier.padding(start = if (atList) 48.dp else 24.dp, top = 24.dp, end = 24.dp, bottom = 24.dp)),
+            contentAlignment = if (anchor != null) androidx.compose.ui.AbsoluteAlignment.CenterLeft else if (atList) Alignment.CenterStart else if (atEnd) Alignment.CenterEnd else Alignment.Center
         ) {
             Box(
                 Modifier

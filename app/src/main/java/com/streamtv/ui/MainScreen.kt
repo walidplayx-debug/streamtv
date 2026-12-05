@@ -280,9 +280,12 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var closeCard by remember { mutableStateOf(false) }
     if (closeCard && prompt == null) SideEffect { closeCard = false; optionsFor = null }
     val cardChannel = if (closeCard && prompt == null) null else optionsFor
+    // On Live TV (not over the video) the card sits where the side list is, and the list gives way to it.
+    val onLiveList = !state.playing && state.tab == "Live TV"
     if (cardChannel != null || prompt != null || question != null || numberAsk != null) {
         FlipCardDialog(
             atEnd = state.playing,
+            atList = onLiveList && cardChannel != null,
             pin = prompt?.let { pinFace(it, state.pinError) },
             question = question,
             onPinSubmit = { code -> if (model.submitPin(code) && cardChannel != null) { closeCard = true } },
@@ -463,7 +466,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                     question = CardQuestion(request.subject, request.question, request.confirmLabel) { request.action(); question = null }
                 }
             }) { entry = it }
-            else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions)
+            else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, hideList = onLiveList && cardChannel != null)
         }
     }
 }
@@ -560,7 +563,7 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
 }
 
 @Composable
-private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit) {
+private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit, hideList: Boolean = false) {
     val context = LocalContext.current
     val live = remember(state.channels) { Memo.of("live", state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } } }
     // The side list's sections, divided the way Settings › Playlist says (provider, language,
@@ -629,6 +632,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     }
     Row(Modifier.fillMaxSize()) {
         val groupsState = rememberLazyListState()
+        // The channel card takes the list's place while it is open: the list fades out beneath it.
+        val listAlpha by animateFloatAsState(if (hideList) 0f else 1f, tween(180), label = "listAlpha")
         var centreKey by remember { mutableStateOf<Any?>(null) }
         CentreFocus(groupsState, centreKey)
         // While moving: the lifted entry (a country, or a region's heading) stays in the middle of the
@@ -686,7 +691,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         // The first country of each region, where the remote goes when the region opens.
         val firstFocus = remember { HashMap<String, FocusRequester>() }
         val backArmed = remember { booleanArrayOf(false) }
-        Box(Modifier.width(250.dp).fillMaxHeight().onPreviewKeyEvent { event ->
+        Box(Modifier.width(250.dp).fillMaxHeight().graphicsLayer { alpha = listAlpha }.onPreviewKeyEvent { event ->
             if (moving != null || movingRegion != null) return@onPreviewKeyEvent false
             // Its release too, or the app would also take it as going back.
             if (event.type == KeyEventType.KeyUp && event.key == Key.Back && backArmed[0]) { backArmed[0] = false; return@onPreviewKeyEvent true }
