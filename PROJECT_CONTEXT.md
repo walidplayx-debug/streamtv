@@ -89,6 +89,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Settings › Playlist: smaller rows, name cut at ~8 letters, counts with words at the row's end; OK on the playing playlist shows its address + Rename / Change link / Remove (`renamePlaylist`, `relinkPlaylist`); after a removal the focus goes to the playing playlist (a quick second OK removed the next one).
 - 537 — Settings › Playlist: names only, box of three, page as wide as the list.
 - 536 — Player bar shows the logo picked for a category.
 - 535 — Search logo keeps see-through PNGs.

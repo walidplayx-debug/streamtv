@@ -234,6 +234,18 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         )
         return
     }
+    // Renaming a playlist or changing its address, from its row in Settings › Playlist.
+    var playlistEdit by remember { mutableStateOf<Pair<String, PlaylistEntry>?>(null) }
+    playlistEdit?.let { (kind, target) ->
+        val rename = kind == "rename"
+        SingleFieldScreen(
+            title = if (rename) "Rename playlist" else "Change link", hint = if (rename) "Playlist name" else "Playlist address  https://…",
+            initial = if (rename) target.name else target.url, pin = false, error = null, saveLabel = "Save",
+            onSave = { value -> if (rename) model.renamePlaylist(target, value) else model.relinkPlaylist(target, value); playlistEdit = null },
+            onCancel = { playlistEdit = null }
+        )
+        return
+    }
     renaming?.let { target ->
         SingleFieldScreen(
             title = "Rename channel", hint = "Channel name", initial = target.name, pin = false, error = null, saveLabel = "Save",
@@ -465,7 +477,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 } else {
                     question = CardQuestion(request.subject, request.question, request.confirmLabel) { request.action(); question = null }
                 }
-            }) { entry = it }
+            }, { kind, target -> playlistEdit = kind to target }) { entry = it }
             else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, hideList = onLiveList && cardChannel != null)
         }
     }
@@ -2351,7 +2363,7 @@ private fun Globe(tint: Color, modifier: Modifier) {
 @OptIn(ExperimentalComposeUiApi::class)
 private fun SettingsContent(
     state: TvState, model: MainViewModel, section: String, onSection: (String) -> Unit,
-    onConfirm: (ConfirmRequest) -> Unit, onEntry: (String) -> Unit
+    onConfirm: (ConfirmRequest) -> Unit, onEditPlaylist: (String, PlaylistEntry) -> Unit, onEntry: (String) -> Unit
 ) {
     val context = LocalContext.current
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -2414,24 +2426,44 @@ private fun SettingsContent(
                     // Your playlists first; the one playing carries its counts (no separate "now playing" line).
                     if (state.playlists.isNotEmpty()) {
                         Text(t("Your playlists"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        // OK on the playing playlist opens its address and what can be done with it.
+                        var details by remember { mutableStateOf(false) }
+                        // After a removal the remote lands on the playing playlist, not on the next
+                        // row's Remove (a quick second OK removed that one too).
+                        val activeFocus = remember { FocusRequester() }
+                        val count = remember { intArrayOf(state.playlists.size) }
+                        LaunchedEffect(state.playlists.size) {
+                            if (state.playlists.size < count[0]) { withFrameNanos { }; runCatching { activeFocus.requestFocus() } }
+                            count[0] = state.playlists.size
+                        }
                         Spacer(Modifier.height(4.dp))
                         // Three playlists in view, the rest scroll inside: the page keeps every option
                         // on screen however many playlists are added.
-                        Column(Modifier.heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
+                        Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
                         for (item in state.playlists) {
                             val active = item.url == state.playlistUrl
                             val detail = if (!active) null else if (state.loading) t("Loading…")
-                                else "${counts[ChannelKind.Live] ?: 0}  ·  ${counts[ChannelKind.Movie] ?: 0}  ·  ${counts[ChannelKind.Series] ?: 0}"
+                                else "${counts[ChannelKind.Live] ?: 0} ${t("live")}  ·  ${counts[ChannelKind.Movie] ?: 0} ${t("movies")}  ·  ${counts[ChannelKind.Series] ?: 0} ${t("series")}"
                             // Back up on the first playlist, the page returns to its top: the title and
                             // "Your playlists" cannot take the focus, so they would stay scrolled away.
                             Box(Modifier.onFocusChanged { if (it.hasFocus && item == state.playlists.first()) pageScope.launch { pageScroll.animateScrollTo(0) } }) {
-                                PlaylistRow(item, active, { model.selectPlaylist(item) }, detail) {
+                                PlaylistRow(item, active, { if (active) details = !details else model.selectPlaylist(item) }, detail, if (active) Modifier.focusRequester(activeFocus) else Modifier) {
                                     onConfirm(ConfirmRequest("Remove this playlist?", item.name, "Remove") { model.removePlaylist(item) })
                                 }
                             }
                         }
                         }
-                        Spacer(Modifier.height(10.dp))
+                        state.playlists.firstOrNull { it.url == state.playlistUrl }?.takeIf { details }?.let { playing ->
+                            Text(playing.url, color = Muted, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                WhiteButton("Rename playlist") { onEditPlaylist("rename", playing) }
+                                if (playing.url.startsWith("http")) WhiteButton("Change link") { onEditPlaylist("relink", playing) }
+                                WhiteButton("Remove") {
+                                    onConfirm(ConfirmRequest("Remove this playlist?", playing.name, "Remove") { details = false; model.removePlaylist(playing) })
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
                     } else {
                         Text(t("Add a playlist"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
@@ -2456,7 +2488,7 @@ private fun SettingsContent(
                     }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
                     // How the Live TV side list divides the channels.
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(10.dp))
                     Text(t("Group channels by"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     for (pair in GroupMode.entries.chunked(4)) {
@@ -2558,33 +2590,31 @@ private fun SettingsContent(
 }
 
 @Composable
-private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, onRemove: () -> Unit) {
+private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, modifier: Modifier = Modifier, onRemove: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     var removeFocused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onOpen)
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
+            modifier.weight(1f).clip(RoundedCornerShape(15.dp))
                 .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (active) .12f else .05f)))
                 .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // The playing list: a mint dot before its name.
-                    if (active) Box(Modifier.padding(end = 8.dp).size(8.dp).clip(CircleShape).background(ActivePalette.current.number))
-                    Text(entry.name, Modifier.weight(1f, fill = false), color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    // The playing list's channel counts, beside its name.
-                    detail?.let { Text("  ·  $it", color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1) }
-                }
-            }
+            // The playing list: a mint dot before its name.
+            if (active) Box(Modifier.padding(end = 8.dp).size(8.dp).clip(CircleShape).background(ActivePalette.current.number))
+            // About eight letters of the name; the rest of the row is for the counts.
+            Text(if (entry.name.length > 9) entry.name.take(8) + "…" else entry.name, color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Spacer(Modifier.weight(1f))
+            // The playing list's channel counts, at the far end of the row.
+            detail?.let { Text(it, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         Spacer(Modifier.width(10.dp))
         Box(
-            Modifier.clip(RoundedCornerShape(15.dp)).background(if (removeFocused) Color(0xFFFF6B5E) else White.copy(alpha = .05f))
+            Modifier.fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(if (removeFocused) Color(0xFFFF6B5E) else White.copy(alpha = .05f))
                 .onFocusChanged { removeFocused = it.isFocused }.clickable(onClick = onRemove)
-                .padding(horizontal = 16.dp, vertical = 19.dp),
+                .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(t("Remove"), color = if (removeFocused) White else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)

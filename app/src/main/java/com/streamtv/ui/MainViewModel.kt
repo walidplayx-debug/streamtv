@@ -504,6 +504,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(playlists = updated, playlistName = name)
         viewModelScope.launch { preferences.savePlaylists(updated.map { "${it.name}\t${it.url}" }.toSet()) }
     }
+    /** A saved playlist under a new name; a blank name keeps the old one. */
+    fun renamePlaylist(entry: PlaylistEntry, name: String) {
+        val value = name.trim().ifBlank { return }
+        val updated = _state.value.playlists.map { if (it.url == entry.url) it.copy(name = value) else it }
+        val active = entry.url == _state.value.playlistUrl
+        _state.value = _state.value.copy(playlists = updated, playlistName = if (active) value else _state.value.playlistName)
+        viewModelScope.launch { preferences.savePlaylists(updated.map { "${it.name}\t${it.url}" }.toSet()) }
+    }
+
+    /** A saved playlist at a new address; the playing one loads again from it. */
+    fun relinkPlaylist(entry: PlaylistEntry, url: String) {
+        val value = url.trim()
+        if (!value.startsWith("http://") && !value.startsWith("https://")) {
+            _state.value = _state.value.copy(error = "Enter a valid http(s) playlist URL")
+            return
+        }
+        if (value == entry.url) return
+        val moved = entry.copy(url = value)
+        val updated = _state.value.playlists.filterNot { it.url == value }.map { if (it.url == entry.url) moved else it }
+        _state.value = _state.value.copy(playlists = updated)
+        viewModelScope.launch { preferences.savePlaylists(updated.map { "${it.name}\t${it.url}" }.toSet()) }
+        if (entry.url == _state.value.playlistUrl) selectPlaylist(moved)
+    }
+
     fun removePlaylist(entry: PlaylistEntry) {
         val updated = _state.value.playlists.filterNot { it.url == entry.url }
         val wasActive = entry.url == _state.value.playlistUrl
