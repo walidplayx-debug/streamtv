@@ -1148,14 +1148,17 @@ private fun LibraryContent(
                     } else {
                     item { Text(t("GENRES"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
                     items(genres.toList(), key = { it.first }) { (genre, list) ->
-                        FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre).then(chosen(genre))) { ui.search = ""; ui.section = genre }
+                        FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre).then(chosen(genre)), compact = true) { ui.search = ""; ui.section = genre }
                     }
                     }
                 }
                 ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
             }
             }
-            Spacer(Modifier.width(22.dp))
+            // A thin line between the list and the posters, fading out at both ends.
+            Box(Modifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(1.5.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color.Transparent, White.copy(alpha = .22f), Color.Transparent))))
+            }
         } else {
         // A floating card of dark glass that never goes away.
         Box(
