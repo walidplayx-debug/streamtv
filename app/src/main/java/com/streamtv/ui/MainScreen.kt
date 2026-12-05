@@ -2648,8 +2648,8 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
                 .padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // The playing list: a mint dot before its name.
-            if (active) Box(Modifier.padding(end = 8.dp).size(8.dp).clip(CircleShape).background(ActivePalette.current.number))
+            // The playing list: the same chosen ring as every other choice in the app.
+            if (active) RadioMark(true, Modifier.padding(end = 10.dp), ink = if (focused) OnFocus else null)
             // About eight letters of the name; the rest of the row is for the counts.
             Text(if (entry.name.length > 9) entry.name.take(8) + "…" else entry.name, color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Spacer(Modifier.weight(1f))
