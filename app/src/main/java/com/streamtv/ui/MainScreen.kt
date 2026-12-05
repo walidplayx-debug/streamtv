@@ -1049,6 +1049,10 @@ private fun LibraryContent(
         val menuState = rememberLazyListState()
         var centreKey by remember { mutableStateOf<Any?>(null) }
         CentreFocus(menuState, centreKey)
+        // On the first row ("All") the list goes right back to its top, whatever the centring left.
+        LaunchedEffect(centreKey) {
+            if (centreKey == "__all") { withFrameNanos { }; menuState.animateScrollToItem(0) }
+        }
         fun Modifier.centred(key: String) = onFocusChanged { if (it.hasFocus) centreKey = key }
         // The entry whose titles the grid shows (Action, Top rated…): Back from a poster comes back to it.
         val chosenFocus = remember { FocusRequester() }
@@ -1152,12 +1156,13 @@ private fun LibraryContent(
                     }
                     }
                 }
-                ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
             }
             }
-            // A thin line between the list and the posters, fading out at both ends.
+            // A thin line between the list and the posters, fading out at both ends; the scroll
+            // bar rides on it, faint, from the height of the search box.
             Box(Modifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(1.5.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color.Transparent, White.copy(alpha = .22f), Color.Transparent))))
+                Box(Modifier.width(1.5.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color.Transparent, White.copy(alpha = .12f), Color.Transparent))))
+                ScrollIndicator(menuState, Modifier.fillMaxHeight().padding(vertical = 4.dp))
             }
         } else {
         // A floating card of dark glass that never goes away.
