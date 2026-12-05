@@ -119,6 +119,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
+- Settings pages, kept as an alternative the owner liked (6 Dec): instead of the name beside the page, a small breadcrumb line above it, "‹ Settings | Playlist" (13sp, the section name bold). Built instead: the name beside the page ("B side").
 - Top bar: a movement as the focus goes from tab to tab (5 Dec). Owner wants it **later**; options shown: jump (now), glide (recommended), stretch, fade.
 - Opening screen: the owner dislikes the three dots, but turned down a line, a filling line, a ring, a breathing logo and small text ("too ordinary"). Dropped for now; bring bolder ideas only if he asks again.
 - Simpler wording for the "Can't play" message on a "[Geo-blocked]" channel (for example "This channel does not work in your country"). The owner kept the current style.
