@@ -1087,16 +1087,15 @@ private fun LibraryContent(
         val searchHint = if (kind == ChannelKind.Movie) "Search movies" else "Search series"
         if (liveMenu) {
             // The same list as Live TV: plain rows, section headings, the scroll bar on its edge.
-            // A faint panel behind the list sets it apart from the posters.
-            Column(Modifier.width(250.dp).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(White.copy(alpha = .04f)).padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) {
+            Column(Modifier.width(250.dp).fillMaxHeight()) {
             // The search box stays where it is; the list moves under it and fades out at its line.
-            Box(Modifier.padding(start = 5.dp, end = 17.dp, bottom = 4.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
+            Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
             val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(
                     state = menuState,
                     // Side room, so the focused row's growth is not cut off at the edge of the list.
-                    contentPadding = PaddingValues(start = 5.dp, end = 17.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp),
                     modifier = Modifier.fillMaxSize()
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
