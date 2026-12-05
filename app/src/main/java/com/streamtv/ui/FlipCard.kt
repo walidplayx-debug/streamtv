@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,6 +158,8 @@ fun FlipCardDialog(
     number: NumberAsk? = null
 ) {
     val hasFront = options != null || menu != null
+    // The dialog's own window does not take the app's right-to-left direction, so it is read out here.
+    val appRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { if (atEnd || atList) window?.setDimAmount(0f) }
@@ -236,8 +239,8 @@ fun FlipCardDialog(
         val slide = remember { Animatable(1f) }
         LaunchedEffect(Unit) { if (anchor != null) slide.animateTo(0f, tween(320, easing = FastOutSlowInEasing)) else slide.snapTo(0f) }
         Box(
-            Modifier.fillMaxSize().then(if (anchor != null) Modifier else Modifier.padding(start = if (atList) 48.dp else 24.dp, top = 24.dp, end = 24.dp, bottom = 24.dp)),
-            contentAlignment = if (anchor != null) androidx.compose.ui.AbsoluteAlignment.CenterLeft else if (atList) Alignment.CenterStart else if (atEnd) Alignment.CenterEnd else Alignment.Center
+            Modifier.fillMaxSize().then(if (anchor != null) Modifier else Modifier.absolutePadding(left = if (atList && !appRtl) 48.dp else 24.dp, top = 24.dp, right = if (atList && appRtl) 48.dp else 24.dp, bottom = 24.dp)),
+            contentAlignment = if (anchor != null) androidx.compose.ui.AbsoluteAlignment.CenterLeft else if (atList) (if (appRtl) androidx.compose.ui.AbsoluteAlignment.CenterRight else androidx.compose.ui.AbsoluteAlignment.CenterLeft) else if (atEnd) Alignment.CenterEnd else Alignment.Center
         ) {
             Box(
                 Modifier
