@@ -2317,7 +2317,7 @@ private fun SettingsContent(
     }
     // The sections as a list in the middle. Moving over them opens nothing: a section opens its
     // own page only when OK is pressed on it, and Back brings the list back on that section.
-    val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Appearance", "Parental control", "About")
+    val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Parental control", "About")
     // One focus target per row that never changes, so opening a section does not rebuild its row.
     val rows = remember { sections.associateWith { FocusRequester() } }
     val pageScope = rememberCoroutineScope()
@@ -2457,26 +2457,6 @@ private fun SettingsContent(
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
-                }
-                // The focus colour of every list and menu: a colour, then how light it is.
-                "Appearance" -> {
-                    val hue = state.focusColour.substringBefore(':')
-                    val shade = state.focusColour.substringAfter(':').toIntOrNull() ?: 0
-                    Text(t("Highlight colour"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        for ((key, label) in listOf("white" to "White", "green" to "Green", "red" to "Red", "trueblue" to "Blue")) {
-                            ChoiceBox(t(label), hue == key, Modifier.weight(1f), centred = true) { model.setFocusColour(key, shade) }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(t("Shade"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf("Light", "Medium", "Dark").forEachIndexed { i, label ->
-                            ChoiceBox(t(label), shade == i, Modifier.weight(1f)) { model.setFocusColour(hue, i) }
-                        }
-                        Spacer(Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(24.dp))
                 }
                 // Compact rows, each one reachable with the remote; the action sits on its own row.
                 "Parental control" -> {

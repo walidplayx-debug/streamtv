@@ -288,12 +288,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.language.collect { code -> _state.value = _state.value.copy(language = code) }
         }
-        viewModelScope.launch {
-            preferences.focusColour.collect { choice ->
-                _state.value = _state.value.copy(focusColour = choice)
-                ActivePalette.current = paletteWithFocus(choice.substringBefore(':'), choice.substringAfter(':').toIntOrNull() ?: 0)
-            }
-        }
+        // The highlight is always green, medium (no longer a choice).
+        ActivePalette.current = paletteWithFocus("green", 1)
         viewModelScope.launch {
             preferences.groupMode.collect { mode -> _state.value = _state.value.copy(groupMode = mode) }
         }
@@ -328,9 +324,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // The old choice in the side list belongs to the old sections; start again from the top.
         _state.value = _state.value.copy(groupMode = mode, searchQuery = "")
         viewModelScope.launch { preferences.saveGroupMode(mode) }
-    }
-    fun setFocusColour(hue: String, shade: Int) {
-        viewModelScope.launch { preferences.saveFocusColour("$hue:$shade") }
     }
     fun setLanguage(code: String) {
         _state.value = _state.value.copy(language = code)
