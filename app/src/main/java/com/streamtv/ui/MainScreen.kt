@@ -2419,8 +2419,12 @@ private fun SettingsContent(
                             val active = item.url == state.playlistUrl
                             val detail = if (!active) null else if (state.loading) t("Loading…")
                                 else "${counts[ChannelKind.Live] ?: 0} ${t("live")}  ·  ${counts[ChannelKind.Movie] ?: 0} ${t("movies")}  ·  ${counts[ChannelKind.Series] ?: 0} ${t("series")}"
-                            PlaylistRow(item, active, { model.selectPlaylist(item) }, detail) {
-                                onConfirm(ConfirmRequest("Remove this playlist?", item.name, "Remove") { model.removePlaylist(item) })
+                            // Back up on the first playlist, the page returns to its top: the title and
+                            // "Your playlists" cannot take the focus, so they would stay scrolled away.
+                            Box(Modifier.onFocusChanged { if (it.hasFocus && item == state.playlists.first()) pageScope.launch { pageScroll.animateScrollTo(0) } }) {
+                                PlaylistRow(item, active, { model.selectPlaylist(item) }, detail) {
+                                    onConfirm(ConfirmRequest("Remove this playlist?", item.name, "Remove") { model.removePlaylist(item) })
+                                }
                             }
                         }
                         Spacer(Modifier.height(10.dp))
