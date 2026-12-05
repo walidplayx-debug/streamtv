@@ -82,14 +82,15 @@ All of this is on `main`. For each, the commit message says what the owner asked
 - **Settings › Playlist** (537): a playlist shows its name only (no address); the playing one has a mint dot and short counts ("11480 · 5 · 0"); the playlists sit in a box of three that scrolls inside, so the page keeps every option on screen; the page is as wide as the settings list. Back up to the first playlist returns the page to its top (534). Unnamed playlists are stored as "Playlist N" in English (not translated; the owner was told).
 - **Movies and Series:** always left to right, side list as wide as Live TV's; search box fixed; no darkened posters; no preview picture on the film bar.
 - **Live TV:** the channel card opens beside the side list (Arabic too); Back from the tiles returns to the chosen country even with its region closed (532; owner confirmed it works); back from a channel the grid and tile names stay still (529).
-- **Light tile for dark logos** (`LogoTone.plate` in `ChannelLogo.kt`, tested in `LogoToneTest`): light tile when average lightness < 0.36 or dark share > **0.25** (was 0.35; CNBC 0.32 needed it, Univision 0.19 stays dark, decided with the owner). vevo retro rock (red letters, d = 0) stays on the dark tile, accepted.
+- **Light tile for dark logos** (`LogoTone.plate` in `ChannelLogo.kt`, tested in `LogoToneTest`): light tile when average lightness < 0.36 or dark share > **0.25** (was 0.35; CNBC 0.32 needed it, Univision 0.19 stays dark, decided with the owner). vevo retro rock (red letters, d = 0) stays on the dark tile, accepted. A logo filling 90%+ of its picture never gets the light tile (it has its own background).
 - **Search logo** (535): a PNG/SVG/WebP original is used instead of Bing's JPEG thumbnail, so see-through logos have no white square (`LogoSearch.picturePick`, tested). Logos already picked keep their white square until picked again.
 - **Player bar logo** (536): a logo picked for a whole category now shows in the live player's bar too (`playingChannel` in `MainViewModel.kt`, tested in `PlayingLogoTest`).
 - **Not built (owner declined):** a new Settings layout; a new Playlist page design beyond the above; showing US stations as "FOX 13 Memphis" instead of call signs.
 
 ## Latest changes
 (Newest first; one or two lines per push.)
-- next — Settings › Playlist: smaller rows, name cut at ~8 letters, counts with words at the row's end; OK on the playing playlist shows its address + Rename / Change link / Remove (`renamePlaylist`, `relinkPlaylist`); after a removal the focus goes to the playing playlist (a quick second OK removed the next one).
+- next — Light tile: a logo that fills 90%+ of its picture (its own background, e.g. Al Arabiya's navy square, BBC's red square) keeps the dark tile (`LogoTone.plate(filled)`, tested). Owner said to try it and will ask to undo if it looks worse.
+- 539 — Settings › Playlist: smaller rows, name cut at ~8 letters, counts with words at the row's end; OK on the playing playlist shows its address + Rename / Change link / Remove (`renamePlaylist`, `relinkPlaylist`); after a removal the focus goes to the playing playlist (a quick second OK removed the next one).
 - 537 — Settings › Playlist: names only, box of three, page as wide as the list.
 - 536 — Player bar shows the logo picked for a category.
 - 535 — Search logo keeps see-through PNGs.

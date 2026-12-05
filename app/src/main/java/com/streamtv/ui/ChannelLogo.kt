@@ -225,14 +225,17 @@ object LogoTone {
             if (l < .22) dark++
         }
         if (drawn < steps) return false
-        return plate(light / drawn, dark.toFloat() / drawn)
+        return plate(light / drawn, dark.toFloat() / drawn, drawn.toFloat() / (steps * steps))
     }
 
     /**
      * A light tile for a logo that is dark on average, or whose dark points are a quarter or more
      * of it: CNBC (0.32) needs one, Univision's grey words (0.19) read well on the dark tile.
+     * A logo that fills its picture (`filled`, 0.9 or more) brings its own background, like Al
+     * Arabiya's navy square, and keeps the dark tile.
      */
-    fun plate(light: Double, darkShare: Float): Boolean = light < .36 || darkShare > .25f
+    fun plate(light: Double, darkShare: Float, filled: Float = 0f): Boolean =
+        filled < .9f && (light < .36 || darkShare > .25f)
 }
 
 /**
