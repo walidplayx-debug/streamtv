@@ -21,6 +21,8 @@ class TileNameCacheTest {
         assertNotEquals(print, TileNameCache.fingerprint(list.reversed(), "ar"))
         assertNotEquals(print, TileNameCache.fingerprint(listOf(list[0].copy(logo = "http://l/other.png"), list[1]), "ar"))
         assertNotEquals(print, TileNameCache.fingerprint(listOf(list[0].copy(name = "2M"), list[1]), "ar"))
+        // A new app version may name tiles differently (owner, 6 Dec: "576p" stayed after its fix).
+        assertNotEquals(TileNameCache.fingerprint(list, "ar", version = 1), TileNameCache.fingerprint(list, "ar", version = 2))
     }
 
     @Test fun aListSavedIsReadBackAfterARestart() {

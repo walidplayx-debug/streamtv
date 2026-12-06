@@ -9,7 +9,8 @@ import java.util.concurrent.ConcurrentHashMap
  * them out takes seconds for a big list on a TV, and the grid used to change a few seconds after it
  * appeared (labels and badges arriving, logos shrinking). Now a list is worked out once and read
  * back at start. A list is known by a fingerprint of what the results depend on (keys, names, logos,
- * categories, app language): a new playlist, a picked logo or another language makes a new one.
+ * categories, app language, app version): a new playlist, a picked logo, another language or an
+ * update makes a new one.
  */
 object TileNameCache {
     /** One list: each channel's clean name, label and badge, in the list's order ("" for none). */
@@ -18,8 +19,9 @@ object TileNameCache {
     private val known = ConcurrentHashMap<String, Entry>()
     private const val KEPT = 40
 
-    fun fingerprint(channels: List<Channel>, language: String): String {
-        var h = 1125899906842597L xor language.hashCode().toLong()
+    /** The app's version counts too: a new one may work names out differently, so lists kept by the old one go. */
+    fun fingerprint(channels: List<Channel>, language: String, version: Int = com.streamtv.BuildConfig.VERSION_CODE): String {
+        var h = (1125899906842597L xor language.hashCode().toLong()) * 31 + version
         for (c in channels) {
             h = 31 * h + c.key.hashCode()
             h = 31 * h + c.name.hashCode()
