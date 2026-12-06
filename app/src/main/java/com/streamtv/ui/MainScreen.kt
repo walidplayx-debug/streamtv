@@ -1703,7 +1703,8 @@ private fun EpisodeCard(episode: Episode, fallback: String?, progress: Float?, m
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.08f else 1f, spring(dampingRatio = .7f, stiffness = 380f), label = "episodeScale")
     Column(
-        modifier.zIndex(if (focused) 1f else 0f).scale(scale).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
+        modifier.zIndex(if (focused) 1f else 0f).scale(scale)
+            .then(if (preview != null) Modifier.onGloballyPositioned { PreviewHandoff.rect = it.boundsInWindow() } else Modifier).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
     ) {
         Box(
@@ -1987,12 +1988,17 @@ private fun ChannelGrid(
     LaunchedEffect(focusedKey, gridFocused) {
         stopPreview()
         if (!gridFocused) return@LaunchedEffect
-        delay(1500)
+        delay(2000)
         val channel = channels.firstOrNull { it.key == focusedKey } ?: return@LaunchedEffect
-        previewPlayer[0] = Players.create(previewContext).apply {
-            setMediaSource(Players.stream(previewContext, channel.url)); prepare(); playWhenReady = true
+        val player = Players.create(previewContext).apply {
+            volume = 0f; setMediaSource(Players.stream(previewContext, channel.url)); prepare(); playWhenReady = true
         }
+        previewPlayer[0] = player
         previewKey = channel.key
+        // The sound comes up over a second; after 30 s the preview stops by itself.
+        repeat(10) { delay(100); player.volume = (it + 1) / 10f }
+        delay(29_000)
+        stopPreview()
     }
     DisposableEffect(Unit) { onDispose { previewPlayer[0]?.release(); previewPlayer[0] = null } }
     // Channels that share one logo (one channel in several languages or regions) are labelled with
@@ -2122,7 +2128,15 @@ private fun ChannelGrid(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             gridItems(channels, key = { it.key }) { channel ->
-                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }, preview = if (channel.key == previewKey) previewPlayer[0] else null) { stopPreview(); if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
+                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }, preview = if (channel.key == previewKey) previewPlayer[0] else null) {
+                    // preview: OK hands the playing preview to the full-screen player (see PreviewHandoff).
+                    val playing = previewPlayer[0]
+                    if (onOpen == null && channel.key == previewKey && playing != null) {
+                        playing.volume = 1f
+                        PreviewHandoff.give(playing, channel.url); previewPlayer[0] = null; previewKey = null
+                    } else stopPreview()
+                    if (onOpen != null) onOpen(channel) else model.select(channel, channels, title)
+                }
             }
         }
         // A thin, faint bar 22 dp past the last column (the left in Arabic) shows where in the list you are.
@@ -2153,6 +2167,21 @@ private fun ChannelKeyHint(modifier: Modifier = Modifier) {
         Canvas(Modifier.size(12.dp, 8.dp)) {
             drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2f, size.height); close() }, tint)
         }
+    }
+}
+
+/** TRIAL: a tile's preview player handed to the full-screen player, and where the tile was, so the
+ *  picture grows from it without stopping. A player nobody takes is released. */
+object PreviewHandoff {
+    private var player: androidx.media3.exoplayer.ExoPlayer? = null
+    private var url: String? = null
+    var rect: androidx.compose.ui.geometry.Rect? = null
+    fun give(player: androidx.media3.exoplayer.ExoPlayer, url: String) { this.player?.release(); this.player = player; this.url = url }
+    fun take(url: String): Pair<androidx.media3.exoplayer.ExoPlayer, androidx.compose.ui.geometry.Rect?>? {
+        val found = player; player = null
+        if (found == null) return null
+        if (this.url != url) { found.release(); return null }
+        return found to rect
     }
 }
 

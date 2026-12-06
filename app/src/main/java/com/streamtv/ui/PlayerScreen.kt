@@ -144,7 +144,13 @@ fun PlayerScreen(
     // One player for the whole time the player is open: a channel change hands it the new stream
     // (below). A new player per channel, with the old one shut down on the main thread, held the
     // screen for a moment on every change: the bar's name trembled and zapping felt laggy.
-    val player = remember { Players.create(context) }
+    // TRIAL: opened from a tile's live preview, the same player carries on (no new start) and its
+    // picture grows from where the tile was to the whole screen, as a small video does on YouTube.
+    val handoff = remember { PreviewHandoff.take(channel.url) }
+    val player = remember { handoff?.first ?: Players.create(context) }
+    var growing by remember { mutableStateOf(handoff != null) }
+    val grow = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { if (handoff != null) { grow.animateTo(1f, tween(300)); growing = false } }
     // The sound in the app's language when a channel offers several (Arabic and English commentary, say).
     val soundLanguage = LocalAppLanguage.current
     LaunchedEffect(player, soundLanguage) {
@@ -321,6 +327,7 @@ fun PlayerScreen(
 
     // A channel change (and the first channel): the same player takes the new stream at its live
     // point; a retry still pending for the previous channel is dropped.
+    val handoffUsed = remember { booleanArrayOf(false) }
     LaunchedEffect(channel.url) {
         retryJob[0]?.cancel()
         failed = false
@@ -331,6 +338,12 @@ fun PlayerScreen(
         autoRetries = 0
         // Another channel: its first picture comes on black, not on the last one's frozen frame.
         playerView[0]?.setKeepContentOnPlayerReset(false)
+        // TRIAL: the preview's stream is already this channel: it carries on.
+        if (handoff != null && player.currentMediaItem != null && !handoffUsed[0]) {
+            handoffUsed[0] = true
+            buffering = player.playbackState != Player.STATE_READY
+            return@LaunchedEffect
+        }
         player.stop()
         player.setMediaSource(Players.stream(context, channel.url))
         player.prepare()
@@ -630,7 +643,7 @@ fun PlayerScreen(
                     playerView[0] = this
                     // Never shown: subtitles are drawn by the app's own view below.
                     subtitleView?.visibility = android.view.View.GONE
-                    this.player = player
+                    if (!growing) this.player = player
                     // The screen stays on while a channel is on screen, not while browsing menus.
                     keepScreenOn = true
                     useController = false
@@ -639,8 +652,27 @@ fun PlayerScreen(
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 }
             },
-            update = { it.player = player }
+            update = { it.player = if (growing) null else player }
         )
+        // TRIAL: while it grows, the picture is on a TextureView (it can be scaled); then the usual view takes it.
+        if (growing) handoff?.second?.let { from ->
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
+                AndroidView(
+                    factory = { android.view.TextureView(it).also { view -> player.setVideoTextureView(view) } },
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        val t = grow.value
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                        scaleX = (from.width / w) + (1f - from.width / w) * t
+                        scaleY = (from.height / h) + (1f - from.height / h) * t
+                        translationX = from.left * (1f - t)
+                        translationY = from.top * (1f - t)
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(((1f - t) * 40f).dp)
+                        clip = true
+                    }
+                )
+            }
+        }
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = {
