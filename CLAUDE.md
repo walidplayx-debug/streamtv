@@ -37,6 +37,11 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   style. When asked to change these, change size or spacing, not the style.
 - **Tips never cover content:** above the player's channel bar, under the channel grid.
 - **Side lists keep the focused row in the middle** while moving.
+- **One design language (owner, 6 Dec):** one shape everywhere, the pill of the tab bar; a set of
+  controls sits together in one frame like the tab bar, not one box each; controls side by side
+  have the same width and height (44 dp); short words ("Rename", not "Rename playlist"), no
+  explaining the obvious; few type sizes and colours. Never drop or restyle something the owner
+  settled while redesigning around it (the framed M3U/Xtream/File/Reload row was lost once).
 - **Proposals:** show them as pictures or short videos sent in the chat (the owner reads on a
   phone where interactive previews do not appear): the current look, then 3–4 options and one
   recommendation. Do not explain at length.
