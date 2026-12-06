@@ -2524,8 +2524,8 @@ private fun SettingsContent(
                         // on screen however many playlists are added.
                         // All the playlists in one frame, like the tab bar; while one is being edited, only that one.
                         // Edit grows this same frame downwards, with the address and options inside it.
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(27.dp)).background(Glass.copy(alpha = .72f)).padding(5.dp)
-                            .animateContentSize(tween(220))) {
+                        // No clip on the frame: a focused or pressed pill grows a little and must not be cut.
+                        Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).background(Glass.copy(alpha = .72f), RoundedCornerShape(27.dp)).padding(5.dp)) {
                         Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
                         for (item in state.playlists.filter { details == null || it.url == details }) {
                             val active = item.url == state.playlistUrl
@@ -2559,8 +2559,8 @@ private fun SettingsContent(
                         Spacer(Modifier.height(8.dp))
                     }
                     Row(
-                        Modifier.fillMaxWidth().clip(CircleShape)
-                            .background(Glass.copy(alpha = .72f)).padding(5.dp),
+                        Modifier.fillMaxWidth()
+                            .background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FocusPill("M3U", false, Modifier.weight(1f)) { if (!state.loading) onEntry("playlist") }
@@ -2600,7 +2600,7 @@ private fun SettingsContent(
                 "TV guide" -> {
                     SettingsRow("XMLTV guide URL", state.epgUrl.ifBlank { "Optional programme guide · not set" })
                     Spacer(Modifier.height(14.dp))
-                    Row(Modifier.fillMaxWidth().clip(CircleShape).background(Glass.copy(alpha = .72f)).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
                         FocusPill("Edit link", false, Modifier.weight(1f)) { onEntry("epg") }
                         if (state.epgUrl.isNotBlank()) FocusPill("Reload", false, Modifier.weight(1f)) { model.loadEpg() }
                         // Off until an address is set again; the playlist's own guide does not come back by itself.
@@ -2739,7 +2739,8 @@ internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Colo
 /** One frame around a set of choices, like the tab bar: rows of pills inside, no box per choice. */
 @Composable
 private fun ChoiceFrame(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(27.dp)).background(Glass.copy(alpha = .72f)).padding(5.dp), content = content)
+    // No clip: a focused or pressed choice must not be cut at the frame's edge.
+    Column(Modifier.fillMaxWidth().background(Glass.copy(alpha = .72f), RoundedCornerShape(27.dp)).padding(5.dp), content = content)
 }
 
 /** A box to pick one of several (a language): a ring before each, filled on the chosen one. */
