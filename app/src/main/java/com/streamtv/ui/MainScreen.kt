@@ -64,7 +64,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -2477,7 +2476,7 @@ private fun SettingsContent(
     } else {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pageScroll = rememberScrollState()
-        // Language is a narrow wheel; Parental control has its list beside its rows.
+        // Language is a narrow list; Parental control is wider for its logo tiles.
         Box(Modifier.width(when (section) { "Language" -> 360.dp; "Parental control" -> 680.dp; else -> 540.dp }).fillMaxHeight()) {
         // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
@@ -2615,7 +2614,7 @@ private fun SettingsContent(
                 "Sleep timer" -> {
                     SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
                 }
-                "Language" -> LanguageWheel(state.language) { model.setLanguage(it) }
+                "Language" -> LanguageList(state.language) { model.setLanguage(it) }
                 // Tabs + logo tiles (owner's pick, 6 Dec): the focused tab's channels show under it at once.
                 // Down or OK enters them, Back returns to its tab.
                 "Parental control" -> {
@@ -2749,56 +2748,36 @@ internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Colo
  * The sleep timer as a line from now to three hours, like a film's bar: Left / Right move the end
  * a quarter of an hour; the time it stops at is written above. Off sets it back to nothing.
  */
+/** Each language's English name, grey beside its own (none beside English): found even when its script is unread. */
+private val LanguageEnglishNames = mapOf("fr" to "French", "ar" to "Arabic", "es" to "Spanish", "ru" to "Russian", "zh" to "Chinese",
+    "tr" to "Turkish", "de" to "German", "pt" to "Portuguese", "nl" to "Dutch")
+
 /**
- * Settings › Language as a wheel (owner's pick, 6 Dec): the focused language stays in the middle,
- * its neighbours smaller and fainter; Up/Down turn it round (after the last comes the first) and
- * only OK changes the language. The chosen one carries the ring.
+ * Settings › Language as one list (owner's pick, 6 Dec, after the wheel): every language in its own
+ * words with its English name beside it; the chosen one carries the ring and takes the focus first.
  */
 @Composable
-private fun LanguageWheel(current: String, onPick: (String) -> Unit) {
-    val n = AppLanguages.size
-    var at by remember { mutableStateOf(AppLanguages.indexOfFirst { it.first == current }.coerceAtLeast(0)) }
-    val turn = remember { Animatable(at.toFloat()) }
-    var focused by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val (pressed, press) = rememberPress { onPick(AppLanguages[at.mod(n)].first) }
-    val step = with(LocalDensity.current) { 44.dp.toPx() }
-    Box(
-        Modifier.fillMaxWidth().height(232.dp).clipToBounds()
-            .onFocusChanged { focused = it.isFocused }
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                at += when (event.key) { Key.DirectionUp -> -1; Key.DirectionDown -> 1; else -> return@onPreviewKeyEvent false }
-                scope.launch { turn.animateTo(at.toFloat(), tween(160, easing = FastOutSlowInEasing)) }
-                true
-            }
-            // No system focus box over the whole wheel (it drew a dark square): the middle pill shows the focus.
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = press),
-        contentAlignment = Alignment.Center
-    ) {
-        // The fixed middle pill: the focus colour while the wheel has the focus.
-        Box(Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(48.dp).clip(CircleShape)
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .06f)))
-            .border(1.dp, White.copy(alpha = if (focused) .4f else .1f), CircleShape))
-        val base = kotlin.math.floor(turn.value).toInt()
-        for (k in -3..3) {
-            val (code, name) = AppLanguages[(base + k).mod(n)]
+private fun LanguageList(current: String, onPick: (String) -> Unit) {
+    val chosen = remember { FocusRequester() }
+    LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; runCatching { chosen.requestFocus() } }
+    ChoiceFrame {
+        for ((code, name) in AppLanguages) key(code) {
+            var focused by remember { mutableStateOf(false) }
+            val (pressed, press) = rememberPress { onPick(code) }
             Row(
-                Modifier.graphicsLayer {
-                    val d = kotlin.math.abs(base + k - turn.value)
-                    translationY = (base + k - turn.value) * step
-                    val s = 1f - .2f * d.coerceAtMost(1f) - .1f * (d - 1f).coerceIn(0f, 1f)
-                    scaleX = s; scaleY = s
-                    alpha = (1f - .4f * d).coerceIn(0f, 1f)
-                },
+                (if (code == current) Modifier.focusRequester(chosen) else Modifier)
+                    .fillMaxWidth().padding(vertical = 2.dp).height(36.dp).clip(CircleShape)
+                    .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (code == current) .08f else 0f)))
+                    .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val middle = base + k == at
                 if (code == current) {
-                    RadioMark(true, ink = if (middle && focused) OnFocus else null, size = 16.dp)
+                    RadioMark(true, ink = if (focused) OnFocus else null)
                     Spacer(Modifier.width(10.dp))
                 }
-                Text(name, color = if (middle && focused) OnFocus else White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(name, Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(LanguageEnglishNames[code].orEmpty(), color = if (focused) OnFocus.copy(alpha = .8f) else Muted, fontSize = 14.sp, maxLines = 1)
             }
         }
     }
