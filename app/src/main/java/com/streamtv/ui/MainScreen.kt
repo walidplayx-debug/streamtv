@@ -580,9 +580,10 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
         val label = t(text)
         var fontSize by remember(label) { mutableStateOf(16f) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // The open tab carries the app's chosen ring beside its word (no fill).
+            // The open tab carries the app's green chosen ring beside its word (no fill). Under the
+            // focus pill there is no ring: it appears as the pill shrinks into it (its room is kept).
             if (selected) {
-                RadioMark(true, Modifier.onGloballyPositioned { markAt = it.boundsInWindow().center }, ink = if (focused) OnFocus else null)
+                RadioMark(true, Modifier.onGloballyPositioned { markAt = it.boundsInWindow().center }.graphicsLayer { alpha = 1f - lit })
                 Spacer(Modifier.width(8.dp))
             }
             Text(
