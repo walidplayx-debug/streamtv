@@ -243,12 +243,13 @@ object LogoTone {
  * also loses "Sports": see [sportLabelText].) Returns channel key -> label.
  */
 fun distinguishingLabels(channels: List<com.streamtv.data.Channel>): Map<String, String> {
-    val quality = setOf("hd", "fhd", "uhd", "sd", "4k", "hevc", "h265", "720p", "1080p", "2160p", "480p", "360p", "tv",
-        "720", "1080", "2160", "576", "480", "360")
+    val quality = setOf("hd", "fhd", "uhd", "sd", "4k", "hevc", "h265", "tv")
+    // Every picture size, with or without "p" (576p, 240p were missing: "576p" showed beside the SD tag).
+    val size = Regex("(240|360|480|540|576|720|1080|1440|2160)p?")
     // Words in round brackets count like the others ("France" in "arte (France)"); tags in square
     // ones ("[Geo-blocked]") and picture sizes never show.
     fun words(name: String) = name.replace(Regex("""\[[^\]]*]"""), " ").replace(Regex("[()]"), " ")
-        .split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in quality }
+        .split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in quality && !size.matches(it.lowercase()) }
     val out = HashMap<String, String>()
     channels.filter { !it.logo.isNullOrBlank() }.groupBy { it.logo!! }.values.filter { it.size > 1 }.forEach { group ->
         val all = group.map { words(it.name) }

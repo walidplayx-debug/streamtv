@@ -89,6 +89,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Tiles: a picture size is never the label under a shared logo ("HBO 576p" showed "576p" beside its SD tag; 576p and 240p were missing from the list): `distinguishingLabels` drops 240…2160 with or without "p". Test in `ProviderNamesTest`.
 - next — Settings › Language: back to the wheel (owner, 6 Dec, after trying the list "LD"); undoes cfa265f. Keep the wheel.
 - next — Live TV side list: opening a region puts its heading at the top with the first country under it (Africa used to open with Nigeria at the very top, heading gone); going down, the list no longer slides back down to centre a row still above the middle ("All channels" / "By country" came back into view): the focus walks down to the middle, then the list moves (`CentreFocus` knows the direction from the row focused before). Owner to check: Oceania and Africa, OK, then Down several times.
 - next — Settings › Parental control redesigned (owner's pick "logos", 6 Dec): one frame of 4 equal tabs like the top bar (Locked n · Hidden n · Sections n in mint · PIN · Set); the focused tab's channels show under it as logo tiles (`ChannelCard`, 5 per row, name under each), OK unlocks (PIN) / shows again; sections stay rows; Back returns to the tab. `CountTab` in `MainScreen.kt`; page 680 dp. Replaces list + details. Owner to check on the TV, also in Arabic.

@@ -90,6 +90,13 @@ class ProviderNamesTest {
         assertEquals("7", shown[6]); assertEquals("Xtra 7", shown[15]); assertEquals("News", shown[18])
     }
 
+    @Test fun aPictureSizeIsNeverTheLabelTheQualityTagSaysIt() {
+        // Owner, 6 Dec: "HBO 576p" showed "576p" under the logo next to its SD tag.
+        val hbo = listOf("HBO HD", "HBO Taiwan", "HBO 576p", "HBO (240p)").map { channel(it, "Movies", logo = "http://logo/hbo.png") }
+        val labels = distinguishingLabels(hbo)
+        assertEquals(listOf(null, "Taiwan", null, null), hbo.map { labels[it.key] })
+    }
+
     @Test fun whatTellsSiblingsApartMayBeInBrackets() {
         // One arte logo picked for all: only the brackets differ, and the tiles had no label.
         // The owner's three: "Germany" in two of them is not the family's, and a [tag] never shows.
