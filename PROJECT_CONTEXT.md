@@ -90,6 +90,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Settings › Language is a wheel (owner's pick 2, 6 Dec; `LanguageWheel`): the focused language stays in a fixed middle pill, neighbours smaller and fainter (5 shown), Up/Down turn it round with wrap-around (160 ms), only OK changes the language; the chosen one carries `RadioMark`. Owner to check on the TV.
 - next — Top bar, owner's pick "Underline + glass" (6 Dec): the open tab has a green line under its word (on a new tab its front runs ahead, its end follows, ~240 ms); the focus is a light glass pill gliding between tabs (220 ms, thinner mid-way), drawn once by `TopNavigation` (`TopTab` reports where tabs and words sit). Ring and green pill gone from the bar; `FocusPill` lost its `selected` path. Owner to check on the TV, also in Arabic.
 - next — Batch of 6 Dec night (owner's notes): frames no longer clip a focused/pressed pill; Settings' scroll bar only when >48 dp is hidden; changing tabs closes Settings' page and Edit; Settings starts 40 dp under the tabs; **Sleep timer** is a timeline (`SleepTimeline`: now → 180 min, Left/Right ±15 min, "Stops at HH:MM" above, Off below); **Language** and **Parental control** are narrow stacked rows (`StackRow`, 32 dp, page 360 dp wide; lists open under their row, indented).
 - next — Top bar: no white ring inside the green pill on the open tab (owner: the pill already says it); the green ring fades in as the pill shrinks into it.

@@ -2675,10 +2675,7 @@ private fun SettingsContent(
                 "Sleep timer" -> {
                     SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
                 }
-                "Language" -> {
-                    // Small rows one above the other, like the Settings list; the chosen one carries the ring.
-                    for ((code, name) in AppLanguages) StackRow(name, "", chosen = state.language == code) { model.setLanguage(code) }
-                }
+                "Language" -> LanguageWheel(state.language) { model.setLanguage(it) }
                 // Compact rows, each one reachable with the remote; the action sits on its own row.
                 "Parental control" -> {
                     // Each list opens under its row and names what is in it, so one channel (or one
@@ -2784,6 +2781,60 @@ internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Colo
  * The sleep timer as a line from now to three hours, like a film's bar: Left / Right move the end
  * a quarter of an hour; the time it stops at is written above. Off sets it back to nothing.
  */
+/**
+ * Settings › Language as a wheel (owner's pick, 6 Dec): the focused language stays in the middle,
+ * its neighbours smaller and fainter; Up/Down turn it round (after the last comes the first) and
+ * only OK changes the language. The chosen one carries the ring.
+ */
+@Composable
+private fun LanguageWheel(current: String, onPick: (String) -> Unit) {
+    val n = AppLanguages.size
+    var at by remember { mutableStateOf(AppLanguages.indexOfFirst { it.first == current }.coerceAtLeast(0)) }
+    val turn = remember { Animatable(at.toFloat()) }
+    var focused by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val (pressed, press) = rememberPress { onPick(AppLanguages[at.mod(n)].first) }
+    val step = with(LocalDensity.current) { 44.dp.toPx() }
+    Box(
+        Modifier.fillMaxWidth().height(232.dp).clipToBounds()
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                at += when (event.key) { Key.DirectionUp -> -1; Key.DirectionDown -> 1; else -> return@onPreviewKeyEvent false }
+                scope.launch { turn.animateTo(at.toFloat(), tween(160, easing = FastOutSlowInEasing)) }
+                true
+            }
+            .clickable(onClick = press),
+        contentAlignment = Alignment.Center
+    ) {
+        // The fixed middle pill: the focus colour while the wheel has the focus.
+        Box(Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(48.dp).clip(CircleShape)
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .06f)))
+            .border(1.dp, White.copy(alpha = if (focused) .4f else .1f), CircleShape))
+        val base = kotlin.math.floor(turn.value).toInt()
+        for (k in -3..3) {
+            val (code, name) = AppLanguages[(base + k).mod(n)]
+            Row(
+                Modifier.graphicsLayer {
+                    val d = kotlin.math.abs(base + k - turn.value)
+                    translationY = (base + k - turn.value) * step
+                    val s = 1f - .2f * d.coerceAtMost(1f) - .1f * (d - 1f).coerceIn(0f, 1f)
+                    scaleX = s; scaleY = s
+                    alpha = (1f - .4f * d).coerceIn(0f, 1f)
+                },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val middle = base + k == at
+                if (code == current) {
+                    RadioMark(true, ink = if (middle && focused) OnFocus else null, size = 16.dp)
+                    Spacer(Modifier.width(10.dp))
+                }
+                Text(name, color = if (middle && focused) OnFocus else White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
 @Composable
 private fun SleepTimeline(sleepAt: Long, onSet: (Int) -> Unit) {
     val left = if (sleepAt > 0) ((sleepAt - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceIn(0, 180) else 0
