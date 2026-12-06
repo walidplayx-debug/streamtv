@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
@@ -2509,7 +2510,9 @@ private fun SettingsContent(
                         // Three playlists in view, the rest scroll inside: the page keeps every option
                         // on screen however many playlists are added.
                         // All the playlists in one frame, like the tab bar; while one is being edited, only that one.
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(27.dp)).background(Glass.copy(alpha = .72f)).padding(5.dp)) {
+                        // Edit grows this same frame downwards, with the address and options inside it.
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(27.dp)).background(Glass.copy(alpha = .72f)).padding(5.dp)
+                            .animateContentSize(tween(220))) {
                         Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
                         for (item in state.playlists.filter { details == null || it.url == details }) {
                             val active = item.url == state.playlistUrl
@@ -2525,17 +2528,17 @@ private fun SettingsContent(
                             }
                         }
                         }
-                        }
                         state.playlists.firstOrNull { it.url == details }?.let { playing ->
                             Text(playing.url, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
-                            // Equal parts in one frame, short words.
-                            Row(Modifier.fillMaxWidth().clip(CircleShape).background(Glass.copy(alpha = .72f)).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // Equal parts, short words.
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 FocusPill("Rename", false, Modifier.weight(1f).then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
                                 if (playing.url.startsWith("http")) FocusPill("Edit link", false, Modifier.weight(1f).then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
                                 FocusPill("Remove", false, Modifier.weight(1f)) {
                                     onConfirm(ConfirmRequest("Remove this playlist?", playing.name, "Remove") { details = null; model.removePlaylist(playing) })
                                 }
                             }
+                        }
                         }
                         Spacer(Modifier.height(12.dp))
                     } else {
