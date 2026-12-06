@@ -404,6 +404,12 @@ fun shownSections(sections: List<ChannelSection>, heads: Map<String, String>, re
     if (!open.isNullOrEmpty() && open in regions.values) sections.filter { regions[it.token] == open }
     else sections.filter { it.token in heads || regions[it.token] == null }
 
+/**
+ * The region (or fold) to open so the chosen entry has its own row again, or null when it has one.
+ * A closed region still lists its first entry, but only as the region's heading.
+ */
+fun regionToReveal(token: String, regions: Map<String, String>, open: String?): String? = regions[token]?.takeIf { it != open }
+
 /** Moves a whole region one block up ([step] -1) or down (+1); entries outside any region stay where they are. */
 fun moveRegion(list: List<ChannelSection>, region: String, step: Int, regions: Map<String, String>): List<ChannelSection> {
     val blocks = mutableListOf<MutableList<ChannelSection>>()

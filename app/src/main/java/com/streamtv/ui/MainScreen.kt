@@ -706,24 +706,22 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                 "__favorites" -> 0
                 "__all" -> top
                 else -> {
-                    // The chosen country's region was closed in the list: open it again, so the
-                    // country is there to go back to (Back used to do nothing then).
-                    val region = section?.let { regions[it.token] }
-                    val inShown = shown.indexOfFirst { it.token.equals(query, true) }
-                    if (inShown >= 0) top + 2 + inShown
-                    else if (region != null) {
-                        val reopened = shownSections(sections, regionHeads, regions, region).indexOfFirst { it.token.equals(query, true) }
-                        if (reopened < 0) return false
-                        model.setOpenRegion(region)
-                        top + 2 + reopened
-                    } else return false
+                    // The chosen entry's region (or fold, in every list order) was closed: open it
+                    // again, so the entry is there to go back to. Its first entry stays in a closed
+                    // region's list, but only as the heading: Back did nothing there.
+                    val region = section?.let { regionToReveal(it.token, regions, openRegion) }
+                    if (region != null) model.setOpenRegion(region)
+                    val at = (if (region != null) shownSections(sections, regionHeads, regions, region) else shown).indexOfFirst { it.token.equals(query, true) }
+                    if (at < 0) return false
+                    top + 2 + at
                 }
             }
             listScope.launch {
+                // Two frames: a region opened just now is in the list only after the second.
+                withFrameNanos { }
                 withFrameNanos { }
                 groupsState.scrollToItem((index - 2).coerceAtLeast(0))
-                withFrameNanos { }
-                runCatching { chosenFocus.requestFocus() }
+                repeat(3) { withFrameNanos { }; if (runCatching { chosenFocus.requestFocus() }.isSuccess) return@launch }
             }
             return true
         }

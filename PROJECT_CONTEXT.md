@@ -89,6 +89,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Live TV: Back from the tiles with the chosen entry in a closed region now opens it and lands on the entry, also for the region's first entry (a closed region lists it only as the heading, so Back did nothing) and in every list order (country regions, "More languages", a provider's country folds). `regionToReveal` in `ChannelGrouping.kt`, tested in `RegionTest`; focus retried a few frames. Owner to check: Americas › USA (first country) and a later one, close the region, tiles, Back.
 - next — Settings › Parental control larger and centred (owner): rows 52 dp with 17sp text (`StackRow` text grows when taller than 32 dp), side 300 dp + list 400 dp as one block in the middle of a 760 dp page; the list's room is kept even when empty, so the block does not shift.
 - next — Settings › Language: the dark square over the wheel is gone (the system's focus box of `clickable`; now `indication = null`, the middle pill shows the focus).
 - next — Top bar back to how it was before the ring (owner, 6 Dec): green focus pill, the open tab a faint flat fill (white .08); no ring, no shrinking pill, no line or glass. `FocusPill`/`TopNavigation` restored from before `71e473e`.

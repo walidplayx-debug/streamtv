@@ -35,6 +35,18 @@ class RegionTest {
         assertEquals(listOf("GB", "SA", "Other"), shownSections(list, heads, regions, "").map { it.title })
     }
 
+    // Back from the tiles with the chosen country in a closed region: the region must open, even
+    // for its first country, which a closed region still lists, but only as the region's heading.
+    @Test fun aChosenCountryInAClosedRegionOpensItForBack() {
+        val (list, heads) = byRegion(listOf(country("GB"), country("SA"), country("FR"), country("EG"), other))
+        val regions = regionsOf(list, heads)
+        assertEquals("Arab countries", regionToReveal("__country:SA", regions, ""))
+        assertEquals("Arab countries", regionToReveal("__country:EG", regions, null))
+        assertEquals("Arab countries", regionToReveal("__country:EG", regions, "Europe"))
+        assertNull(regionToReveal("__country:SA", regions, "Arab countries"))
+        assertNull(regionToReveal("__country:other", regions, ""))
+    }
+
     @Test fun longCountryNamesAreShort() {
         assertEquals("السعودية", countryName("SA", java.util.Locale("ar")))
         assertEquals("الإمارات", countryName("AE", java.util.Locale("ar")))
