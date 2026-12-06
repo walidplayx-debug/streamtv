@@ -2883,11 +2883,6 @@ private fun SleepWarning(onMore: () -> Unit, onDismiss: () -> Unit) {
 }
 
 /**
- * One compact settings row: the name and its value on the start side, the action (if any) on the
- * end side. Every row takes focus, so the remote can always reach and scroll to the last one.
- */
-@Composable
-/**
  * A small row of a narrow list (Language, Parental control): its name, and at its end the value, the
  * chosen ring, or, on a [sub] row of a list opened under another row, what OK does. Indented when [sub].
  */
@@ -2912,6 +2907,10 @@ private fun StackRow(title: String, value: String, action: String? = null, modif
     }
 }
 
+/**
+ * One compact settings row: the name and its value on the start side, the action (if any) on the
+ * end side. Every row takes focus, so the remote can always reach and scroll to the last one.
+ */
 @Composable
 private fun SettingItem(title: String, value: String, action: String? = null, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     var focused by remember { mutableStateOf(false) }
