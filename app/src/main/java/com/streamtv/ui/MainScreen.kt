@@ -468,9 +468,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             if (runCatching { tabFocus.requestFocus() }.isFailure) topBarFocused = true
         }
         TopNavigation(state.tab, { tab ->
-            // Changing tabs closes an open title page.
+            // Changing tabs closes an open title page, and Settings' open page and Edit (back on its list).
             movieUi.details = null
             seriesUi.details = null
+            if (tab != state.tab) { settingsPageOpen.value = false; playlistDetails.value = null }
             model.selectTab(tab)
         }, tabFocus) { topBarFocused = it }
         // The pages start right under the tab bar; the tab already says where you are.
