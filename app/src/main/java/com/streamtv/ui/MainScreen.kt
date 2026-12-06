@@ -2764,7 +2764,8 @@ private fun LanguageWheel(current: String, onPick: (String) -> Unit) {
                 scope.launch { turn.animateTo(at.toFloat(), tween(160, easing = FastOutSlowInEasing)) }
                 true
             }
-            .clickable(onClick = press),
+            // No system focus box over the whole wheel (it drew a dark square): the middle pill shows the focus.
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = press),
         contentAlignment = Alignment.Center
     ) {
         // The fixed middle pill: the focus colour while the wheel has the focus.

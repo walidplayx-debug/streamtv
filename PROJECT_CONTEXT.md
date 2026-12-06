@@ -89,6 +89,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Settings › Language: the dark square over the wheel is gone (the system's focus box of `clickable`; now `indication = null`, the middle pill shows the focus).
 - next — Top bar back to how it was before the ring (owner, 6 Dec): green focus pill, the open tab a faint flat fill (white .08); no ring, no shrinking pill, no line or glass. `FocusPill`/`TopNavigation` restored from before `71e473e`.
 - next — Settings › Parental control is list + details (owner's pick 2, 6 Dec; page 660 dp): four rows in a frame (PIN, Locked, Hidden channels, Hidden sections); the focused row's list shows beside it at once (no "Show list"); OK or Right enters it, Left/Back returns to its own row (`focusProperties.start`); hidden channels need the PIN once per visit ("Show list · PIN"); after Unlock/Show again the focus stays in the list, or goes to its row when empty. `StackRow` got `height` and `onFocus`, sub rows no longer indented. Owner to check on the TV, also in Arabic.
 - next — Settings › Language is a wheel (owner's pick 2, 6 Dec; `LanguageWheel`): the focused language stays in a fixed middle pill, neighbours smaller and fainter (5 shown), Up/Down turn it round with wrap-around (160 ms), only OK changes the language; the chosen one carries `RadioMark`. Owner to check on the TV.
