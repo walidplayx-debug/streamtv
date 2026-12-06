@@ -833,9 +833,12 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                             onFocus = { focusedSection[0] = shown.indexOf(item) }
                         ) {
                             model.setOpenRegion(if (open) "" else region)
-                            // Opened: straight to its first country, without a jump through the list.
+                            // Opened: straight to its first country, without a jump through the list; the
+                            // region's heading sits at the top, its countries under it (owner, 6 Dec).
                             if (!open) listScope.launch {
                                 withFrameNanos { }
+                                val at = shownSections(sections, regionHeads, regions, region).indexOfFirst { it.token == item.token }
+                                if (at >= 0) groupsState.scrollToItem((if (hasFavorites) 1 else 0) + 2 + at)
                                 runCatching { firstFocus[item.token]?.requestFocus() }
                             }
                         }
@@ -1896,6 +1899,9 @@ private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?) {
  */
 @Composable
 private fun CentreFocus(state: LazyListState, key: Any?) {
+    // The row focused before: going down, the list never moves down to centre a row still above the
+    // middle (the entries over it came back into view); the focus walks down until it reaches the middle.
+    val last = remember(state) { arrayOfNulls<Any>(1) }
     LaunchedEffect(key) {
         if (key == null) return@LaunchedEffect
         repeat(4) {
@@ -1903,6 +1909,11 @@ private fun CentreFocus(state: LazyListState, key: Any?) {
             val info = state.layoutInfo
             val row = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@LaunchedEffect
             val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+            // Compared where both are now: opening a region changes the list above them.
+            val before = info.visibleItemsInfo.firstOrNull { it.key == last[0] }
+            val down = before != null && before.index < row.index
+            last[0] = key
+            if (down && row.offset + row.size / 2 < middle) return@LaunchedEffect
             try {
                 state.animateScrollBy((row.offset + row.size / 2 - middle).toFloat(), tween(180))
                 return@LaunchedEffect
