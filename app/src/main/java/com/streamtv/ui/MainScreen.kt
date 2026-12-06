@@ -2481,7 +2481,8 @@ private fun SettingsContent(
     } else {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pageScroll = rememberScrollState()
-        Box(Modifier.width(540.dp).fillMaxHeight()) {
+        // Language and Parental control are narrow lists of small rows.
+        Box(Modifier.width(if (section == "Language" || section == "Parental control") 360.dp else 540.dp).fillMaxHeight()) {
         // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -2619,17 +2620,8 @@ private fun SettingsContent(
                     SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
                 }
                 "Language" -> {
-                    // Two even columns in one frame: all ten languages fit without scrolling.
-                    ChoiceFrame {
-                    for (pair in AppLanguages.chunked(2)) {
-                        Row(Modifier.fillMaxWidth()) {
-                            for ((code, name) in pair) {
-                                ChoiceBox(name, state.language == code, Modifier.weight(1f)) { model.setLanguage(code) }
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                    }
+                    // Small rows one above the other, like the Settings list; the chosen one carries the ring.
+                    for ((code, name) in AppLanguages) StackRow(name, "", chosen = state.language == code) { model.setLanguage(code) }
                 }
                 // Compact rows, each one reachable with the remote; the action sits on its own row.
                 "Parental control" -> {
@@ -2640,21 +2632,23 @@ private fun SettingsContent(
                     // A row brought back leaves the list: the focus goes back to its list's own row.
                     val heads = remember { mapOf("locked" to FocusRequester(), "hidden" to FocusRequester(), "sections" to FocusRequester()) }
                     fun backTo(list: String) { pageScope.launch { withFrameNanos { }; runCatching { heads.getValue(list).requestFocus() } } }
-                    SettingItem("PIN", if (state.pinSet) "Set" else "Not set", if (state.pinSet) "Change PIN" else "Set PIN") { model.changePin() }
+                    // Back with a list open closes it, onto its own row.
+                    BackHandler(enabled = open.isNotEmpty()) { val list = open; open = ""; backTo(list) }
+                    StackRow("PIN", if (state.pinSet) "Set" else "Not set", if (state.pinSet) "Change PIN" else "Set PIN") { model.changePin() }
                     val locked = remember(state.channels, state.locked) { state.channels.filter { it.key in state.locked } }
-                    SettingItem("Locked channels", locked.size.toString(), if (locked.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("locked"))) { if (locked.isNotEmpty()) toggle("locked") }
+                    StackRow("Locked channels", locked.size.toString(), if (locked.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("locked"))) { if (locked.isNotEmpty()) toggle("locked") }
                     // Unlocking asks for the PIN.
-                    if (open == "locked") for (channel in locked) SettingItem(channel.name, channel.group, "Unlock") { model.toggleLock(channel) }
+                    if (open == "locked") for (channel in locked) StackRow(channel.name, channel.group, "Unlock", sub = true) { model.toggleLock(channel) }
                     // Unlocked (after the PIN): its row is gone, the focus returns to "Locked channels".
                     LaunchedEffect(locked.size) { if (open == "locked") backTo("locked") }
-                    SettingItem("Hidden channels", state.hidden.size.toString(), if (state.hidden.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("hidden"))) {
+                    StackRow("Hidden channels", state.hidden.size.toString(), if (state.hidden.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("hidden"))) {
                         // Which channels are hidden is itself kept behind the PIN.
                         if (state.hidden.isNotEmpty()) { if (open == "hidden") open = "" else model.protect { open = "hidden" } }
                     }
                     if (open == "hidden") {
                         val hiddenChannels = remember(state.hidden) { model.hiddenChannels() }
-                        for (channel in hiddenChannels) SettingItem(channel.name, channel.group, "Show again") { model.unhideChannel(channel.key); backTo("hidden") }
-                        if (hiddenChannels.size > 1) SettingItem("Restore all", hiddenChannels.size.toString(), "Restore hidden channels") { model.restoreHidden(); open = ""; backTo("hidden") }
+                        for (channel in hiddenChannels) StackRow(channel.name, channel.group, "Show again", sub = true) { model.unhideChannel(channel.key); backTo("hidden") }
+                        if (hiddenChannels.size > 1) StackRow("Restore all", hiddenChannels.size.toString(), sub = true) { model.restoreHidden(); open = ""; backTo("hidden") }
                     }
                     // Countries, languages or groups hidden from the Live TV list (held OK › Hide).
                     val live = remember(state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } }
@@ -2664,9 +2658,9 @@ private fun SettingsContent(
                             tokens.map { Triple(mode, it, titles[it] ?: it.substringAfter(':')) }
                         }
                     }
-                    SettingItem("Hidden sections", hiddenSections.size.toString(), if (hiddenSections.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("sections"))) { if (hiddenSections.isNotEmpty()) toggle("sections") }
+                    StackRow("Hidden sections", hiddenSections.size.toString(), if (hiddenSections.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("sections"))) { if (hiddenSections.isNotEmpty()) toggle("sections") }
                     if (open == "sections") hiddenSections.forEach { (mode, token, title) ->
-                        SettingItem(title, GroupMode.of(mode).heading, "Show again") { model.unhideSection(mode, token); backTo("sections") }
+                        StackRow(title, GroupMode.of(mode).heading, "Show again", sub = true) { model.unhideSection(mode, token); backTo("sections") }
                     }
                     Spacer(Modifier.height(24.dp))
                 }
@@ -2892,6 +2886,32 @@ private fun SleepWarning(onMore: () -> Unit, onDismiss: () -> Unit) {
  * One compact settings row: the name and its value on the start side, the action (if any) on the
  * end side. Every row takes focus, so the remote can always reach and scroll to the last one.
  */
+@Composable
+/**
+ * A small row of a narrow list (Language, Parental control): its name, and at its end the value, the
+ * chosen ring, or, on a [sub] row of a list opened under another row, what OK does. Indented when [sub].
+ */
+@Composable
+private fun StackRow(title: String, value: String, action: String? = null, modifier: Modifier = Modifier, sub: Boolean = false, chosen: Boolean = false, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val (pressed, press) = rememberPress(onClick)
+    Row(
+        modifier.fillMaxWidth().padding(start = if (sub) 18.dp else 0.dp, top = 2.5.dp, bottom = 2.5.dp).height(32.dp).clip(CircleShape)
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (sub) .03f else .06f)))
+            .border(1.dp, White.copy(alpha = if (focused) .4f else .1f), CircleShape)
+            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else if (sub) White.copy(alpha = .8f) else White, fontSize = 14.sp,
+            fontWeight = if (sub) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val end = if (sub) action ?: value else value
+        if (end.isNotEmpty()) Text(t(end), color = if (focused) OnFocus.copy(alpha = .8f) else Muted, fontSize = 14.sp,
+            fontWeight = if (sub) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        if (chosen) RadioMark(true, ink = if (focused) OnFocus else null, size = 14.dp)
+    }
+}
+
 @Composable
 private fun SettingItem(title: String, value: String, action: String? = null, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     var focused by remember { mutableStateOf(false) }
