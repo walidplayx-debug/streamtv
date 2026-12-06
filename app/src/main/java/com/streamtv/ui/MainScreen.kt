@@ -2591,7 +2591,7 @@ private fun SettingsContent(
             }
         }
         Spacer(Modifier.width(18.dp))
-        Box(Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageOpen = it.hasFocus }, contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.weight(1f).fillMaxHeight().padding(top = 12.dp).onFocusChanged { pageOpen = it.hasFocus }, contentAlignment = Alignment.TopCenter) {
         val pageScroll = remember(section) { ScrollState(0) }
         // Language is a narrow wheel; the other pages take the room beside the panel.
         Box(Modifier.then(if (section == "Language") Modifier.width(360.dp) else Modifier.fillMaxWidth()).fillMaxHeight()) {
