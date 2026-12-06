@@ -1703,8 +1703,7 @@ private fun EpisodeCard(episode: Episode, fallback: String?, progress: Float?, m
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.08f else 1f, spring(dampingRatio = .7f, stiffness = 380f), label = "episodeScale")
     Column(
-        modifier.zIndex(if (focused) 1f else 0f).scale(scale)
-            .then(if (preview != null) Modifier.onGloballyPositioned { PreviewHandoff.rect = it.boundsInWindow() } else Modifier).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
+        modifier.zIndex(if (focused) 1f else 0f).scale(scale).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
     ) {
         Box(
@@ -2200,6 +2199,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
     Box(
         // The focused tile grows and sits above its neighbours.
         modifier.zIndex(if (focused) 1f else 0f).scale(scale)
+            .then(if (preview != null) Modifier.onGloballyPositioned { PreviewHandoff.rect = it.boundsInWindow() } else Modifier)
             .shadow(if (focused) 24.dp else 0.dp, RoundedCornerShape(10.dp))
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.linearGradient(when {
