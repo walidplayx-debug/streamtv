@@ -475,7 +475,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             model.selectTab(tab)
         }, tabFocus) { topBarFocused = it }
         // The pages start right under the tab bar; the tab already says where you are.
-        Spacer(Modifier.height(if (state.tab == "Live TV" || state.tab == "Movies" || state.tab == "Series" || state.tab == "Settings") 18.dp else 30.dp))
+        // Settings sits a little lower: its pages are short, and the room is shared above and below.
+        Spacer(Modifier.height(if (state.tab == "Settings") 40.dp else if (state.tab == "Live TV" || state.tab == "Movies" || state.tab == "Series") 18.dp else 30.dp))
         val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
         when (state.tab) {
             // Movies and Series use the Live TV style of list for their menus.
