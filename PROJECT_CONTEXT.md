@@ -38,6 +38,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (up 
 - **Background:** one black gradient (`1A1B1E → 0A0A0B → 000`) in `Palettes.Default`. No theme or blur backgrounds (tried, removed). `Modifier.pageBackdrop()` and `Glow` remain, but `glows` is empty.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
+- **Top bar (6 Dec):** green line under the open tab's word, glass pill for the focus (see Latest changes). Elsewhere:
 - **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); `focusColours()` / `paletteWithFocus()` in `Palette.kt` remain. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
 - **Do not change:** the top bar (framed tabs, equal widths), the channel tiles' colour (it lets the logo show), the corner wordmark, error and option cards' style. Size or spacing may change.
 - **Tips** (`Hints.kt`) never cover content: above the player's bar or under the channel grid.
@@ -89,6 +90,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Top bar, owner's pick "Underline + glass" (6 Dec): the open tab has a green line under its word (on a new tab its front runs ahead, its end follows, ~240 ms); the focus is a light glass pill gliding between tabs (220 ms, thinner mid-way), drawn once by `TopNavigation` (`TopTab` reports where tabs and words sit). Ring and green pill gone from the bar; `FocusPill` lost its `selected` path. Owner to check on the TV, also in Arabic.
 - next — Batch of 6 Dec night (owner's notes): frames no longer clip a focused/pressed pill; Settings' scroll bar only when >48 dp is hidden; changing tabs closes Settings' page and Edit; Settings starts 40 dp under the tabs; **Sleep timer** is a timeline (`SleepTimeline`: now → 180 min, Left/Right ±15 min, "Stops at HH:MM" above, Off below); **Language** and **Parental control** are narrow stacked rows (`StackRow`, 32 dp, page 360 dp wide; lists open under their row, indented).
 - next — Top bar: no white ring inside the green pill on the open tab (owner: the pill already says it); the green ring fades in as the pill shrinks into it.
 - next — Top bar: the open tab shows the chosen ring (`RadioMark`) beside its word instead of a faint fill; when the focus leaves the open tab, the green pill shrinks into that ring (280 ms, drawn in `FocusPill`'s drawBehind; other tabs lose the pill at once). Behaviour unchanged (OK still keeps the focus on the tab). Settings › Playlist: Edit grows the playlist's own frame (address and Rename / Edit link / Remove inside it, `animateContentSize` 220 ms). Owner to check both on the TV.

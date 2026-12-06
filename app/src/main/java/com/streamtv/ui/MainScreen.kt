@@ -502,18 +502,66 @@ fun MainScreen(state: TvState, model: MainViewModel) {
 
 @Composable
 private fun TopNavigation(tab: String, onSelect: (String) -> Unit, tabFocus: FocusRequester, onFocus: (Boolean) -> Unit) {
+    val items = listOf("Live TV", "Search", "Movies", "Series", "Settings")
+    // Where each tab and its word sit (window coordinates): the glass pill and the green line are drawn from them.
+    val tabRects = remember { mutableStateListOf(*Array(items.size) { androidx.compose.ui.geometry.Rect.Zero }) }
+    val wordRects = remember { mutableStateListOf(*Array(items.size) { androidx.compose.ui.geometry.Rect.Zero }) }
+    var barAt by remember { mutableStateOf(Offset.Zero) }
+    var focusedTab by remember { mutableStateOf(-1) }
+    val open = items.indexOf(tab).coerceAtLeast(0)
+    // The focus: a light glass pill that glides from tab to tab, a little thinner while it moves.
+    val pill = remember { Animatable(open.toFloat()) }
+    val lastFocused = remember { intArrayOf(-1) }
+    LaunchedEffect(focusedTab) {
+        val from = lastFocused[0]; lastFocused[0] = focusedTab
+        if (focusedTab < 0) return@LaunchedEffect
+        // Coming into the bar it appears on its tab at once; between tabs it glides.
+        if (from < 0) pill.snapTo(focusedTab.toFloat()) else pill.animateTo(focusedTab.toFloat(), tween(220, easing = FastOutSlowInEasing))
+    }
+    // The open tab: a green line under its word. On a new tab its front runs ahead and its end follows.
+    val lead = remember { Animatable(open.toFloat()) }
+    val tail = remember { Animatable(open.toFloat()) }
+    LaunchedEffect(open) {
+        launch { lead.animateTo(open.toFloat(), tween(140, easing = FastOutSlowInEasing)) }
+        tail.animateTo(open.toFloat(), tween(170, delayMillis = 70, easing = FastOutSlowInEasing))
+    }
+    val lineColour = ActivePalette.current.lit
+    fun at(rects: List<androidx.compose.ui.geometry.Rect>, x: Float): androidx.compose.ui.geometry.Rect {
+        val i = x.toInt().coerceIn(0, rects.size - 1)
+        return androidx.compose.ui.geometry.lerp(rects[i], rects[(i + 1).coerceAtMost(rects.size - 1)], x - i)
+    }
     Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(124.dp), contentAlignment = Alignment.CenterStart) { Clock() }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Row(
-                Modifier.fillMaxWidth().clip(CircleShape).background(Glass.copy(alpha = .72f)).padding(5.dp)
-                    .onFocusChanged { onFocus(it.hasFocus) },
+                Modifier.fillMaxWidth().onGloballyPositioned { barAt = it.boundsInWindow().topLeft }
+                    .clip(CircleShape).background(Glass.copy(alpha = .72f))
+                    .drawBehind {
+                        if (focusedTab >= 0 && tabRects.none { it.isEmpty }) {
+                            val r = at(tabRects, pill.value).translate(-barAt)
+                            val h = r.height * (1f - .35f * kotlin.math.sin(Math.PI * (pill.value - pill.value.toInt())).toFloat())
+                            val top = Offset(r.left, r.center.y - h / 2f)
+                            drawRoundRect(White.copy(alpha = .16f), top, Size(r.width, h), CornerRadius(h / 2f))
+                            drawRoundRect(White.copy(alpha = .3f), top, Size(r.width, h), CornerRadius(h / 2f), style = Stroke(1.dp.toPx()))
+                        }
+                        if (wordRects.none { it.isEmpty }) {
+                            val a = at(wordRects, lead.value).translate(-barAt)
+                            val b = at(wordRects, tail.value).translate(-barAt)
+                            val left = minOf(a.left, b.left)
+                            val right = maxOf(a.right, b.right)
+                            drawRoundRect(lineColour, Offset(left, maxOf(a.bottom, b.bottom) + 1.dp.toPx()), Size(right - left, 3.dp.toPx()), CornerRadius(1.5.dp.toPx()))
+                        }
+                    }
+                    .padding(5.dp)
+                    .onFocusChanged { onFocus(it.hasFocus); if (!it.hasFocus) focusedTab = -1 },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                listOf("Live TV", "Search", "Movies", "Series", "Settings").forEach { item ->
-                    val selected = tab == item
-                    FocusPill(item, selected, Modifier.weight(1f).fillMaxWidth().then(if (selected) Modifier.focusRequester(tabFocus) else Modifier),
-                        alert = item == "Settings" && UpdateNotice.available) { onSelect(item) }
+                for ((i, item) in items.withIndex()) {
+                    val selected = i == open
+                    TopTab(item, selected, Modifier.weight(1f).fillMaxWidth().then(if (selected) Modifier.focusRequester(tabFocus) else Modifier),
+                        alert = item == "Settings" && UpdateNotice.available,
+                        onPlaced = { if (tabRects[i] != it) tabRects[i] = it }, onWord = { if (wordRects[i] != it) wordRects[i] = it },
+                        onFocused = { focusedTab = i }) { onSelect(item) }
                 }
             }
         }
@@ -521,6 +569,39 @@ private fun TopNavigation(tab: String, onSelect: (String) -> Unit, tabFocus: Foc
             // Quiet in the corner: a little smaller, plain white and see-through, so the eye goes to the content.
             Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(20.dp).graphicsLayer { alpha = .6f },
                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(White))
+        }
+    }
+}
+
+/** One tab of the top bar. Its focus pill and the open tab's line are drawn by [TopNavigation]. */
+@Composable
+private fun TopTab(text: String, open: Boolean, modifier: Modifier, alert: Boolean, onPlaced: (androidx.compose.ui.geometry.Rect) -> Unit,
+                   onWord: (androidx.compose.ui.geometry.Rect) -> Unit, onFocused: () -> Unit, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val (pressed, press) = rememberPress(onClick)
+    val scale by animateFloatAsState(if (pressed) .95f else 1f, spring(stiffness = 500f), label = "tabScale")
+    Box(
+        modifier.onGloballyPositioned { onPlaced(it.boundsInWindow()) }.scale(scale).clip(CircleShape)
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
+            .clickable(onClick = press).padding(horizontal = 15.dp, vertical = 11.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // A word too long for its tab is drawn smaller rather than cut off.
+        val label = t(text)
+        var fontSize by remember(label) { mutableStateOf(16f) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                Modifier.weight(1f, fill = false).onGloballyPositioned { onWord(it.boundsInWindow()) },
+                color = White.copy(alpha = if (focused || open) 1f else .6f),
+                fontSize = fontSize.sp,
+                maxLines = 1,
+                softWrap = false,
+                fontWeight = if (focused || open) FontWeight.SemiBold else FontWeight.Medium,
+                onTextLayout = { layout -> if (layout.hasVisualOverflow && fontSize > 10f) fontSize -= 1f }
+            )
+            // A newer version is waiting: a small red dot right beside the word, inside the tab.
+            if (alert) { Spacer(Modifier.width(6.dp)); AlertBadge() }
         }
     }
 }
@@ -547,28 +628,14 @@ private fun Clock() {
 }
 
 @Composable
-private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modifier, alert: Boolean = false, onClick: () -> Unit) {
+private fun FocusPill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (pressed) .95f else if (focused) 1.04f else 1f, spring(stiffness = 500f), label = "pillScale")
-    // The focus fill. On the open tab it shrinks into the tab's ring when the focus leaves; elsewhere it goes at once.
-    val lit by animateFloatAsState(if (focused) 1f else 0f, tween(if (focused || !selected) 0 else 280), label = "pillLit")
-    var boxAt by remember { mutableStateOf(Offset.Zero) }
-    var markAt by remember { mutableStateOf<Offset?>(null) }
     Box(
         modifier.scale(scale)
-            .onGloballyPositioned { boxAt = it.boundsInWindow().topLeft }
-            .drawBehind {
-                if (lit > 0f && !pressed) {
-                    val full = androidx.compose.ui.geometry.Rect(Offset.Zero, size)
-                    val mark = markAt
-                    val to = if (selected && mark != null) androidx.compose.ui.geometry.Rect(mark - boxAt, 8.dp.toPx()) else full
-                    val r = androidx.compose.ui.geometry.lerp(to, full, lit)
-                    drawRoundRect(FocusBrush, r.topLeft, r.size, CornerRadius(r.height / 2f))
-                }
-            }
             .clip(CircleShape)
-            .background(if (pressed) PressBrush else SolidColor(Color.Transparent))
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(Color.Transparent))
             .border(
                 width = if (focused) 1.dp else 0.dp,
                 color = if (focused) White.copy(alpha = .48f) else White.copy(alpha = .16f),
@@ -578,29 +645,18 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
             .clickable(onClick = press).padding(horizontal = 15.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center
     ) {
-        // A word too long for its tab is drawn smaller rather than cut off.
+        // A word too long for its pill is drawn smaller rather than cut off.
         val label = t(text)
         var fontSize by remember(label) { mutableStateOf(16f) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // The open tab carries the app's green chosen ring beside its word (no fill). Under the
-            // focus pill there is no ring: it appears as the pill shrinks into it (its room is kept).
-            if (selected) {
-                RadioMark(true, Modifier.onGloballyPositioned { markAt = it.boundsInWindow().center }.graphicsLayer { alpha = 1f - lit })
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(
-                label,
-                Modifier.weight(1f, fill = false),
-                color = if (focused) OnFocus else White.copy(alpha = if (selected) .98f else .72f),
-                fontSize = fontSize.sp,
-                maxLines = 1,
-                softWrap = false,
-                fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Medium,
-                onTextLayout = { layout -> if (layout.hasVisualOverflow && fontSize > 10f) fontSize -= 1f }
-            )
-            // A newer version is waiting: a small red dot right beside the word, inside the tab.
-            if (alert) { Spacer(Modifier.width(6.dp)); AlertBadge() }
-        }
+        Text(
+            label,
+            color = if (focused) OnFocus else White.copy(alpha = .72f),
+            fontSize = fontSize.sp,
+            maxLines = 1,
+            softWrap = false,
+            fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium,
+            onTextLayout = { layout -> if (layout.hasVisualOverflow && fontSize > 10f) fontSize -= 1f }
+        )
     }
 }
 
@@ -2551,9 +2607,9 @@ private fun SettingsContent(
                             Text(playing.url, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
                             // Equal parts, short words.
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                FocusPill("Rename", false, Modifier.weight(1f).then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
-                                if (playing.url.startsWith("http")) FocusPill("Edit link", false, Modifier.weight(1f).then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
-                                FocusPill("Remove", false, Modifier.weight(1f)) {
+                                FocusPill("Rename", Modifier.weight(1f).then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
+                                if (playing.url.startsWith("http")) FocusPill("Edit link", Modifier.weight(1f).then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
+                                FocusPill("Remove", Modifier.weight(1f)) {
                                     onConfirm(ConfirmRequest("Remove this playlist?", playing.name, "Remove") { details = null; model.removePlaylist(playing) })
                                 }
                             }
@@ -2569,9 +2625,9 @@ private fun SettingsContent(
                             .background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FocusPill("M3U", false, Modifier.weight(1f)) { if (!state.loading) onEntry("playlist") }
-                        FocusPill("Xtream", false, Modifier.weight(1f)) { if (!state.loading) onEntry("xtream") }
-                        FocusPill("File", false, Modifier.weight(1f)) {
+                        FocusPill("M3U", Modifier.weight(1f)) { if (!state.loading) onEntry("playlist") }
+                        FocusPill("Xtream", Modifier.weight(1f)) { if (!state.loading) onEntry("xtream") }
+                        FocusPill("File", Modifier.weight(1f)) {
                             try {
                                 filePicker.launch(arrayOf("audio/x-mpegurl", "application/vnd.apple.mpegurl", "application/octet-stream", "*/*"))
                             } catch (_: ActivityNotFoundException) {
@@ -2579,7 +2635,7 @@ private fun SettingsContent(
                             }
                         }
                         if (state.playlistUrl.startsWith("http")) {
-                            FocusPill("Reload", false, Modifier.weight(1f)) { if (!state.loading) model.loadPlaylist() }
+                            FocusPill("Reload", Modifier.weight(1f)) { if (!state.loading) model.loadPlaylist() }
                         }
                     }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
@@ -2607,10 +2663,10 @@ private fun SettingsContent(
                     SettingsRow("XMLTV guide URL", state.epgUrl.ifBlank { "Optional programme guide · not set" })
                     Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth().background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FocusPill("Edit link", false, Modifier.weight(1f)) { onEntry("epg") }
-                        if (state.epgUrl.isNotBlank()) FocusPill("Reload", false, Modifier.weight(1f)) { model.loadEpg() }
+                        FocusPill("Edit link", Modifier.weight(1f)) { onEntry("epg") }
+                        if (state.epgUrl.isNotBlank()) FocusPill("Reload", Modifier.weight(1f)) { model.loadEpg() }
                         // Off until an address is set again; the playlist's own guide does not come back by itself.
-                        if (state.epgUrl.isNotBlank()) FocusPill("Remove", false, Modifier.weight(1f)) { model.removeEpg() }
+                        if (state.epgUrl.isNotBlank()) FocusPill("Remove", Modifier.weight(1f)) { model.removeEpg() }
                     }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp)) }
                     Text("${state.programs.size} ${t("programmes loaded")}", color = Muted, fontSize = 17.sp, modifier = Modifier.padding(top = 16.dp))
@@ -2765,7 +2821,7 @@ private fun SleepTimeline(sleepAt: Long, onSet: (Int) -> Unit) {
         }
         Spacer(Modifier.height(22.dp))
         Row(Modifier.width(180.dp).background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp)) {
-            FocusPill("Off", false, Modifier.weight(1f)) { onSet(0) }
+            FocusPill("Off", Modifier.weight(1f)) { onSet(0) }
         }
     }
 }
