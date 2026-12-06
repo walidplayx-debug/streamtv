@@ -522,7 +522,9 @@ private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings
 private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Column(
-        modifier.shadow(18.dp, shape).clip(shape).background(PanelGlass).background(PanelShine)
+        // Level with the first row of tiles or posters (their grids keep 12 dp above it for the focus growth).
+        // No shadow: through the see-through glass it showed as a pale block.
+        modifier.padding(top = 12.dp).clip(shape).background(PanelGlass).background(PanelShine)
             .border(1.dp, PanelEdge, shape).padding(10.dp)
     ) {
         TabStrip()
@@ -809,8 +811,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         // The first country of each region, where the remote goes when the region opens.
         val firstFocus = remember { HashMap<String, FocusRequester>() }
         val backArmed = remember { booleanArrayOf(false) }
-        // Level with the first row of tiles (the grid keeps 12 dp above them for the focused tile's growth).
-        GlassPanel(Modifier.padding(top = 12.dp).width(300.dp).fillMaxHeight().graphicsLayer { alpha = listAlpha }) {
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight().graphicsLayer { alpha = listAlpha }) {
         Box(Modifier.weight(1f).fillMaxWidth().onPreviewKeyEvent { event ->
             if (moving != null || movingRegion != null) return@onPreviewKeyEvent false
             // Its release too, or the app would also take it as going back.
@@ -2444,7 +2445,7 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
                     // Quiet letters right on the glass, no boxes; only the key in focus gets a white one.
                     Column(Modifier.fillMaxWidth()) {
                         val keys = if (arabicKeys) "ابتثجحخدذرزسشصضطظعغفقكلمنهويءةىأإؤئآ" else "abcdefghijklmnopqrstuvwxyz0123456789"
-                        for (row in keys.chunked(7)) {
+                        for (row in keys.chunked(6)) {
                             Row(Modifier.fillMaxWidth()) {
                                 for (key in row) {
                                     SearchKey(key.toString(), Modifier.weight(1f)) { model.setSearchText(text + key) }
