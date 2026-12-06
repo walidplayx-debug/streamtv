@@ -2480,7 +2480,10 @@ private fun SettingsContent(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pageScroll = rememberScrollState()
         Box(Modifier.width(540.dp).fillMaxHeight()) {
-        ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
+        // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
+        if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
+            ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
+        }
         Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
             // A small line above the page says where you are ("‹ Settings | Playlist"); Back returns to the list.
             Row(Modifier.padding(horizontal = 14.dp).height(22.dp), verticalAlignment = Alignment.CenterVertically) {
