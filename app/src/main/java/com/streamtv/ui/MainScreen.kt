@@ -2537,8 +2537,8 @@ private fun SettingsContent(
     } else {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pageScroll = rememberScrollState()
-        // Language and Parental control are narrow lists of small rows.
-        Box(Modifier.width(if (section == "Language" || section == "Parental control") 360.dp else 540.dp).fillMaxHeight()) {
+        // Language is a narrow wheel; Parental control has its list beside its rows.
+        Box(Modifier.width(when (section) { "Language" -> 360.dp; "Parental control" -> 660.dp; else -> 540.dp }).fillMaxHeight()) {
         // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -2676,33 +2676,17 @@ private fun SettingsContent(
                     SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
                 }
                 "Language" -> LanguageWheel(state.language) { model.setLanguage(it) }
-                // Compact rows, each one reachable with the remote; the action sits on its own row.
+                // List + details (owner's pick, 6 Dec): four rows on one side; the focused row's list
+                // shows beside it at once. Right enters the list, Left or Back returns to its row.
                 "Parental control" -> {
-                    // Each list opens under its row and names what is in it, so one channel (or one
-                    // section) can be brought back on its own, not only all of them blind.
-                    var open by remember { mutableStateOf("") }
-                    fun toggle(list: String) { open = if (open == list) "" else list }
-                    // A row brought back leaves the list: the focus goes back to its list's own row.
-                    val heads = remember { mapOf("locked" to FocusRequester(), "hidden" to FocusRequester(), "sections" to FocusRequester()) }
-                    fun backTo(list: String) { pageScope.launch { withFrameNanos { }; runCatching { heads.getValue(list).requestFocus() } } }
-                    // Back with a list open closes it, onto its own row.
-                    BackHandler(enabled = open.isNotEmpty()) { val list = open; open = ""; backTo(list) }
-                    StackRow("PIN", if (state.pinSet) "Set" else "Not set", if (state.pinSet) "Change PIN" else "Set PIN") { model.changePin() }
+                    var shown by remember { mutableStateOf("pin") }
+                    // Which channels are hidden is itself kept behind the PIN, asked once per visit.
+                    var hiddenOpen by remember { mutableStateOf(false) }
+                    var inList by remember { mutableStateOf(false) }
+                    val heads = remember { listOf("pin", "locked", "hidden", "sections").associateWith { FocusRequester() } }
+                    val listFocus = remember { FocusRequester() }
                     val locked = remember(state.channels, state.locked) { state.channels.filter { it.key in state.locked } }
-                    StackRow("Locked channels", locked.size.toString(), if (locked.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("locked"))) { if (locked.isNotEmpty()) toggle("locked") }
-                    // Unlocking asks for the PIN.
-                    if (open == "locked") for (channel in locked) StackRow(channel.name, channel.group, "Unlock", sub = true) { model.toggleLock(channel) }
-                    // Unlocked (after the PIN): its row is gone, the focus returns to "Locked channels".
-                    LaunchedEffect(locked.size) { if (open == "locked") backTo("locked") }
-                    StackRow("Hidden channels", state.hidden.size.toString(), if (state.hidden.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("hidden"))) {
-                        // Which channels are hidden is itself kept behind the PIN.
-                        if (state.hidden.isNotEmpty()) { if (open == "hidden") open = "" else model.protect { open = "hidden" } }
-                    }
-                    if (open == "hidden") {
-                        val hiddenChannels = remember(state.hidden) { model.hiddenChannels() }
-                        for (channel in hiddenChannels) StackRow(channel.name, channel.group, "Show again", sub = true) { model.unhideChannel(channel.key); backTo("hidden") }
-                        if (hiddenChannels.size > 1) StackRow("Restore all", hiddenChannels.size.toString(), sub = true) { model.restoreHidden(); open = ""; backTo("hidden") }
-                    }
+                    val hiddenChannels = remember(state.hidden) { model.hiddenChannels() }
                     // Countries, languages or groups hidden from the Live TV list (held OK › Hide).
                     val live = remember(state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } }
                     val hiddenSections = remember(state.sectionHidden, live, state.language) {
@@ -2711,9 +2695,54 @@ private fun SettingsContent(
                             tokens.map { Triple(mode, it, titles[it] ?: it.substringAfter(':')) }
                         }
                     }
-                    StackRow("Hidden sections", hiddenSections.size.toString(), if (hiddenSections.isEmpty()) null else "Show list", Modifier.focusRequester(heads.getValue("sections"))) { if (hiddenSections.isNotEmpty()) toggle("sections") }
-                    if (open == "sections") hiddenSections.forEach { (mode, token, title) ->
-                        StackRow(title, GroupMode.of(mode).heading, "Show again", sub = true) { model.unhideSection(mode, token); backTo("sections") }
+                    val sizes = mapOf("locked" to locked.size, "hidden" to if (hiddenOpen) hiddenChannels.size else state.hidden.size, "sections" to hiddenSections.size)
+                    fun focusList() { pageScope.launch { withFrameNanos { }; runCatching { listFocus.requestFocus() } } }
+                    // A row brought back leaves the list: the focus stays in the list, or goes to its row once it is empty.
+                    var refocus by remember { mutableStateOf(false) }
+                    LaunchedEffect(locked.size, hiddenChannels.size, hiddenSections.size) {
+                        if (!refocus) return@LaunchedEffect
+                        refocus = false
+                        withFrameNanos { }
+                        runCatching { if ((sizes[shown] ?: 0) > 0) listFocus.requestFocus() else heads.getValue(shown).requestFocus() }
+                    }
+                    BackHandler(enabled = inList) { runCatching { heads.getValue(shown).requestFocus() } }
+                    Row {
+                        Column(Modifier.width(250.dp)) {
+                            ChoiceFrame {
+                                StackRow("PIN", if (state.pinSet) "Set" else "Not set", modifier = Modifier.focusRequester(heads.getValue("pin")), height = 44.dp, onFocus = { shown = "pin" }) { model.changePin() }
+                                StackRow("Locked channels", locked.size.toString(), modifier = Modifier.focusRequester(heads.getValue("locked")), height = 44.dp, onFocus = { shown = "locked" }) {
+                                    if (locked.isNotEmpty()) focusList()
+                                }
+                                StackRow("Hidden channels", state.hidden.size.toString(), modifier = Modifier.focusRequester(heads.getValue("hidden")), height = 44.dp, onFocus = { shown = "hidden" }) {
+                                    if (hiddenOpen) { if (hiddenChannels.isNotEmpty()) focusList() } else if (state.hidden.isNotEmpty()) model.protect { hiddenOpen = true; focusList() }
+                                }
+                                StackRow("Hidden sections", hiddenSections.size.toString(), modifier = Modifier.focusRequester(heads.getValue("sections")), height = 44.dp, onFocus = { shown = "sections" }) {
+                                    if (hiddenSections.isNotEmpty()) focusList()
+                                }
+                            }
+                        }
+                        Spacer(Modifier.width(20.dp))
+                        // Left (start) from anywhere in the list goes back to its own row, not the nearest one.
+                        Column(Modifier.weight(1f).focusProperties { start = heads.getValue(shown) }.onFocusChanged { inList = it.hasFocus }) {
+                            if (shown != "pin" && (sizes[shown] ?: 0) > 0) {
+                                Text(t(when (shown) { "locked" -> "Locked channels"; "hidden" -> "Hidden channels"; else -> "Hidden sections" }),
+                                    Modifier.padding(start = 14.dp, bottom = 6.dp), color = Muted, fontSize = 13.sp, maxLines = 1)
+                                ChoiceFrame {
+                                    var first = true
+                                    fun Modifier.firstOne(): Modifier = if (first) { first = false; focusRequester(listFocus) } else this
+                                    when (shown) {
+                                        "locked" -> for (channel in locked) StackRow(channel.name, "", "Unlock", Modifier.firstOne(), sub = true) { refocus = true; model.toggleLock(channel) }
+                                        "hidden" -> if (!hiddenOpen) {
+                                            StackRow("Show list", "PIN", null, Modifier.firstOne(), sub = true) { model.protect { hiddenOpen = true; focusList() } }
+                                        } else {
+                                            for (channel in hiddenChannels) StackRow(channel.name, "", "Show again", Modifier.firstOne(), sub = true) { refocus = true; model.unhideChannel(channel.key) }
+                                            if (hiddenChannels.size > 1) StackRow("Restore all", hiddenChannels.size.toString(), sub = true) { refocus = true; model.restoreHidden() }
+                                        }
+                                        else -> for ((mode, token, title) in hiddenSections) StackRow(title, "", "Show again", Modifier.firstOne(), sub = true) { refocus = true; model.unhideSection(mode, token) }
+                                    }
+                                }
+                            }
+                        }
                     }
                     Spacer(Modifier.height(24.dp))
                 }
@@ -2994,14 +3023,15 @@ private fun SleepWarning(onMore: () -> Unit, onDismiss: () -> Unit) {
  * chosen ring, or, on a [sub] row of a list opened under another row, what OK does. Indented when [sub].
  */
 @Composable
-private fun StackRow(title: String, value: String, action: String? = null, modifier: Modifier = Modifier, sub: Boolean = false, chosen: Boolean = false, onClick: () -> Unit) {
+private fun StackRow(title: String, value: String, action: String? = null, modifier: Modifier = Modifier, sub: Boolean = false, chosen: Boolean = false,
+                     height: Dp = 32.dp, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.fillMaxWidth().padding(start = if (sub) 18.dp else 0.dp, top = 2.5.dp, bottom = 2.5.dp).height(32.dp).clip(CircleShape)
+        modifier.fillMaxWidth().padding(vertical = 2.5.dp).height(height).clip(CircleShape)
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (sub) .03f else .06f)))
             .border(1.dp, White.copy(alpha = if (focused) .4f else .1f), CircleShape)
-            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
