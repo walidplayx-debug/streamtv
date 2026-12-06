@@ -1975,31 +1975,6 @@ private fun ChannelGrid(
     RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
     var focusedKey by remember { mutableStateOf<String?>(null) }
     GlideToFocus(gridState, focusedKey)
-    // TRIAL (owner, 6 Dec): after 1.5 s on one tile, its channel plays inside it, with sound; any arrow
-    // or Back closes it, OK opens the channel. Fast moves start nothing. To take it out: this block,
-    // the lines marked "preview" below and the `preview` parameter of ChannelCard.
-    val previewContext = LocalContext.current
-    var gridFocused by remember { mutableStateOf(false) }
-    var previewKey by remember { mutableStateOf<String?>(null) }
-    val previewPlayer = remember { arrayOfNulls<androidx.media3.exoplayer.ExoPlayer>(1) }
-    val previewBack = remember { booleanArrayOf(false) }
-    fun stopPreview() { previewKey = null; previewPlayer[0]?.release(); previewPlayer[0] = null }
-    LaunchedEffect(focusedKey, gridFocused) {
-        stopPreview()
-        if (!gridFocused) return@LaunchedEffect
-        delay(2000)
-        val channel = channels.firstOrNull { it.key == focusedKey } ?: return@LaunchedEffect
-        val player = Players.create(previewContext).apply {
-            volume = 0f; setMediaSource(Players.stream(previewContext, channel.url)); prepare(); playWhenReady = true
-        }
-        previewPlayer[0] = player
-        previewKey = channel.key
-        // The sound comes up over a second; after 30 s the preview stops by itself.
-        repeat(10) { delay(100); player.volume = (it + 1) / 10f }
-        delay(29_000)
-        stopPreview()
-    }
-    DisposableEffect(Unit) { onDispose { previewPlayer[0]?.release(); previewPlayer[0] = null } }
     // Channels that share one logo (one channel in several languages or regions) are labelled with
     // what tells them apart; every other tile stays clean.
     // Tiles read the names without the provider's decoration and its category's repeated lead words.
@@ -2086,11 +2061,7 @@ private fun ChannelGrid(
         return false
     }
     val backArmed = remember { booleanArrayOf(false) }
-    BoxWithConstraints(Modifier.fillMaxSize().onFocusChanged { gridFocused = it.hasFocus }.onPreviewKeyEvent { event ->
-        // preview: Back closes it (its release too); an arrow closes it and moves on as usual.
-        if (event.key == Key.Back && event.type == KeyEventType.KeyDown && previewKey != null) { stopPreview(); previewBack[0] = true; return@onPreviewKeyEvent true }
-        if (event.key == Key.Back && event.type == KeyEventType.KeyUp && previewBack[0]) { previewBack[0] = false; return@onPreviewKeyEvent true }
-        if (previewKey != null && event.type == KeyEventType.KeyDown && event.key in listOf(Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown)) stopPreview()
+    BoxWithConstraints(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
         if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
         if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
             return@onPreviewKeyEvent event.type == KeyEventType.KeyDown &&
@@ -2127,15 +2098,7 @@ private fun ChannelGrid(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             gridItems(channels, key = { it.key }) { channel ->
-                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }, preview = if (channel.key == previewKey) previewPlayer[0] else null) {
-                    // preview: OK hands the playing preview to the full-screen player (see PreviewHandoff).
-                    val playing = previewPlayer[0]
-                    if (onOpen == null && channel.key == previewKey && playing != null) {
-                        playing.volume = 1f
-                        PreviewHandoff.give(playing, channel.url); previewPlayer[0] = null; previewKey = null
-                    } else stopPreview()
-                    if (onOpen != null) onOpen(channel) else model.select(channel, channels, title)
-                }
+                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }
         // A thin, faint bar 22 dp past the last column (the left in Arabic) shows where in the list you are.
@@ -2169,25 +2132,8 @@ private fun ChannelKeyHint(modifier: Modifier = Modifier) {
     }
 }
 
-/** TRIAL: a tile's preview player handed to the full-screen player, and where the tile was, so the
- *  picture grows from it without stopping. A player nobody takes is released. */
-object PreviewHandoff {
-    private var player: androidx.media3.exoplayer.ExoPlayer? = null
-    private var url: String? = null
-    var rect: androidx.compose.ui.geometry.Rect? = null
-    fun give(player: androidx.media3.exoplayer.ExoPlayer, url: String) { this.player?.release(); this.player = player; this.url = url }
-    fun take(url: String): Pair<androidx.media3.exoplayer.ExoPlayer, androidx.compose.ui.geometry.Rect?>? {
-        val found = player; player = null
-        if (found == null) return null
-        if (this.url != url) { found.release(); return null }
-        return found to rect
-    }
-}
-
 @Composable
-private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {},
-    /** TRIAL: the channel playing inside the tile (see ChannelGrid). */
-    preview: androidx.media3.exoplayer.ExoPlayer? = null, onClick: () -> Unit) {
+private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -2195,11 +2141,10 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
     val (pressed, press) = rememberPress(onClick)
     // A dark or see-through logo gets a soft silver tile instead of the dark one, same shape and size.
     var light by remember(channel.logo) { mutableStateOf(channel.logo?.let { LogoTone.known[it] } == true) }
-    val scale by animateFloatAsState(if (pressed) 1.07f else if (preview != null) 1.3f else if (focused) 1.17f else 1f, spring(dampingRatio = .7f, stiffness = 380f), label = "cardScale")
+    val scale by animateFloatAsState(if (pressed) 1.07f else if (focused) 1.17f else 1f, spring(dampingRatio = .7f, stiffness = 380f), label = "cardScale")
     Box(
         // The focused tile grows and sits above its neighbours.
         modifier.zIndex(if (focused) 1f else 0f).scale(scale)
-            .then(if (preview != null) Modifier.onGloballyPositioned { PreviewHandoff.rect = it.boundsInWindow() } else Modifier)
             .shadow(if (focused) 24.dp else 0.dp, RoundedCornerShape(10.dp))
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.linearGradient(when {
@@ -2254,13 +2199,6 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
         if (mark != null) SportLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 6.dp).height(22.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
-        // TRIAL: the picture over the whole tile; a TextureView, so it takes the tile's size and corners.
-        if (preview != null) key(preview) {
-            androidx.compose.ui.viewinterop.AndroidView(
-                factory = { android.view.TextureView(it).also { view -> preview.setVideoTextureView(view) } },
-                modifier = Modifier.matchParentSize()
-            )
-        }
     }
 }
 
