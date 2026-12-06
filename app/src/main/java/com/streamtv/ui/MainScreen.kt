@@ -2616,19 +2616,7 @@ private fun SettingsContent(
                 }
                 // For tonight only: playback stops at the chosen time, with a warning a minute before.
                 "Sleep timer" -> {
-                    SettingItem("Stops at", if (state.sleepAt > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(state.sleepAt)) else "Off")
-                    Spacer(Modifier.height(8.dp))
-                    ChoiceFrame {
-                    for (pair in listOf(0, 30, 60, 90, 120, 180).chunked(3)) {
-                        Row(Modifier.fillMaxWidth()) {
-                            for (minutes in pair) {
-                                ChoiceBox(if (minutes == 0) t("Off") else "$minutes ${t("min")}", minutes == 0 && state.sleepAt == 0L, Modifier.weight(1f)) {
-                                    model.setSleepTimer(minutes)
-                                }
-                            }
-                        }
-                    }
-                    }
+                    SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
                 }
                 "Language" -> {
                     // Two even columns in one frame: all ten languages fit without scrolling.
@@ -2742,6 +2730,52 @@ internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Colo
 }
 
 /** One frame around a set of choices, like the tab bar: rows of pills inside, no box per choice. */
+/**
+ * The sleep timer as a line from now to three hours, like a film's bar: Left / Right move the end
+ * a quarter of an hour; the time it stops at is written above. Off sets it back to nothing.
+ */
+@Composable
+private fun SleepTimeline(sleepAt: Long, onSet: (Int) -> Unit) {
+    val left = if (sleepAt > 0) ((sleepAt - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceIn(0, 180) else 0
+    var focused by remember { mutableStateOf(false) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val mint = ActivePalette.current.number
+    Column(Modifier.padding(horizontal = 14.dp)) {
+        Text(if (sleepAt > 0) t("Stops at") + " " + SimpleDateFormat("HH:mm", Locale.US).format(Date(sleepAt)) else t("Off"),
+            color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(if (sleepAt > 0) "$left ${t("min")}" else " ", color = Muted, fontSize = 15.sp, maxLines = 1)
+        Spacer(Modifier.height(18.dp))
+        Canvas(
+            Modifier.fillMaxWidth().height(28.dp)
+                .onFocusChanged { focused = it.isFocused }.focusable()
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    val forward = when (event.key) { Key.DirectionRight -> !rtl; Key.DirectionLeft -> rtl; else -> return@onPreviewKeyEvent false }
+                    onSet((if (forward) (left / 15 + 1) * 15 else ((left + 14) / 15 - 1) * 15).coerceIn(0, 180))
+                    true
+                }
+        ) {
+            val y = size.height / 2f
+            val track = 4.dp.toPx()
+            val at = size.width * (left / 180f)
+            val x = if (rtl) size.width - at else at
+            val start = if (rtl) size.width else 0f
+            drawLine(Color.White.copy(alpha = .14f), Offset(0f, y), Offset(size.width, y), track, androidx.compose.ui.graphics.StrokeCap.Round)
+            if (left > 0) drawLine(mint, Offset(start, y), Offset(x, y), track, androidx.compose.ui.graphics.StrokeCap.Round)
+            val r = (if (focused) 12 else 10).dp.toPx()
+            drawCircle(Color.White, r, Offset(x.coerceIn(r, size.width - r), y))
+            if (focused) drawCircle(mint, r + 2.dp.toPx(), Offset(x.coerceIn(r, size.width - r), y), style = Stroke(3.dp.toPx()))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (m in 0..180 step 30) Text(if (m == 0) t("Now") else "$m", color = Muted, fontSize = 13.sp)
+        }
+        Spacer(Modifier.height(22.dp))
+        Row(Modifier.width(180.dp).background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp)) {
+            FocusPill("Off", false, Modifier.weight(1f)) { onSet(0) }
+        }
+    }
+}
+
 @Composable
 private fun ChoiceFrame(content: @Composable ColumnScope.() -> Unit) {
     // No clip: a focused or pressed choice must not be cut at the frame's edge.
