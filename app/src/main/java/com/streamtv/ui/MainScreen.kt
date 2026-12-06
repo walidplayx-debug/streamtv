@@ -2469,7 +2469,7 @@ private fun SettingsContent(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pageScroll = rememberScrollState()
         // Language is a narrow wheel; Parental control has its list beside its rows.
-        Box(Modifier.width(when (section) { "Language" -> 360.dp; "Parental control" -> 660.dp; else -> 540.dp }).fillMaxHeight()) {
+        Box(Modifier.width(when (section) { "Language" -> 360.dp; "Parental control" -> 760.dp; else -> 540.dp }).fillMaxHeight()) {
         // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -2637,24 +2637,24 @@ private fun SettingsContent(
                         runCatching { if ((sizes[shown] ?: 0) > 0) listFocus.requestFocus() else heads.getValue(shown).requestFocus() }
                     }
                     BackHandler(enabled = inList) { runCatching { heads.getValue(shown).requestFocus() } }
-                    Row {
-                        Column(Modifier.width(250.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        Column(Modifier.width(300.dp)) {
                             ChoiceFrame {
-                                StackRow("PIN", if (state.pinSet) "Set" else "Not set", modifier = Modifier.focusRequester(heads.getValue("pin")), height = 44.dp, onFocus = { shown = "pin" }) { model.changePin() }
-                                StackRow("Locked channels", locked.size.toString(), modifier = Modifier.focusRequester(heads.getValue("locked")), height = 44.dp, onFocus = { shown = "locked" }) {
+                                StackRow("PIN", if (state.pinSet) "Set" else "Not set", modifier = Modifier.focusRequester(heads.getValue("pin")), height = 52.dp, onFocus = { shown = "pin" }) { model.changePin() }
+                                StackRow("Locked channels", locked.size.toString(), modifier = Modifier.focusRequester(heads.getValue("locked")), height = 52.dp, onFocus = { shown = "locked" }) {
                                     if (locked.isNotEmpty()) focusList()
                                 }
-                                StackRow("Hidden channels", state.hidden.size.toString(), modifier = Modifier.focusRequester(heads.getValue("hidden")), height = 44.dp, onFocus = { shown = "hidden" }) {
+                                StackRow("Hidden channels", state.hidden.size.toString(), modifier = Modifier.focusRequester(heads.getValue("hidden")), height = 52.dp, onFocus = { shown = "hidden" }) {
                                     if (hiddenOpen) { if (hiddenChannels.isNotEmpty()) focusList() } else if (state.hidden.isNotEmpty()) model.protect { hiddenOpen = true; focusList() }
                                 }
-                                StackRow("Hidden sections", hiddenSections.size.toString(), modifier = Modifier.focusRequester(heads.getValue("sections")), height = 44.dp, onFocus = { shown = "sections" }) {
+                                StackRow("Hidden sections", hiddenSections.size.toString(), modifier = Modifier.focusRequester(heads.getValue("sections")), height = 52.dp, onFocus = { shown = "sections" }) {
                                     if (hiddenSections.isNotEmpty()) focusList()
                                 }
                             }
                         }
-                        Spacer(Modifier.width(20.dp))
+                        Spacer(Modifier.width(24.dp))
                         // Left (start) from anywhere in the list goes back to its own row, not the nearest one.
-                        Column(Modifier.weight(1f).focusProperties { start = heads.getValue(shown) }.onFocusChanged { inList = it.hasFocus }) {
+                        Column(Modifier.width(400.dp).focusProperties { start = heads.getValue(shown) }.onFocusChanged { inList = it.hasFocus }) {
                             if (shown != "pin" && (sizes[shown] ?: 0) > 0) {
                                 Text(t(when (shown) { "locked" -> "Locked channels"; "hidden" -> "Hidden channels"; else -> "Hidden sections" }),
                                     Modifier.padding(start = 14.dp, bottom = 6.dp), color = Muted, fontSize = 13.sp, maxLines = 1)
@@ -2662,14 +2662,14 @@ private fun SettingsContent(
                                     var first = true
                                     fun Modifier.firstOne(): Modifier = if (first) { first = false; focusRequester(listFocus) } else this
                                     when (shown) {
-                                        "locked" -> for (channel in locked) StackRow(channel.name, "", "Unlock", Modifier.firstOne(), sub = true) { refocus = true; model.toggleLock(channel) }
+                                        "locked" -> for (channel in locked) StackRow(channel.name, "", "Unlock", Modifier.firstOne(), sub = true, height = 52.dp) { refocus = true; model.toggleLock(channel) }
                                         "hidden" -> if (!hiddenOpen) {
-                                            StackRow("Show list", "PIN", null, Modifier.firstOne(), sub = true) { model.protect { hiddenOpen = true; focusList() } }
+                                            StackRow("Show list", "PIN", null, Modifier.firstOne(), sub = true, height = 52.dp) { model.protect { hiddenOpen = true; focusList() } }
                                         } else {
-                                            for (channel in hiddenChannels) StackRow(channel.name, "", "Show again", Modifier.firstOne(), sub = true) { refocus = true; model.unhideChannel(channel.key) }
-                                            if (hiddenChannels.size > 1) StackRow("Restore all", hiddenChannels.size.toString(), sub = true) { refocus = true; model.restoreHidden() }
+                                            for (channel in hiddenChannels) StackRow(channel.name, "", "Show again", Modifier.firstOne(), sub = true, height = 52.dp) { refocus = true; model.unhideChannel(channel.key) }
+                                            if (hiddenChannels.size > 1) StackRow("Restore all", hiddenChannels.size.toString(), sub = true, height = 52.dp) { refocus = true; model.restoreHidden() }
                                         }
-                                        else -> for ((mode, token, title) in hiddenSections) StackRow(title, "", "Show again", Modifier.firstOne(), sub = true) { refocus = true; model.unhideSection(mode, token) }
+                                        else -> for ((mode, token, title) in hiddenSections) StackRow(title, "", "Show again", Modifier.firstOne(), sub = true, height = 52.dp) { refocus = true; model.unhideSection(mode, token) }
                                     }
                                 }
                             }
@@ -2967,10 +2967,10 @@ private fun StackRow(title: String, value: String, action: String? = null, modif
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else if (sub) White.copy(alpha = .8f) else White, fontSize = 14.sp,
+        Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else if (sub) White.copy(alpha = .8f) else White, fontSize = if (height > 32.dp) 17.sp else 14.sp,
             fontWeight = if (sub) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val end = if (sub) action ?: value else value
-        if (end.isNotEmpty()) Text(t(end), color = if (focused) OnFocus.copy(alpha = .8f) else Muted, fontSize = 14.sp,
+        if (end.isNotEmpty()) Text(t(end), color = if (focused) OnFocus.copy(alpha = .8f) else Muted, fontSize = if (height > 32.dp) 17.sp else 14.sp,
             fontWeight = if (sub) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
         if (chosen) RadioMark(true, ink = if (focused) OnFocus else null, size = 14.dp)
     }
