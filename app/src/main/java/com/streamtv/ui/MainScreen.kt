@@ -549,17 +549,24 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (pressed) .95f else if (focused) 1.04f else 1f, spring(stiffness = 500f), label = "pillScale")
+    // The focus fill. On the open tab it shrinks into the tab's ring when the focus leaves; elsewhere it goes at once.
+    val lit by animateFloatAsState(if (focused) 1f else 0f, tween(if (focused || !selected) 0 else 280), label = "pillLit")
+    var boxAt by remember { mutableStateOf(Offset.Zero) }
+    var markAt by remember { mutableStateOf<Offset?>(null) }
     Box(
-        modifier.scale(scale).clip(CircleShape)
-            .background(
-                when {
-                    pressed -> PressBrush
-                    focused -> FocusBrush
-                    // The open tab while the focus is elsewhere: a faint flat fill, no glassy frame.
-                    selected -> SolidColor(White.copy(alpha = .08f))
-                    else -> Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+        modifier.scale(scale)
+            .onGloballyPositioned { boxAt = it.boundsInWindow().topLeft }
+            .drawBehind {
+                if (lit > 0f && !pressed) {
+                    val full = androidx.compose.ui.geometry.Rect(Offset.Zero, size)
+                    val mark = markAt
+                    val to = if (selected && mark != null) androidx.compose.ui.geometry.Rect(mark - boxAt, 8.dp.toPx()) else full
+                    val r = androidx.compose.ui.geometry.lerp(to, full, lit)
+                    drawRoundRect(FocusBrush, r.topLeft, r.size, CornerRadius(r.height / 2f))
                 }
-            )
+            }
+            .clip(CircleShape)
+            .background(if (pressed) PressBrush else SolidColor(Color.Transparent))
             .border(
                 width = if (focused) 1.dp else 0.dp,
                 color = if (focused) White.copy(alpha = .48f) else White.copy(alpha = .16f),
@@ -573,6 +580,11 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
         val label = t(text)
         var fontSize by remember(label) { mutableStateOf(16f) }
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // The open tab carries the app's chosen ring beside its word (no fill).
+            if (selected) {
+                RadioMark(true, Modifier.onGloballyPositioned { markAt = it.boundsInWindow().center }, ink = if (focused) OnFocus else null)
+                Spacer(Modifier.width(8.dp))
+            }
             Text(
                 label,
                 Modifier.weight(1f, fill = false),
