@@ -2467,7 +2467,7 @@ private fun SettingsContent(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pageScroll = rememberScrollState()
         // Language is a narrow wheel; Parental control has its list beside its rows.
-        Box(Modifier.width(when (section) { "Language" -> 360.dp; "Parental control" -> 760.dp; else -> 540.dp }).fillMaxHeight()) {
+        Box(Modifier.width(when (section) { "Language" -> 360.dp; "Parental control" -> 680.dp; else -> 540.dp }).fillMaxHeight()) {
         // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -2605,10 +2605,10 @@ private fun SettingsContent(
                     SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
                 }
                 "Language" -> LanguageWheel(state.language) { model.setLanguage(it) }
-                // List + details (owner's pick, 6 Dec): four rows on one side; the focused row's list
-                // shows beside it at once. Right enters the list, Left or Back returns to its row.
+                // Tabs + logo tiles (owner's pick, 6 Dec): the focused tab's channels show under it at once.
+                // Down or OK enters them, Back returns to its tab.
                 "Parental control" -> {
-                    var shown by remember { mutableStateOf("pin") }
+                    var shown by remember { mutableStateOf("locked") }
                     // Which channels are hidden is itself kept behind the PIN, asked once per visit.
                     var hiddenOpen by remember { mutableStateOf(false) }
                     var inList by remember { mutableStateOf(false) }
@@ -2635,41 +2635,40 @@ private fun SettingsContent(
                         runCatching { if ((sizes[shown] ?: 0) > 0) listFocus.requestFocus() else heads.getValue(shown).requestFocus() }
                     }
                     BackHandler(enabled = inList) { runCatching { heads.getValue(shown).requestFocus() } }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                        Column(Modifier.width(300.dp)) {
-                            ChoiceFrame {
-                                StackRow("PIN", if (state.pinSet) "Set" else "Not set", modifier = Modifier.focusRequester(heads.getValue("pin")), height = 52.dp, onFocus = { shown = "pin" }) { model.changePin() }
-                                StackRow("Locked channels", locked.size.toString(), modifier = Modifier.focusRequester(heads.getValue("locked")), height = 52.dp, onFocus = { shown = "locked" }) {
-                                    if (locked.isNotEmpty()) focusList()
-                                }
-                                StackRow("Hidden channels", state.hidden.size.toString(), modifier = Modifier.focusRequester(heads.getValue("hidden")), height = 52.dp, onFocus = { shown = "hidden" }) {
-                                    if (hiddenOpen) { if (hiddenChannels.isNotEmpty()) focusList() } else if (state.hidden.isNotEmpty()) model.protect { hiddenOpen = true; focusList() }
-                                }
-                                StackRow("Hidden sections", hiddenSections.size.toString(), modifier = Modifier.focusRequester(heads.getValue("sections")), height = 52.dp, onFocus = { shown = "sections" }) {
-                                    if (hiddenSections.isNotEmpty()) focusList()
+                    // One frame of tabs like the top bar (owner's pick "logos", 6 Dec): moving over a tab shows its
+                    // channels under it as logo tiles, the way channels are found; sections stay rows.
+                    Row(Modifier.fillMaxWidth().background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CountTab("Locked", sizes["locked"]!!, shown == "locked", Modifier.weight(1f).focusRequester(heads.getValue("locked")), { shown = "locked" }) { if (locked.isNotEmpty()) focusList() }
+                        CountTab("Hidden", sizes["hidden"]!!, shown == "hidden", Modifier.weight(1f).focusRequester(heads.getValue("hidden")), { shown = "hidden" }) {
+                            if (hiddenOpen) { if (hiddenChannels.isNotEmpty()) focusList() } else if (state.hidden.isNotEmpty()) model.protect { hiddenOpen = true; focusList() }
+                        }
+                        CountTab("Sections", sizes["sections"]!!, shown == "sections", Modifier.weight(1f).focusRequester(heads.getValue("sections")), { shown = "sections" }) { if (hiddenSections.isNotEmpty()) focusList() }
+                        CountTab(t("PIN") + " · " + t(if (state.pinSet) "Set" else "Not set"), null, false, Modifier.weight(1f).focusRequester(heads.getValue("pin")), {}) { model.changePin() }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Column(Modifier.fillMaxWidth().onFocusChanged { inList = it.hasFocus }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        var first = true
+                        fun Modifier.firstOne(): Modifier = if (first) { first = false; focusRequester(listFocus) } else this
+                        // Five logo tiles per row, the channel's name under each; OK unlocks or shows it again.
+                        @Composable
+                        fun Tiles(channels: List<Channel>, onPick: (Channel) -> Unit) {
+                            for (row in channels.chunked(5)) Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                for (channel in row) Column(Modifier.width(112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(72.dp).firstOne()) { refocus = true; onPick(channel) }
+                                    Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
-                        Spacer(Modifier.width(24.dp))
-                        // Left (start) from anywhere in the list goes back to its own row, not the nearest one.
-                        Column(Modifier.width(400.dp).focusProperties { start = heads.getValue(shown) }.onFocusChanged { inList = it.hasFocus }) {
-                            if (shown != "pin" && (sizes[shown] ?: 0) > 0) {
-                                Text(t(when (shown) { "locked" -> "Locked channels"; "hidden" -> "Hidden channels"; else -> "Hidden sections" }),
-                                    Modifier.padding(start = 14.dp, bottom = 6.dp), color = Muted, fontSize = 13.sp, maxLines = 1)
-                                ChoiceFrame {
-                                    var first = true
-                                    fun Modifier.firstOne(): Modifier = if (first) { first = false; focusRequester(listFocus) } else this
-                                    when (shown) {
-                                        "locked" -> for (channel in locked) StackRow(channel.name, "", "Unlock", Modifier.firstOne(), sub = true, height = 52.dp) { refocus = true; model.toggleLock(channel) }
-                                        "hidden" -> if (!hiddenOpen) {
-                                            StackRow("Show list", "PIN", null, Modifier.firstOne(), sub = true, height = 52.dp) { model.protect { hiddenOpen = true; focusList() } }
-                                        } else {
-                                            for (channel in hiddenChannels) StackRow(channel.name, "", "Show again", Modifier.firstOne(), sub = true, height = 52.dp) { refocus = true; model.unhideChannel(channel.key) }
-                                            if (hiddenChannels.size > 1) StackRow("Restore all", hiddenChannels.size.toString(), sub = true, height = 52.dp) { refocus = true; model.restoreHidden() }
-                                        }
-                                        else -> for ((mode, token, title) in hiddenSections) StackRow(title, "", "Show again", Modifier.firstOne(), sub = true, height = 52.dp) { refocus = true; model.unhideSection(mode, token) }
-                                    }
-                                }
+                        when (shown) {
+                            "locked" -> Tiles(locked) { model.toggleLock(it) }
+                            "hidden" -> if (!hiddenOpen) {
+                                if (state.hidden.isNotEmpty()) Box(Modifier.width(300.dp)) { ChoiceFrame { StackRow("Show list", "PIN", null, Modifier.firstOne(), sub = true, height = 52.dp) { model.protect { hiddenOpen = true; focusList() } } } }
+                            } else {
+                                Tiles(hiddenChannels) { model.unhideChannel(it.key) }
+                                if (hiddenChannels.size > 1) Box(Modifier.width(300.dp).padding(top = 10.dp)) { ChoiceFrame { StackRow("Restore all", hiddenChannels.size.toString(), sub = true, height = 52.dp) { refocus = true; model.restoreHidden() } } }
+                            }
+                            "sections" -> if (hiddenSections.isNotEmpty()) ChoiceFrame {
+                                for ((mode, token, title) in hiddenSections) StackRow(title, "", "Show again", Modifier.firstOne(), sub = true, height = 52.dp) { refocus = true; model.unhideSection(mode, token) }
                             }
                         }
                     }
@@ -2840,6 +2839,24 @@ private fun SleepTimeline(sleepAt: Long, onSet: (Int) -> Unit) {
 private fun ChoiceFrame(content: @Composable ColumnScope.() -> Unit) {
     // No clip: a focused or pressed choice must not be cut at the frame's edge.
     Column(Modifier.fillMaxWidth().background(Glass.copy(alpha = .72f), RoundedCornerShape(27.dp)).padding(5.dp), content = content)
+}
+
+/** A tab of Parental control: its name and, in mint, how many are in it; the open one a faint fill. */
+@Composable
+private fun CountTab(label: String, count: Int?, open: Boolean, modifier: Modifier = Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val (pressed, press) = rememberPress(onClick)
+    Row(
+        modifier.height(44.dp).clip(CircleShape)
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (open) .08f else 0f)))
+            .border(1.dp, White.copy(alpha = if (focused) .48f else .16f), CircleShape)
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }.clickable(onClick = press)
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(t(label), color = if (focused) OnFocus else if (open) White else Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (count != null) Text("  $count", color = if (focused) OnFocus else ActivePalette.current.number, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
 }
 
 /** A box to pick one of several (a language): a ring before each, filled on the chosen one. */

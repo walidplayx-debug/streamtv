@@ -89,6 +89,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Settings › Parental control redesigned (owner's pick "logos", 6 Dec): one frame of 4 equal tabs like the top bar (Locked n · Hidden n · Sections n in mint · PIN · Set); the focused tab's channels show under it as logo tiles (`ChannelCard`, 5 per row, name under each), OK unlocks (PIN) / shows again; sections stay rows; Back returns to the tab. `CountTab` in `MainScreen.kt`; page 680 dp. Replaces list + details. Owner to check on the TV, also in Arabic.
 - next — Live TV: Back from the tiles with the chosen entry in a closed region now opens it and lands on the entry, also for the region's first entry (a closed region lists it only as the heading, so Back did nothing) and in every list order (country regions, "More languages", a provider's country folds). `regionToReveal` in `ChannelGrouping.kt`, tested in `RegionTest`; focus retried a few frames. Owner to check: Americas › USA (first country) and a later one, close the region, tiles, Back.
 - next — Settings › Parental control larger and centred (owner): rows 52 dp with 17sp text (`StackRow` text grows when taller than 32 dp), side 300 dp + list 400 dp as one block in the middle of a 760 dp page; the list's room is kept even when empty, so the block does not shift.
 - next — Settings › Language: the dark square over the wheel is gone (the system's focus box of `clickable`; now `indication = null`, the middle pill shows the focus).
