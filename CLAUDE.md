@@ -44,6 +44,9 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   have the same width and height (44 dp); short words ("Rename", not "Rename playlist"), no
   explaining the obvious; few type sizes and colours. Never drop or restyle something the owner
   settled while redesigning around it (the framed M3U/Xtream/File/Reload row was lost once).
+- **Not one shape for everything (owner, 6 Dec, "bored of the same shape"):** the pill stays where it
+  is settled, but new or redesigned screens may use other shapes (Add M3U / Xtream: soft 12 dp corners,
+  no card). Show the options as pictures first.
 - **Proposals:** show them as pictures or short videos sent in the chat (the owner reads on a
   phone where interactive previews do not appear): the current look, then 3–4 options and one
   recommendation. Do not explain at length.

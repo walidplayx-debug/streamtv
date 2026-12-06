@@ -39,7 +39,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -58,8 +57,9 @@ private val EntryGlass get() = ActivePalette.current.glass
 
 /**
  * Full-screen text entry for TV. Floating TV keyboards sit over the lower half of the screen
- * and do not resize the window, so every control lives in the top half: the fields in the top
- * third and the buttons right below them.
+ * and do not resize the window, so every control lives in the top half. Owner's look (6 Dec): no
+ * card, a quiet title, the link first, soft corners, one row of buttons (no Paste: on a TV the link
+ * comes from the phone's keyboard). ✓ on a phone or OK on the remote moves on: link, name, save.
  */
 @Composable
 fun TextEntryScreen(
@@ -75,10 +75,9 @@ fun TextEntryScreen(
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf(initialUrl) }
     var message by remember { mutableStateOf<String?>(null) }
-    val clipboard = LocalClipboardManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val firstField = remember { FocusRequester() }
     val urlField = remember { FocusRequester() }
+    val nameField = remember { FocusRequester() }
     val saveButton = remember { FocusRequester() }
 
     fun submit() {
@@ -90,48 +89,40 @@ fun TextEntryScreen(
         keyboard?.hide()
         onSave(name.trim(), cleanUrl)
     }
+    fun toSave() { keyboard?.hide(); runCatching { saveButton.requestFocus() } }
 
     BackHandler { keyboard?.hide(); onCancel() }
     LaunchedEffect(Unit) {
         repeat(20) {
-            if (runCatching { firstField.requestFocus() }.isSuccess) return@LaunchedEffect
+            if (runCatching { urlField.requestFocus() }.isSuccess) return@LaunchedEffect
             withFrameNanos { }
         }
     }
 
-    Box(Modifier.fillMaxSize().background(EntryInk)) {
-        Column(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 28.dp)) {
-            Text(t(title), color = EntryWhite, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (showName) {
-                    EntryField(
-                        value = name, hint = "Name (optional)", onValueChange = { name = it },
-                        modifier = Modifier.weight(.32f).focusRequester(firstField),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        keyboardActions = KeyboardActions(onNext = { runCatching { urlField.requestFocus() } })
-                    )
-                }
+    Box(Modifier.fillMaxSize().background(EntryInk), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.padding(top = 40.dp).width(466.dp)) {
+            EntryTitle(t(title), "M3U")
+            Spacer(Modifier.height(14.dp))
+            EntryField(
+                soft = true, value = url, hint = urlHint, onValueChange = { url = it; message = null },
+                modifier = Modifier.fillMaxWidth().focusRequester(urlField),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = if (showName) ImeAction.Next else ImeAction.Done),
+                keyboardActions = onAnyAction { if (showName) runCatching { nameField.requestFocus() } else toSave() }
+            )
+            if (showName) {
+                Spacer(Modifier.height(9.dp))
                 EntryField(
-                    value = url, hint = urlHint, onValueChange = { url = it; message = null },
-                    modifier = Modifier.weight(.68f).focusRequester(if (showName) urlField else firstField),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        keyboard?.hide()
-                        runCatching { saveButton.requestFocus() }
-                    })
+                    soft = true, value = name, hint = "Name (optional)", onValueChange = { name = it },
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameField),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = onAnyAction { toSave() }
                 )
             }
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EntryButton(saveLabel, primary = true, modifier = Modifier.focusRequester(saveButton)) { submit() }
-                EntryButton("Cancel") { keyboard?.hide(); onCancel() }
-                EntryButton("Paste") {
-                    val pasted = clipboard.getText()?.text?.trim().orEmpty()
-                    if (pasted.isEmpty()) message = "Nothing to paste: the clipboard is empty"
-                    else { url = pasted; message = null }
-                }
-                EntryButton("Clear") { url = ""; message = null }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EntryButton(saveLabel, soft = true, primary = true, modifier = Modifier.weight(2f).focusRequester(saveButton)) { submit() }
+                EntryButton("Clear", soft = true, modifier = Modifier.weight(1f)) { url = ""; message = null }
+                EntryButton("Cancel", soft = true, modifier = Modifier.weight(1f)) { keyboard?.hide(); onCancel() }
             }
             if (exampleUrl != null) {
                 Spacer(Modifier.height(12.dp))
@@ -147,6 +138,27 @@ fun TextEntryScreen(
             }
         }
     }
+}
+
+/**
+ * Whatever action a keyboard sends: a phone's ✓ (Google TV app) sends "Done" where the field
+ * waited for "Next", and nothing happened until OK on the remote (owner, 6 Dec).
+ */
+private fun onAnyAction(go: () -> Unit) = KeyboardActions(
+    onDone = { go() }, onGo = { go() }, onNext = { go() }, onSearch = { go() }, onSend = { go() }
+)
+
+/** An entry screen's title: mid size and a soft white, the playlist kind ("M3U") a little stronger. */
+@Composable
+private fun EntryTitle(text: String, strong: String) {
+    val at = text.indexOf(strong)
+    Text(
+        androidx.compose.ui.text.buildAnnotatedString {
+            append(text)
+            if (at >= 0) addStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = EntryWhite), at, at + strong.length)
+        },
+        color = EntryWhite.copy(alpha = .8f), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1
+    )
 }
 
 /** Builds the M3U address an Xtream Codes server exposes for an account. */
@@ -169,7 +181,7 @@ fun playlistLabel(url: String): String = when {
     else -> url
 }
 
-/** Xtream Codes login. Same top-half layout as [TextEntryScreen]. */
+/** Xtream Codes login, in the look of [TextEntryScreen]: server; username and password; name; buttons. */
 @Composable
 fun XtreamEntryScreen(onSave: (name: String, url: String) -> Unit, onCancel: () -> Unit) {
     var name by remember { mutableStateOf("") }
@@ -196,52 +208,52 @@ fun XtreamEntryScreen(onSave: (name: String, url: String) -> Unit, onCancel: () 
     BackHandler { keyboard?.hide(); onCancel() }
     LaunchedEffect(Unit) {
         repeat(20) {
-            if (runCatching { nameField.requestFocus() }.isSuccess) return@LaunchedEffect
+            if (runCatching { serverField.requestFocus() }.isSuccess) return@LaunchedEffect
             withFrameNanos { }
         }
     }
 
-    Box(Modifier.fillMaxSize().background(EntryInk)) {
-        Column(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 28.dp)) {
-            Text(t("Xtream Codes login"), color = EntryWhite, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Box(Modifier.fillMaxSize().background(EntryInk), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.padding(top = 40.dp).width(506.dp)) {
+            EntryTitle(t("Xtream Codes login"), "Xtream")
+            Spacer(Modifier.height(14.dp))
+            EntryField(
+                soft = true, value = server, hint = "Server  http://example.com:8080", onValueChange = { server = it; message = null },
+                modifier = Modifier.fillMaxWidth().focusRequester(serverField),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                keyboardActions = onAnyAction { runCatching { userField.requestFocus() } }
+            )
+            Spacer(Modifier.height(9.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EntryField(
-                    value = name, hint = "Name (optional)", onValueChange = { name = it },
-                    modifier = Modifier.weight(.32f).focusRequester(nameField),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { runCatching { serverField.requestFocus() } })
-                )
-                EntryField(
-                    value = server, hint = "Server  http://example.com:8080", onValueChange = { server = it; message = null },
-                    modifier = Modifier.weight(.68f).focusRequester(serverField),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { runCatching { userField.requestFocus() } })
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                EntryField(
-                    value = username, hint = "Username", onValueChange = { username = it; message = null },
-                    modifier = Modifier.weight(.5f).focusRequester(userField),
+                    soft = true, value = username, hint = "Username", onValueChange = { username = it; message = null },
+                    modifier = Modifier.weight(1f).focusRequester(userField),
                     keyboardOptions = KeyboardOptions(autoCorrect = false, imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { runCatching { passField.requestFocus() } })
+                    keyboardActions = onAnyAction { runCatching { passField.requestFocus() } }
                 )
                 EntryField(
-                    value = password, hint = "Password", onValueChange = { password = it; message = null },
-                    modifier = Modifier.weight(.5f).focusRequester(passField),
-                    keyboardOptions = KeyboardOptions(autoCorrect = false, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        keyboard?.hide()
-                        runCatching { saveButton.requestFocus() }
-                    })
+                    soft = true, value = password, hint = "Password", onValueChange = { password = it; message = null },
+                    modifier = Modifier.weight(1f).focusRequester(passField),
+                    keyboardOptions = KeyboardOptions(autoCorrect = false, imeAction = ImeAction.Next),
+                    keyboardActions = onAnyAction { runCatching { nameField.requestFocus() } }
                 )
             }
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EntryButton("Save & load", primary = true, modifier = Modifier.focusRequester(saveButton)) { submit() }
-                EntryButton("Cancel") { keyboard?.hide(); onCancel() }
-                message?.let { Text(t(it), color = Color(0xFFFF8B7B), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Spacer(Modifier.height(9.dp))
+            EntryField(
+                soft = true, value = name, hint = "Name (optional)", onValueChange = { name = it },
+                modifier = Modifier.fillMaxWidth().focusRequester(nameField),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = onAnyAction { keyboard?.hide(); runCatching { saveButton.requestFocus() } }
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EntryButton("Save & load", soft = true, primary = true, modifier = Modifier.weight(2f).focusRequester(saveButton)) { submit() }
+                EntryButton("Clear", soft = true, modifier = Modifier.weight(1f)) { server = ""; username = ""; password = ""; name = ""; message = null }
+                EntryButton("Cancel", soft = true, modifier = Modifier.weight(1f)) { keyboard?.hide(); onCancel() }
+            }
+            message?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(t(it), color = Color(0xFFFF8B7B), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -304,27 +316,32 @@ private fun EntryField(
     modifier: Modifier,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
-    masked: Boolean = false
+    masked: Boolean = false,
+    /** The M3U / Xtream look (owner, 6 Dec): lower, soft corners, a mint ring on focus. */
+    soft: Boolean = false
 ) {
     var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(if (soft) 12.dp else 16.dp)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
         visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
-        textStyle = TextStyle(color = EntryWhite, fontSize = 18.sp),
+        textStyle = TextStyle(color = EntryWhite, fontSize = if (soft) 16.sp else 18.sp),
         cursorBrush = SolidColor(EntryWhite),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         modifier = modifier.onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->
             Box(
-                Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(EntryGlass)
-                    .border(if (focused) 2.dp else 1.dp, EntryWhite.copy(alpha = if (focused) .85f else .10f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 18.dp),
+                (if (soft) Modifier.fillMaxWidth().height(44.dp).clip(shape).background(EntryWhite.copy(alpha = if (focused) .11f else .07f))
+                    .then(if (focused) Modifier.border(2.dp, ActivePalette.current.number, shape) else Modifier)
+                else Modifier.fillMaxWidth().height(52.dp).clip(shape).background(EntryGlass)
+                    .border(if (focused) 2.dp else 1.dp, EntryWhite.copy(alpha = if (focused) .85f else .10f), shape))
+                    .padding(horizontal = if (soft) 16.dp else 18.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                if (value.isEmpty()) Text(t(hint), color = EntryMuted, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (value.isEmpty()) Text(t(hint), color = EntryMuted, fontSize = if (soft) 16.sp else 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 inner()
             }
         }
@@ -337,24 +354,30 @@ private fun EntryButton(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     small: Boolean = false,
+    /** The M3U / Xtream look: 44 dp, soft corners, no frame; the main one green, a white ring when focused. */
+    soft: Boolean = false,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.04f else 1f, spring(stiffness = 430f), label = "entryButtonScale")
+    val shape = if (soft) RoundedCornerShape(12.dp) else CircleShape
     Box(
-        modifier.scale(scale).clip(CircleShape)
+        (if (soft) modifier.height(44.dp) else modifier).scale(scale).clip(shape)
             // Focused: the viewer's focus colour, as everywhere else in the app.
-            .background(if (focused) ActivePalette.current.lit else EntryGlass)
-            .border(1.dp, EntryWhite.copy(alpha = if (primary) .7f else .12f), CircleShape)
+            .background(if (focused || (soft && primary)) ActivePalette.current.lit else if (soft) EntryWhite.copy(alpha = .07f) else EntryGlass)
+            .then(
+                if (!soft) Modifier.border(1.dp, EntryWhite.copy(alpha = if (primary) .7f else .12f), shape)
+                else if (focused && primary) Modifier.border(2.dp, EntryWhite.copy(alpha = .85f), shape) else Modifier
+            )
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = if (small) 16.dp else 24.dp, vertical = if (small) 8.dp else 12.dp),
+            .padding(horizontal = if (small) 16.dp else if (soft) 12.dp else 24.dp, vertical = if (small) 8.dp else if (soft) 0.dp else 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             t(text),
-            color = if (focused) ActivePalette.current.onLit else EntryWhite,
-            fontSize = if (small) 14.sp else 17.sp,
+            color = if (focused || (soft && primary)) ActivePalette.current.onLit else EntryWhite,
+            fontSize = if (small) 14.sp else if (soft) 16.sp else 17.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
