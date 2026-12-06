@@ -32,10 +32,9 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing".
   The "STV" wordmark in the corner stays as it is.
 - **Focus colour:** always green, medium (the Appearance section was removed on 5 Dec); text on a
-  light focus is dark. **Top bar (owner, 6 Dec, pick "Underline + glass"):** the open tab has a green
-  line under its word (front runs ahead, end follows on a new tab); the focus is a light glass pill
-  that glides between tabs, a little thinner while moving; no ring, no green pill there. An open list
-  entry, when not focused: a faint flat fill, no glass, no frame.
+  light focus is dark. The open tab or list entry, when not focused: a faint flat fill, no glass, no frame.
+  Top bar: the green pill only, no ring, line or glass (owner went back to this on 6 Dec after
+  trying a ring and "Underline + glass").
 - **The top bar stays as it is** (framed tabs, equal widths); error and option cards keep their
   style. When asked to change these, change size or spacing, not the style.
 - **Tips never cover content:** above the player's channel bar, under the channel grid.

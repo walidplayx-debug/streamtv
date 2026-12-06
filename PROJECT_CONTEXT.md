@@ -38,7 +38,6 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (up 
 - **Background:** one black gradient (`1A1B1E → 0A0A0B → 000`) in `Palettes.Default`. No theme or blur backgrounds (tried, removed). `Modifier.pageBackdrop()` and `Glow` remain, but `glows` is empty.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
-- **Top bar (6 Dec):** green line under the open tab's word, glass pill for the focus (see Latest changes). Elsewhere:
 - **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); `focusColours()` / `paletteWithFocus()` in `Palette.kt` remain. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
 - **Do not change:** the top bar (framed tabs, equal widths), the channel tiles' colour (it lets the logo show), the corner wordmark, error and option cards' style. Size or spacing may change.
 - **Tips** (`Hints.kt`) never cover content: above the player's bar or under the channel grid.
@@ -90,6 +89,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- next — Top bar back to how it was before the ring (owner, 6 Dec): green focus pill, the open tab a faint flat fill (white .08); no ring, no shrinking pill, no line or glass. `FocusPill`/`TopNavigation` restored from before `71e473e`.
 - next — Settings › Parental control is list + details (owner's pick 2, 6 Dec; page 660 dp): four rows in a frame (PIN, Locked, Hidden channels, Hidden sections); the focused row's list shows beside it at once (no "Show list"); OK or Right enters it, Left/Back returns to its own row (`focusProperties.start`); hidden channels need the PIN once per visit ("Show list · PIN"); after Unlock/Show again the focus stays in the list, or goes to its row when empty. `StackRow` got `height` and `onFocus`, sub rows no longer indented. Owner to check on the TV, also in Arabic.
 - next — Settings › Language is a wheel (owner's pick 2, 6 Dec; `LanguageWheel`): the focused language stays in a fixed middle pill, neighbours smaller and fainter (5 shown), Up/Down turn it round with wrap-around (160 ms), only OK changes the language; the chosen one carries `RadioMark`. Owner to check on the TV.
 - next — Top bar, owner's pick "Underline + glass" (6 Dec): the open tab has a green line under its word (on a new tab its front runs ahead, its end follows, ~240 ms); the focus is a light glass pill gliding between tabs (220 ms, thinner mid-way), drawn once by `TopNavigation` (`TopTab` reports where tabs and words sit). Ring and green pill gone from the bar; `FocusPill` lost its `selected` path. Owner to check on the TV, also in Arabic.
