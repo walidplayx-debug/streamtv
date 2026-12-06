@@ -25,6 +25,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -467,17 +470,21 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         BackHandler(enabled = !topBarFocused) {
             if (runCatching { tabFocus.requestFocus() }.isFailure) topBarFocused = true
         }
-        TopNavigation(state.tab, { tab ->
+        // No tab bar (owner, 7 Dec): the tabs sit at the top of each page's glass panel.
+        // Each page draws its own panel, so the tab before and the moment of the change are kept here:
+        // the new panel then shrinks the old tab and stretches the new one, and keeps the focus on it.
+        val tabMove = remember { TabMove(state.tab) }
+        if (tabMove.now != state.tab) { tabMove.before = tabMove.now; tabMove.now = state.tab; tabMove.at = android.os.SystemClock.uptimeMillis() }
+        val tabs = Tabs(state.tab, tabMove, { tab ->
+            if (tab != state.tab) tabMove.refocus = true
             // Changing tabs closes an open title page, and Settings' open page and Edit (back on its list).
             movieUi.details = null
             seriesUi.details = null
             if (tab != state.tab) { settingsPageOpen.value = false; playlistDetails.value = null }
             model.selectTab(tab)
         }, tabFocus) { topBarFocused = it }
-        // The pages start right under the tab bar; the tab already says where you are.
-        // Settings sits a little lower: its pages are short, and the room is shared above and below.
-        Spacer(Modifier.height(if (state.tab == "Settings") 40.dp else if (state.tab == "Live TV" || state.tab == "Movies" || state.tab == "Series") 18.dp else 30.dp))
         val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
+        CompositionLocalProvider(LocalTabs provides tabs) {
         when (state.tab) {
             // Movies and Series use the Live TV style of list for their menus.
             "Movies" -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { LibraryContent(ChannelKind.Movie, state, model, movieUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle, liveMenu = true) }
@@ -497,53 +504,117 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit)
             else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, hideList = onLiveList && cardChannel != null)
         }
-    }
-}
-
-@Composable
-private fun TopNavigation(tab: String, onSelect: (String) -> Unit, tabFocus: FocusRequester, onFocus: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(124.dp), contentAlignment = Alignment.CenterStart) { Clock() }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Row(
-                Modifier.fillMaxWidth().clip(CircleShape).background(Glass.copy(alpha = .72f)).padding(5.dp)
-                    .onFocusChanged { onFocus(it.hasFocus) },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                listOf("Live TV", "Search", "Movies", "Series", "Settings").forEach { item ->
-                    val selected = tab == item
-                    FocusPill(item, selected, Modifier.weight(1f).fillMaxWidth().then(if (selected) Modifier.focusRequester(tabFocus) else Modifier),
-                        alert = item == "Settings" && UpdateNotice.available) { onSelect(item) }
-                }
-            }
-        }
-        Box(Modifier.width(124.dp), contentAlignment = Alignment.CenterEnd) {
-            // Quiet in the corner: a little smaller, plain white and see-through, so the eye goes to the content.
-            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(20.dp).graphicsLayer { alpha = .6f },
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(White))
         }
     }
 }
 
-/** 24h clock with Western digits in left-to-right order, whatever the TV language is. */
+/** The tabs, handed down to the glass panel of whichever page is open. */
+private class Tabs(val tab: String, val move: TabMove, val onSelect: (String) -> Unit, val focus: FocusRequester, val onFocus: (Boolean) -> Unit)
+private class TabMove(var now: String) { var before = now; var at = 0L; var refocus = false }
+private val LocalTabs = staticCompositionLocalOf<Tabs?> { null }
+private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings")
+
+/**
+ * A page's side panel (owner, 7 Dec): black glass with a soft shine from its top corner, the tabs at
+ * its top and the page's own list under a faint line. The panel is as tall as the page beside it.
+ */
 @Composable
-private fun Clock() {
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    // Ticks only while the app is on screen.
-    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-            while (true) {
-                now = System.currentTimeMillis()
-                delay(60_000L - System.currentTimeMillis() % 60_000L + 100L)
-            }
+private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier.shadow(18.dp, shape).clip(shape).background(PanelGlass).background(PanelShine)
+            .border(1.dp, PanelEdge, shape).padding(10.dp)
+    ) {
+        TabStrip()
+        Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp).height(1.dp)
+            .background(Brush.horizontalGradient(listOf(Color.Transparent, White.copy(alpha = .14f), Color.Transparent))))
+        content()
+    }
+}
+
+/**
+ * The five tabs as soft squares filling the row; the open one is stretched, with its name, in its own
+ * colour. The focus only lightens a square; OK opens it (the old one shrinks, the new one stretches).
+ */
+@Composable
+private fun TabStrip() {
+    val tabs = LocalTabs.current ?: return
+    // OK on a tab built a new page: the focus stays on the tab just opened.
+    LaunchedEffect(Unit) {
+        if (!tabs.move.refocus) return@LaunchedEffect
+        tabs.move.refocus = false
+        repeat(20) {
+            if (runCatching { tabs.focus.requestFocus() }.isSuccess) return@LaunchedEffect
+            withFrameNanos { }
         }
     }
-    val text = remember(now) { SimpleDateFormat("HH:mm", Locale.US).format(Date(now)) }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Text(text, color = Muted, fontSize = 19.sp, maxLines = 1,
-            style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr))
+    // Played once, just after a change: the old tab shrinks, the new one stretches.
+    val fresh = android.os.SystemClock.uptimeMillis() - tabs.move.at < 700
+    Row(
+        Modifier.fillMaxWidth().height(36.dp).onFocusChanged { tabs.onFocus(it.hasFocus) },
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
+        for (item in TabOrder) {
+            val open = item == tabs.tab
+            // One width for the open tab whatever its name, as the owner's reference.
+            val target = if (open) 3.6f else 1f
+            val start = if (!fresh) target else if (open) 1f else if (item == tabs.move.before) 3.6f else 1f
+            val weight = remember { Animatable(start) }
+            LaunchedEffect(target) { weight.animateTo(target, tween(260, easing = FastOutSlowInEasing)) }
+            TabSquare(item, open, weight.value > 2.2f, Modifier.weight(weight.value).then(if (open) Modifier.focusRequester(tabs.focus) else Modifier),
+                alert = item == "Settings" && UpdateNotice.available) { tabs.onSelect(item) }
+        }
     }
+}
+
+@Composable
+private fun TabSquare(item: String, open: Boolean, named: Boolean, modifier: Modifier, alert: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val (pressed, press) = rememberPress(onClick)
+    val shape = RoundedCornerShape(10.dp)
+    val colour = TabColours.getValue(item)
+    // Search's white needs dark ink.
+    val ink = if (open) (if (colour.luminance() > .6f) Color(0xFF141416) else White) else if (focused) White else White.copy(alpha = .65f)
+    Row(
+        modifier.height(36.dp).scale(if (pressed) .95f else 1f).clip(shape)
+            .background(if (open) colour else White.copy(alpha = if (focused) .26f else .07f))
+            .then(if (open && focused) Modifier.border(2.dp, White.copy(alpha = .85f), shape) else Modifier)
+            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+            .padding(horizontal = if (named) 8.dp else 0.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(rememberVectorPainter(remember(item) { tabIcon(item) }), contentDescription = t(item), modifier = Modifier.size(18.dp),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
+        if (named) {
+            Spacer(Modifier.width(6.dp))
+            Text(t(item), Modifier.weight(1f, fill = false), color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        }
+        if (alert) {
+            Spacer(Modifier.width(3.dp))
+            Box(Modifier.size(6.dp).background(ActivePalette.current.error, CircleShape))
+        }
+    }
+}
+
+/** The tab icons, drawn from small paths (24 × 24): the antenna, the clapper, the screen, the lens, the gear. */
+private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVector {
+    val b = androidx.compose.ui.graphics.vector.ImageVector.Builder(item, 24.dp, 24.dp, 24f, 24f)
+    fun fill(d: String, evenOdd: Boolean = false) = b.addPath(
+        androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toNodes(), fill = SolidColor(Color.White),
+        pathFillType = if (evenOdd) androidx.compose.ui.graphics.PathFillType.EvenOdd else androidx.compose.ui.graphics.PathFillType.NonZero
+    )
+    fun line(d: String, width: Float) = b.addPath(
+        androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toNodes(), stroke = SolidColor(Color.White),
+        strokeLineWidth = width, strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
+    )
+    when (item) {
+        "Live TV" -> { fill("M12 9.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2z"); line("M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4", 2.2f) }
+        "Movies" -> fill("M4 10h16v8.5A2.5 2.5 0 0 1 17.5 21h-11A2.5 2.5 0 0 1 4 18.5zM10.5 12.8v5l4-2.5zM3.6 8.6l-.5-2a2 2 0 0 1 1.4-2.4l11.6-3a2 2 0 0 1 2.4 1.4l.5 2z", evenOdd = true)
+        "Series" -> { fill("M5 7h14a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 19 20H5a2.5 2.5 0 0 1-2.5-2.5v-8A2.5 2.5 0 0 1 5 7zM10.5 10.8v5.4l4.3-2.7z", evenOdd = true); line("M8.5 3l3.5 3.5L15.5 3", 2.2f) }
+        "Search" -> { line("M10.5 4.2a6.3 6.3 0 1 0 0 12.6a6.3 6.3 0 1 0 0-12.6z", 2.6f); line("M15.3 15.3l5 5", 2.8f) }
+        else -> fill("M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 0 0 0-6.8z", evenOdd = true)
+    }
+    return b.build()
 }
 
 @Composable
@@ -654,6 +725,11 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     val regions = remember(sections, regionHeads) { regionsOf(sections, regionHeads) }
     val openRegion = state.openRegion ?: section?.let { regions[it.token] }
     val shown = if (regionHeads.isEmpty()) sections else shownSections(sections, regionHeads, regions, openRegion)
+    // An open region takes the list's top (owner, 7 Dec): its name where "All channels" was, its countries
+    // under it; Favorites, All channels and the "By country" line come back with Back.
+    val drilled = regionHeads.isNotEmpty() && !openRegion.isNullOrEmpty()
+    // How many rows come before the first section in the list.
+    val lead = if (drilled) 0 else (if (hasFavorites) 1 else 0) + 2
     val heading = when (query) {
         "__favorites" -> "Favorites"
         "__all" -> "All channels"
@@ -668,7 +744,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         // While moving: the lifted entry (a country, or a region's heading) stays in the middle of the
         // list as it travels, so it never slips under the screen's edge or the "to move" line.
         suspend fun keepInMiddle(token: String) {
-            val index = (if (hasFavorites) 1 else 0) + 2 + shown.indexOfFirst { it.token == token }
+            val index = lead + shown.indexOfFirst { it.token == token }
             if (groupsState.layoutInfo.visibleItemsInfo.none { it.key == token }) groupsState.scrollToItem((index - 3).coerceAtLeast(0))
             withFrameNanos { }
             val info = groupsState.layoutInfo
@@ -688,7 +764,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             val index = when (query) {
                 "__favorites" -> top - 1
                 "__all" -> top
-                else -> shown.indexOfFirst { it.token.equals(query, true) }.let { if (it < 0) 0 else top + 2 + it }
+                else -> shown.indexOfFirst { it.token.equals(query, true) }.let { if (it < 0) 0 else lead + it }
             }
             if (index > 2) groupsState.scrollToItem(index - 2)
         }
@@ -702,6 +778,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             if (runCatching { chosenFocus.requestFocus() }.isSuccess) return true
             // Scrolled out of the list: brought back into view first.
             val top = if (hasFavorites) 1 else 0
+            // Favorites and All channels are only in the full list: an open region closes first.
+            if (drilled && (query == "__favorites" || query == "__all")) model.setOpenRegion("")
             val index = when (query) {
                 "__favorites" -> 0
                 "__all" -> top
@@ -713,7 +791,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     if (region != null) model.setOpenRegion(region)
                     val at = (if (region != null) shownSections(sections, regionHeads, regions, region) else shown).indexOfFirst { it.token.equals(query, true) }
                     if (at < 0) return false
-                    top + 2 + at
+                    (if (region != null || drilled) 0 else top + 2) + at
                 }
             }
             listScope.launch {
@@ -731,7 +809,9 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         // The first country of each region, where the remote goes when the region opens.
         val firstFocus = remember { HashMap<String, FocusRequester>() }
         val backArmed = remember { booleanArrayOf(false) }
-        Box(Modifier.width(250.dp).fillMaxHeight().graphicsLayer { alpha = listAlpha }.onPreviewKeyEvent { event ->
+        // Level with the first row of tiles (the grid keeps 12 dp above them for the focused tile's growth).
+        GlassPanel(Modifier.padding(top = 12.dp).width(300.dp).fillMaxHeight().graphicsLayer { alpha = listAlpha }) {
+        Box(Modifier.weight(1f).fillMaxWidth().onPreviewKeyEvent { event ->
             if (moving != null || movingRegion != null) return@onPreviewKeyEvent false
             // Its release too, or the app would also take it as going back.
             if (event.type == KeyEventType.KeyUp && event.key == Key.Back && backArmed[0]) { backArmed[0] = false; return@onPreviewKeyEvent true }
@@ -768,7 +848,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                             from < 0 -> if (down) 5 else 0
                             else -> from + if (down) 6 else -6
                         }.coerceIn(0, shown.lastIndex)
-                        val base = (if (hasFavorites) 1 else 0) + 2
+                        val base = lead
                         if (to != from) listScope.launch {
                             groupsState.scrollToItem((base + to - 2).coerceAtLeast(0))
                             withFrameNanos { }
@@ -788,12 +868,12 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             // While moving, room under the last entry, so even it can sit above the "to move" line.
             LazyColumn(state = groupsState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = PaddingValues(bottom = if (moving != null || movingRegion != null) 64.dp else 0.dp)) {
-                if (live.any { state.favorites.hasFavorite(it) }) {
+                if (!drilled && live.any { state.favorites.hasFavorite(it) }) {
                     item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
                 }
-                item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
+                if (!drilled) item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
                 // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
-                item { Text(t(mode.heading), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 3.dp)) }
+                if (!drilled) item { Text(t(mode.heading), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 3.dp)) }
                 items(shown, key = { it.token }) { item ->
                     val held = remember { booleanArrayOf(false) }
                     val lifted = moving == item.token
@@ -803,8 +883,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     head?.let { region ->
                         val open = region == openRegion
                         val headHeld = remember { booleanArrayOf(false) }
-                        FocusRow(region, "", false, compact = true, lifted = movingRegion == region,
-                            modifier = Modifier.padding(top = 6.dp).focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() })
+                        FocusRow(region, if (open) shown.sumOf { it.channels.size }.toString() else "", false, compact = true, lifted = movingRegion == region,
+                            modifier = Modifier.padding(top = if (open) 0.dp else 6.dp).focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() })
                                 .onGloballyPositioned { rowBounds["region:$region"] = it.boundsInWindow() }
                                 .onPreviewKeyEvent { event ->
                                     val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
@@ -829,7 +909,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                                         else -> false
                                     }
                                 },
-                            leading = { Text(if (open) "▾" else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = 15.sp) },
+                            leading = { Text(if (open) (if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›" else "‹") else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = if (open) 18.sp else 15.sp) },
                             onFocus = { focusedSection[0] = shown.indexOf(item) }
                         ) {
                             model.setOpenRegion(if (open) "" else region)
@@ -838,7 +918,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                             if (!open) listScope.launch {
                                 withFrameNanos { }
                                 val at = shownSections(sections, regionHeads, regions, region).indexOfFirst { it.token == item.token }
-                                if (at >= 0) groupsState.scrollToItem((if (hasFavorites) 1 else 0) + 2 + at)
+                                if (at >= 0) groupsState.scrollToItem(at)
                                 runCatching { firstFocus[item.token]?.requestFocus() }
                             }
                         }
@@ -940,10 +1020,9 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
             }
             ScrollIndicator(groupsState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
         }
-        Spacer(Modifier.width(30.dp))
+        }
+        Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
-            // No line above the tiles (the count is in the side list; CH sits by the scroll bar): the grid starts a little higher.
-            Spacer(Modifier.height(18.dp))
             ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen)
         }
     }
@@ -1083,7 +1162,9 @@ private fun LibraryContent(
             }
         }
     }
-    Row(Modifier.fillMaxSize()) {
+    // The panel takes the app's side (the right in Arabic), as on Live TV; the posters stay left to right.
+    CompositionLocalProvider(LocalLayoutDirection provides if (LocalAppLanguage.current == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
+     Row(Modifier.fillMaxSize()) {
         val menuState = rememberLazyListState()
         var centreKey by remember { mutableStateOf<Any?>(null) }
         CentreFocus(menuState, centreKey)
@@ -1127,9 +1208,12 @@ private fun LibraryContent(
             }
         }
         val searchHint = if (kind == ChannelKind.Movie) "Search movies" else "Search series"
+        // The poster under the remote: its details sit in the panel, under the list.
+        var focusedTitle by remember { mutableStateOf<Channel?>(null) }
         if (liveMenu) {
-            // The same list as Live TV: plain rows, section headings, the scroll bar on its edge.
-            Column(Modifier.width(250.dp).fillMaxHeight()) {
+            // The same glass panel as Live TV (owner, 7 Dec): tabs, search box, list, and under it the
+            // focused title's details.
+            GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
             // The search box stays where it is; the list moves under it and fades out at its line.
             Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
             val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
@@ -1194,14 +1278,11 @@ private fun LibraryContent(
                     }
                     }
                 }
+                ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp))
             }
+            focusedTitle?.let { TitleNote(it, state.positions[it.key]) }
             }
-            // A thin line between the list and the posters, fading out at both ends; the scroll
-            // bar rides on it, faint, from the height of the search box.
-            Box(Modifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(1.5.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(Color.Transparent, White.copy(alpha = .12f), Color.Transparent))))
-                ScrollIndicator(menuState, Modifier.fillMaxHeight().padding(vertical = 4.dp))
-            }
+            Spacer(Modifier.width(18.dp))
         } else {
         // A floating card of dark glass that never goes away.
         Box(
@@ -1236,13 +1317,17 @@ private fun LibraryContent(
         }
         Spacer(Modifier.width(22.dp))
         }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.weight(1f).fillMaxHeight()) {
             if (shown.isEmpty()) {
                 Text(t(if (query.isNotEmpty()) "No results" else "Nothing here yet"), color = Muted, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
             } else {
-                PosterGrid(shown, if (query.isNotEmpty()) "?$query" else section, state.favorites, state.positions, restoreKey, onRestored, onBack = ::backToChosen) { ui.details = it }
+                PosterGrid(shown, if (query.isNotEmpty()) "?$query" else section, state.favorites, state.positions, restoreKey, onRestored, onBack = ::backToChosen,
+                    onFocusTitle = if (liveMenu) ({ focusedTitle = it }) else null) { ui.details = it }
             }
         }
+        }
+    }
     }
 }
 
@@ -1260,12 +1345,39 @@ private fun backToList(event: androidx.compose.ui.input.key.KeyEvent, armed: Boo
 /** Posters a row in the Movies and Series grids: five, larger, with room between them. */
 private const val PosterColumns = 5
 
+/** The focused poster's details, at the bottom of the Movies / Series panel (owner, 7 Dec). */
+@Composable
+private fun TitleNote(item: Channel, saved: Pair<Long, Long>?) {
+    Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 10.dp, bottom = 4.dp)) {
+        Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).height(1.dp)
+            .background(Brush.horizontalGradient(listOf(Color.Transparent, White.copy(alpha = .14f), Color.Transparent))))
+        Text(item.name, color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val facts = listOfNotNull(
+            item.year.takeIf { it > 0 }?.toString(),
+            item.rating.takeIf { it > 0f }?.let { "★ " + String.format(java.util.Locale.US, "%.1f", it) },
+            t(item.group.ifBlank { "Other" })
+        ).joinToString("  ·  ")
+        Text(facts, Modifier.padding(top = 3.dp), color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (saved != null && saved.second > 0) {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(White.copy(alpha = .14f))) {
+                    Box(Modifier.fillMaxWidth((saved.first.toFloat() / saved.second).coerceIn(0f, 1f)).fillMaxHeight().background(ActivePalette.current.number))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text("${formatTime((saved.second - saved.first).coerceAtLeast(0L))} ${t("left")}", color = Muted, fontSize = 12.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
 @Composable
 private fun PosterGrid(
     titles: List<Channel>, listKey: String, favorites: Set<String>, positions: Map<String, Pair<Long, Long>>,
     restoreKey: String?, onRestored: () -> Unit,
     /** Back from a poster: to the side list's chosen entry, when there is one to go to (true). */
     onBack: (() -> Boolean)? = null,
+    /** The poster under the remote, named in the side panel instead of a line above the grid. */
+    onFocusTitle: ((Channel) -> Unit)? = null,
     onOpen: (Channel) -> Unit
 ) {
     val backArmed = remember { booleanArrayOf(false) }
@@ -1299,7 +1411,8 @@ private fun PosterGrid(
             // The title under the remote, named once above the grid: the posters carry no names,
             // so twice as many fit on the screen.
             val current = remember(titles, focusedKey) { titles.firstOrNull { it.key == focusedKey } ?: titles.first() }
-            Row(Modifier.fillMaxWidth().height(38.dp).padding(start = 12.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onFocusTitle != null) LaunchedEffect(current) { onFocusTitle(current) }
+            if (onFocusTitle == null) Row(Modifier.fillMaxWidth().height(38.dp).padding(start = 12.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Name and group share the room before the count; a short name used to leave a gap at
                 // the row's end and pull the count inwards.
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -2145,7 +2258,8 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
     Box(
         // The focused tile grows and sits above its neighbours.
         modifier.zIndex(if (focused) 1f else 0f).scale(scale)
-            .shadow(if (focused) 24.dp else 0.dp, RoundedCornerShape(10.dp))
+            // Every tile sits on a light shadow (owner, 7 Dec); the focused one on a deeper one.
+            .shadow(if (focused) 24.dp else 4.dp, RoundedCornerShape(10.dp))
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.linearGradient(when {
                 light && focused -> ActivePalette.current.lightTileFocused
@@ -2288,8 +2402,10 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(360)) }
     Row(Modifier.fillMaxSize()) {
+        // The glass panel (owner, 7 Dec): tabs, the search bar, and quiet letters under it.
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Column(Modifier.width(300.dp).graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 24f }) {
+            Column(Modifier.fillMaxWidth().graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 24f }) {
                 Row(
                     Modifier.fillMaxWidth().height(48.dp).clip(CircleShape)
                         .background(if (barFocused || editing) FocusBrush else SolidColor(Glass.copy(alpha = .72f)))
@@ -2325,13 +2441,10 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
                 // The TV keyboard and these keys never show together: while the TV keyboard is up
                 // (typing in the search bar), the in-app keys step aside, and come back after.
                 AnimatedVisibility(visible = !editing, enter = fadeIn(tween(220)), exit = fadeOut(tween(140))) {
-                    // One soft panel holding plain letters; only the key in focus is filled.
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Glass.copy(alpha = .72f))
-                            .border(1.dp, White.copy(alpha = .08f), RoundedCornerShape(22.dp)).padding(8.dp)
-                    ) {
+                    // Quiet letters right on the glass, no boxes; only the key in focus gets a white one.
+                    Column(Modifier.fillMaxWidth()) {
                         val keys = if (arabicKeys) "ابتثجحخدذرزسشصضطظعغفقكلمنهويءةىأإؤئآ" else "abcdefghijklmnopqrstuvwxyz0123456789"
-                        for (row in keys.chunked(6)) {
+                        for (row in keys.chunked(7)) {
                             Row(Modifier.fillMaxWidth()) {
                                 for (key in row) {
                                     SearchKey(key.toString(), Modifier.weight(1f)) { model.setSearchText(text + key) }
@@ -2349,7 +2462,8 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
                 }
             }
         }
-        Spacer(Modifier.width(28.dp))
+        }
+        Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 24f }) {
             // No filter tabs: one search over everything, the results start at the top.
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2397,14 +2511,14 @@ private fun SearchKey(label: String, modifier: Modifier = Modifier, outlined: Bo
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (pressed) .92f else if (focused) 1.12f else 1f, spring(dampingRatio = .7f, stiffness = 480f), label = "searchKeyScale")
     Box(
-        modifier.height(if (outlined) 40.dp else 41.dp).zIndex(if (focused) 1f else 0f).scale(scale).clip(CircleShape)
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(Color.Transparent))
-            .border(1.dp, White.copy(alpha = if (focused) .5f else if (outlined) .16f else 0f), CircleShape)
+        modifier.height(if (outlined) 40.dp else 41.dp).zIndex(if (focused) 1f else 0f).scale(scale).clip(RoundedCornerShape(9.dp))
+            .background(if (pressed) PressBrush else if (focused) SolidColor(Color(0xFFF2F2F5)) else SolidColor(Color.Transparent))
+            .border(1.dp, White.copy(alpha = if (focused) 0f else if (outlined) .12f else 0f), RoundedCornerShape(9.dp))
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = press),
         contentAlignment = Alignment.Center
     ) {
-        val ink = if (focused) OnFocus else White.copy(alpha = .8f)
+        val ink = if (focused) Color(0xFF141416) else White.copy(alpha = .72f)
         if (label == GlobeKey) Globe(ink, Modifier.size(20.dp))
         else Text(t(label), color = ink, fontSize = if (outlined) 15.sp else 19.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
@@ -2457,42 +2571,34 @@ private fun SettingsContent(
         "Language" to (AppLanguages.firstOrNull { it.first == state.language }?.second ?: ""),
         "Parental control" to t(if (state.pinSet) "Set" else "Not set")
     )
-    if (!pageOpen) {
-        // Down from the tabs lands on the open section.
-        Box(Modifier.fillMaxSize().focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.width(540.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+    // Layout A (owner, 7 Dec): the sections and their values in the glass panel; the section under
+    // the remote shows its page beside it. OK (or the side arrow) goes into the page; Back returns to its row.
+    Row(Modifier.fillMaxSize()) {
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
+            Column(Modifier.weight(1f).fillMaxWidth().focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()
+                .verticalScroll(rememberScrollState())) {
                 sections.forEach { item ->
                     FocusRow(
-                        item, values[item] ?: "", false,
-                        modifier = Modifier.focusRequester(rows.getValue(item)),
-                        alert = item == "About" && UpdateNotice.available, compact = true, chip = true
+                        item, values[item] ?: "", item == section,
+                        modifier = Modifier.focusRequester(rows.getValue(item)), onFocus = { if (item != section) onSection(item) },
+                        alert = item == "About" && UpdateNotice.available, compact = true
                     ) {
                         onSection(item)
-                        pageOpen = true
                         pageScope.launch { withFrameNanos { }; runCatching { pageFocus.requestFocus() } }
                     }
                 }
             }
         }
-    } else {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val pageScroll = rememberScrollState()
-        // Language is a narrow wheel; Parental control has its list beside its rows.
-        Box(Modifier.width(when (section) { "Language" -> 360.dp; "Parental control" -> 680.dp; else -> 540.dp }).fillMaxHeight()) {
+        Spacer(Modifier.width(18.dp))
+        Box(Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageOpen = it.hasFocus }, contentAlignment = Alignment.TopCenter) {
+        val pageScroll = remember(section) { ScrollState(0) }
+        // Language is a narrow wheel; the other pages take the room beside the panel.
+        Box(Modifier.then(if (section == "Language") Modifier.width(360.dp) else Modifier.fillMaxWidth()).fillMaxHeight()) {
         // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
         }
         Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
-            // A small line above the page says where you are ("‹ Settings | Playlist"); Back returns to the list.
-            Row(Modifier.padding(horizontal = 14.dp).height(22.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text((if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›  " else "‹  ") + t("Settings"), color = Muted, fontSize = 13.sp, maxLines = 1)
-                Spacer(Modifier.width(10.dp))
-                Box(Modifier.width(1.dp).height(12.dp).background(White.copy(alpha = .22f)))
-                Spacer(Modifier.width(10.dp))
-                Text(t(section), color = White.copy(alpha = .9f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
-            Spacer(Modifier.height(6.dp))
             when (section) {
                 "Playlist" -> {
                     val counts = remember(state.channels) { state.channels.groupingBy { it.kind() }.eachCount() }
@@ -2663,7 +2769,7 @@ private fun SettingsContent(
                         // Five logo tiles per row, the channel's name under each; OK unlocks or shows it again.
                         @Composable
                         fun Tiles(channels: List<Channel>, onPick: (Channel) -> Unit) {
-                            for (row in channels.chunked(5)) Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            for (row in channels.chunked(4)) Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 for (channel in row) Column(Modifier.width(112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(72.dp).firstOne()) { refocus = true; onPick(channel) }
                                     Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

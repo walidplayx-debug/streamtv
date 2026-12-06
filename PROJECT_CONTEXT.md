@@ -89,6 +89,12 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 7 Dec — **Redesign (owner's mockups):** top tab bar removed; every page has a black glass side panel
+  (300 dp, right in Arabic) with the five tabs as soft squares at its top (open one stretched in its colour:
+  Live green, Movies blue, Series pink, Search white, Settings grey; OK changes page). Grey backdrop lit
+  from the middle. Live: an open region takes the list's top (‹ name + count); tiles get a light shadow, 20 in view.
+  Movies/Series: focused title's details at the panel's bottom. Search: quiet letters, white focused key.
+  Settings: sections in the panel, the page beside them. Clock and STV wordmark gone. Not yet seen on the TV.
 - next — Tile live preview dropped (owner, 6 Dec, "all that preview for a small screen"): b0be886, d33662e and 5c4bc83 reverted; tiles are as before. Do not bring it back unasked.
 - next — Add M3U / Xtream (and the TV-guide address, same screen) redesigned (owner, 6 Dec): no card, quiet title (17 sp, soft white, "M3U"/"Xtream" bold), link first, fields 44 dp with 12 dp corners and a mint ring on focus, one row Save & load (wide, green) · Clear · Cancel. Paste removed (on a TV the link comes from the phone's keyboard). A phone's ✓ (Google TV app) now moves on to the next field (`onAnyAction`: it sent Done where the field waited for Next). Xtream: server; username | password; name; buttons. `soft = true` on `EntryField`/`EntryButton`; PIN, rename and logo search keep the old look.
 - next — Tile names cache: the app version is part of a list's fingerprint, so an update works names, labels and badges out again (the "576p" fix did not show: the TV read the labels the old version had kept on disk). Rule: any change to tile naming reaches the TV only through this.

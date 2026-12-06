@@ -118,17 +118,27 @@ internal fun paletteWithFocus(hue: String, shade: Int): StvPalette {
     return Palettes.Default.copy(focus = listOf(fill, fill), listFocus = listOf(fill, fill), lit = fill, onLit = ink, press = listOf(fill, fill))
 }
 
-/** The page backdrop with its glows (if any), under a faint dark veil so text stays easy to read. */
+/** The page backdrop (owner, 7 Dec): a grey lit from the middle, darker towards the edges. */
 fun Modifier.pageBackdrop(): Modifier = drawBehind {
-    val palette = ActivePalette.current
-    drawRect(palette.backdropBrush)
-    if (palette.glows.isEmpty()) return@drawBehind
-    for (glow in palette.glows) {
-        val centre = Offset(size.width * glow.x, size.height * glow.y)
-        drawCircle(Brush.radialGradient(listOf(glow.colour, glow.colour.copy(alpha = 0f)), centre, size.width * glow.radius), size.width * glow.radius, centre)
-    }
-    drawRect(Color(0x2E0A0C12))
+    drawRect(Brush.radialGradient(
+        0f to Color(0xFF555558), .55f to Color(0xFF3A3A3D), 1f to Color(0xFF242426),
+        center = Offset(size.width * .5f, size.height * .45f), radius = size.width * .62f
+    ))
 }
+
+/** The glass side panel of every page (owner, 7 Dec): black and see-through, a soft shine from its top corner. */
+val PanelGlass = Color(0x940E0E10)
+val PanelShine = Brush.linearGradient(
+    0f to Color.White.copy(alpha = .13f), .28f to Color.White.copy(alpha = .04f), .55f to Color.Transparent, 1f to Color.Black.copy(alpha = .18f),
+    start = Offset.Zero, end = Offset.Infinite
+)
+val PanelEdge = Brush.verticalGradient(listOf(Color.White.copy(alpha = .24f), Color.White.copy(alpha = .08f)))
+
+/** Each tab's own colour when it is open: Live TV green, Movies blue, Series pink, Search white, Settings grey. */
+val TabColours = mapOf(
+    "Live TV" to Color(0xFF1F9D6B), "Movies" to Color(0xFF2F7BE5), "Series" to Color(0xFFD9468F),
+    "Search" to Color(0xFFF2F2F5), "Settings" to Color(0xFF8E8E93)
+)
 
 /** A soft round glow of colour, fading out to nothing: the look of a blurred picture, drawn cheaply. */
 data class Glow(val colour: Color, val x: Float, val y: Float, val radius: Float)
