@@ -94,6 +94,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.CornerRadius
@@ -2625,7 +2626,8 @@ private fun SettingsContent(
         "TV guide" to t(if (state.programs.isNotEmpty()) "Set" else "Not set"),
         "Sleep timer" to if (state.sleepAt > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(state.sleepAt)) else t("Off"),
         "Language" to (AppLanguages.firstOrNull { it.first == state.language }?.second ?: ""),
-        "Parental control" to t(if (state.pinSet) "Set" else "Not set")
+        "Parental control" to t(if (state.pinSet) "Set" else "Not set"),
+        "Backgrounds" to (Backdrops.chosen + 1).toString()
     )
     // Layout A (owner, 7 Dec): the sections and their values in the glass panel; the section under
     // the remote shows its page beside it. OK (or the side arrow) goes into the page; Back returns to its row.
@@ -2856,11 +2858,49 @@ private fun SettingsContent(
                     }
                     Spacer(Modifier.height(24.dp))
                 }
+                // TEMPORARY (owner, 7 Dec): ten backdrops to try on the TV; OK on one puts it behind every page at once.
+                "Backgrounds" -> {
+                    val context = LocalContext.current
+                    ChoiceFrame {
+                        for (row in 0 until 2) {
+                            Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                for (i in row * 5 until row * 5 + 5) {
+                                    BackdropSwatch(i, Backdrops.chosen == i, Modifier.weight(1f)) {
+                                        Backdrops.chosen = i
+                                        context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 "About" -> AppUpdateSection()
                 else -> SettingsRow("streamtv", "Version 1.0.0")
             }
         }
         }
+        }
+    }
+}
+
+/** A small picture of one backdrop with its number; the ring says which one is behind the pages. */
+@Composable
+private fun BackdropSwatch(which: Int, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val (pressed, press) = rememberPress(onClick)
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier.height(72.dp).zIndex(if (focused) 1f else 0f).scale(if (pressed) .95f else if (focused) 1.08f else 1f).clip(shape)
+            .drawBehind { Backdrops.draw(this, which) }
+            .border(if (focused) 2.dp else 1.dp, White.copy(alpha = if (focused) .9f else .16f), shape)
+            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+    ) {
+        // The light blur needs dark ink.
+        val ink = if (which == 9) Ink else White
+        Row(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            RadioMark(chosen, ink = ink, size = 14.dp)
+            Spacer(Modifier.width(6.dp))
+            Text("${which + 1}", color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

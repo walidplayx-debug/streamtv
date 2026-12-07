@@ -1,6 +1,7 @@
 package com.streamtv.ui
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -8,6 +9,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.streamtv.R
 
 /** The app's colours, in one place. Screens read them through [ActivePalette]. */
@@ -118,12 +120,40 @@ internal fun paletteWithFocus(hue: String, shade: Int): StvPalette {
     return Palettes.Default.copy(focus = listOf(fill, fill), listFocus = listOf(fill, fill), lit = fill, onLit = ink, press = listOf(fill, fill))
 }
 
-/** The page backdrop (owner, 7 Dec): a grey lit from the middle, darker towards the edges. */
-fun Modifier.pageBackdrop(): Modifier = drawBehind {
-    drawRect(Brush.radialGradient(
-        0f to Color(0xFF555558), .55f to Color(0xFF3A3A3D), 1f to Color(0xFF242426),
+/** The page backdrop (owner, 7 Dec): a grey lit from the middle, darker towards the edges; or the one tried in Settings › Backgrounds. */
+fun Modifier.pageBackdrop(): Modifier = drawBehind { Backdrops.draw(this, Backdrops.chosen) }
+
+/**
+ * TEMPORARY (owner, 7 Dec): ten backdrops to try on the TV from Settings › Backgrounds; the section
+ * goes once he has chosen. Still colours and soft blurs only, no picture, no movement. 0 is the grey above.
+ */
+object Backdrops {
+    const val count = 10
+    var chosen by mutableIntStateOf(0)
+
+    private fun DrawScope.lit(centre: Color, middle: Color, edge: Color) = drawRect(Brush.radialGradient(
+        0f to centre, .55f to middle, 1f to edge,
         center = Offset(size.width * .5f, size.height * .45f), radius = size.width * .62f
     ))
+    // A soft round cloud of colour, for the blurs.
+    private fun DrawScope.cloud(colour: Color, x: Float, y: Float, r: Float) = drawRect(Brush.radialGradient(
+        listOf(colour, colour.copy(alpha = 0f)), center = Offset(size.width * x, size.height * y), radius = size.width * r
+    ))
+
+    fun draw(scope: DrawScope, which: Int) = with(scope) {
+        when (which) {
+            1 -> drawRect(Color.Black)
+            2 -> lit(Color(0xFF26262A), Color(0xFF0E0E10), Color.Black)
+            3 -> { drawRect(Color(0xFF1A1A1C)); cloud(Color.White.copy(alpha = .10f), .3f, .35f, .45f); cloud(Color.White.copy(alpha = .07f), .75f, .7f, .4f) }
+            4 -> lit(Color(0xFF1E2E52), Color(0xFF131E38), Color(0xFF0A1020))
+            5 -> { drawRect(Brush.verticalGradient(listOf(Color(0xFF14254F), Color(0xFF050814)))); cloud(Color(0xFF2B4C8C).copy(alpha = .35f), .5f, .2f, .55f) }
+            6 -> lit(Color(0xFF22443A), Color(0xFF142A22), Color(0xFF08140F))
+            7 -> lit(Color(0xFF3A2858), Color(0xFF221836), Color(0xFF0E0918))
+            8 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
+            9 -> { drawRect(Color(0xFFB4B9C3)); cloud(Color(0xFFEDF0F5).copy(alpha = .8f), .3f, .3f, .5f); cloud(Color(0xFF9DB2CE).copy(alpha = .6f), .75f, .75f, .5f) }
+            else -> lit(Color(0xFF555558), Color(0xFF3A3A3D), Color(0xFF242426))
+        }
+    }
 }
 
 /** The glass side panel of every page (owner, 7 Dec): black and see-through, a soft shine from its top corner. */

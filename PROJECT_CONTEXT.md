@@ -35,7 +35,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (up 
 ## 3. Identity and look (built, settled by the owner: do not undo)
 - **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
 - **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
-- **Background (7 Dec):** grey lit from the middle, `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
+- **Background (7 Dec):** (being chosen again in the temporary Settings › Backgrounds) grey lit from the middle, `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
 - **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp, right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched in `TabColours`: green, blue, pink, white, grey; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: focused title's details (`TitleNote`) at the panel's bottom. Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
@@ -90,6 +90,12 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 7 Dec night (2) — Owner's batch: Live TV side list draws only whole rows (`wholeRows`, owner's pick 3 of 3: whole rows
+  over a fade); a grid row scrolled out above is not drawn (its tiles' shadows were a faint line over the first row);
+  ▲ CH ▼ back at the scroll bar's middle (owner). **TEMPORARY Settings › Backgrounds**: ten still backdrops
+  (`Backdrops` in `Palette.kt`: grey, black, black lit, charcoal fog, navy, night blue, dark green, dark purple,
+  blue-grey blur, light blur), kept in SharedPreferences "backdrop"; remove the section once he picks one, and make
+  that one the `pageBackdrop`.
 - 7 Dec night — Grid (owner's photos): a list that fits in view (≤ 20 tiles, posters likewise) never slides
   (`GlideToFocus` checks rows × columns; Back from a channel opens it at its top). Right from the side list lands on
   the first tile in view (`focusProperties.enter` in `ChannelGrid`), not the one level with the row, so the first

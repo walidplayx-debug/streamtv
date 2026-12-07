@@ -25,6 +25,8 @@ class MainActivity : ComponentActivity() {
         // Back with nothing left to close steps out to the TV's home instead of closing the app, so
         // coming back finds the same screen at once (as Apple's apps do), with no new start.
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
+        // TEMPORARY (owner, 7 Dec): the backdrop tried in Settings › Backgrounds.
+        com.streamtv.ui.Backdrops.chosen = getSharedPreferences("backdrop", MODE_PRIVATE).getInt("chosen", 0)
         setContent {
             StreamTheme {
                 // Layout direction follows the language chosen in the app, not the TV's system language.
