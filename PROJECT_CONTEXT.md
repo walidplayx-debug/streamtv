@@ -117,6 +117,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (3) — Owner's notes (photos, iPhone video, remote photo): **Move** in Favourites is now an arranging mode like a
+  phone's home screen: it stays on; the focused tile wiggles (no green frame); OK lifts it (bigger, on a shadow), arrows
+  carry it while the others slide to make room (`animateItemPlacement`), OK puts it down, Back cancels that move; Back or
+  **Done** in the panel ends it (`ArrangeHelp` in `FlipCard.kt`: a drawing of his remote's ring, lit where to press,
+  formal Arabic). The panel's content now **pushes across** sideways instead of fading (`PanelSwap`), and the **PIN**
+  asked from the options (lock, hide) is typed **inside the panel** (`PanelPin`), Live TV and Search. Not seen on the TV.
 - 8 Dec (2) — Owner's video: the turning card looked different, grew and was not smooth. Now a channel's options are
   drawn **inside** the side panel (`PanelOptions` in `FlipCard.kt`), in the same glass, the content fading over (no turn,
   no card); on Live TV and on Search. PIN and questions still use the card. Search's tab colour is orange (its white was
@@ -244,8 +250,8 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Last build (8 Dec, `27d54c2`) passed; the owner was trying it on the TV. Waiting on him for:
-- how the channel options inside the side panel feel (Live TV and Search), and Move in Favourites;
+Latest push: 8 Dec (3) in "Latest changes" (arranging mode, push, PIN in panel); not seen on the TV yet. Waiting on him for:
+- how arranging Favourites, the push and the PIN in the panel feel; whether the wiggle stutters on his TV;
 - his pick in the temporary Settings › Backgrounds (then make it the `pageBackdrop` and remove the section);
 - the notes he kept for later; whether anything is cut at the screen's edges (side margins 33 dp).
 Ideas offered and not taken yet: back to the previous channel with one key, open the last channel on start, the

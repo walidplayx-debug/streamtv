@@ -32,6 +32,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -512,6 +513,8 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
                 if (event.type == KeyEventType.KeyDown) keyTick++
                 val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
                 when {
+                    // A fresh press (back from the PIN, say) counts at once; only the held one is skipped.
+                    ok && !armed[0] && event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> { armed[0] = true; false }
                     ok && !armed[0] -> { if (event.type == KeyEventType.KeyUp) armed[0] = true; true }
                     event.key == Key.Back -> { if (event.type == KeyEventType.KeyUp) onClose(); true }
                     else -> false
@@ -519,6 +522,137 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
             }
     ) {
         ChannelOptionsFront(options, enabled = true, settled = true, focus = focus, onFocused = {})
+    }
+}
+
+/** A PIN asked for from the options shown in a side panel: it is typed in the same panel (owner, 7 Dec). */
+class PanelPinAsk(val face: PinFace, val onSubmit: (String) -> Unit, val onCancel: () -> Unit)
+
+/**
+ * What the side panel shows changing (list, options, PIN, help): the old content is pushed out to the panel's
+ * outer side and the new comes in from the tiles' side; going back, the other way (owner, 7 Dec: the fade was
+ * not felt). A higher [want] is a step further in.
+ */
+@Composable
+fun PanelSwap(want: Int, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.(Int) -> Unit) {
+    var face by remember { mutableIntStateOf(want) }
+    // -1: out at the panel's outer side, 0: in place, 1: out at the tiles' side.
+    val shift = remember { Animatable(0f) }
+    val toStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    LaunchedEffect(want) {
+        if (face == want) return@LaunchedEffect
+        val forward = want > face
+        shift.animateTo(if (forward) -1f else 1f, tween(140, easing = FastOutSlowInEasing))
+        face = want
+        shift.snapTo(if (forward) 1f else -1f)
+        shift.animateTo(0f, tween(200, easing = FastOutSlowInEasing))
+    }
+    Column(modifier.graphicsLayer {
+        translationX = shift.value * toStart * 64.dp.toPx()
+        alpha = 1f - kotlin.math.abs(shift.value)
+    }) { content(face) }
+}
+
+/** The PIN pad inside a side panel: the same keys as the card's back; Back returns to the options. */
+@Composable
+fun PanelPin(ask: PanelPinAsk) {
+    var digits by remember { mutableStateOf("") }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { withFrameNanos { }; first.focusWhenReady() }
+    var keyTick by remember { mutableStateOf(0) }
+    LaunchedEffect(keyTick) { kotlinx.coroutines.delay(20_000L); ask.onCancel() }
+    fun type(digit: Char) {
+        val next = digits + digit
+        if (next.length == 4) { digits = ""; ask.onSubmit(next) } else digits = next
+    }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 12.dp)
+            .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) keyTick++
+                val code = event.nativeKeyEvent.keyCode
+                val digit = when (code) {
+                    in android.view.KeyEvent.KEYCODE_0..android.view.KeyEvent.KEYCODE_9 -> '0' + (code - android.view.KeyEvent.KEYCODE_0)
+                    in android.view.KeyEvent.KEYCODE_NUMPAD_0..android.view.KeyEvent.KEYCODE_NUMPAD_9 -> '0' + (code - android.view.KeyEvent.KEYCODE_NUMPAD_0)
+                    else -> null
+                }
+                when {
+                    digit != null -> { if (event.type == KeyEventType.KeyDown) type(digit); true }
+                    event.key == Key.Back -> { if (event.type == KeyEventType.KeyUp) ask.onCancel(); true }
+                    else -> false
+                }
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        PinBack(ask.face, digits, enabled = true, first = first, onDigit = { type(it) }, onDelete = { digits = digits.dropLast(1) }, onCancel = ask.onCancel)
+    }
+}
+
+/**
+ * Arranging Favourites, in the side panel (owner, 7 Dec): a drawing of the remote's ring, lit where the next press
+ * is (the middle to pick or place, the arrows while carrying), one line saying what it does, and Done.
+ */
+@Composable
+fun ArrangeHelp(lifted: Boolean, onDone: () -> Unit) {
+    val done = remember { FocusRequester() }
+    var doneFocused by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 12.dp)
+            // Back on Done ends arranging too.
+            .onPreviewKeyEvent { event -> if (event.key == Key.Back) { if (event.type == KeyEventType.KeyUp) onDone(); true } else false },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Text(t("Arrange favourites"), color = CardWhite, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(18.dp))
+        val green = ActivePalette.current.number
+        Canvas(Modifier.size(132.dp)) {
+            val r = size.minDimension / 2f
+            val c = Offset(size.width / 2f, size.height / 2f)
+            drawCircle(Color(0x14FFFFFF), r, c)
+            drawCircle(Color(0x26FFFFFF), r, c, style = Stroke(width = 1.5.dp.toPx()))
+            // The four arrows on the ring.
+            val tip = r * .86f
+            val half = r * .09f
+            val arrow = if (lifted) green else Color(0x59FFFFFF)
+            for (turn in 0 until 4) {
+                val a = Math.toRadians(turn * 90.0)
+                val dx = kotlin.math.cos(a).toFloat()
+                val dy = kotlin.math.sin(a).toFloat()
+                val p = Path().apply {
+                    moveTo(c.x + dx * tip, c.y + dy * tip)
+                    lineTo(c.x + dx * (tip - half * 1.6f) - dy * half, c.y + dy * (tip - half * 1.6f) + dx * half)
+                    lineTo(c.x + dx * (tip - half * 1.6f) + dy * half, c.y + dy * (tip - half * 1.6f) - dx * half)
+                    close()
+                }
+                drawPath(p, arrow)
+            }
+            // The middle key, lit white when it is the one to press; a small four-point star on it, as on the remote.
+            val mid = r * .42f
+            drawCircle(Color(0xFF0C0C0E), mid, c)
+            drawCircle(if (lifted) Color(0x33FFFFFF) else CardWhite, mid, c, style = Stroke(width = (if (lifted) 1.5.dp else 2.5.dp).toPx()))
+            val s = mid * .38f
+            val star = Path().apply {
+                moveTo(c.x, c.y - s); lineTo(c.x + s * .22f, c.y - s * .22f); lineTo(c.x + s, c.y); lineTo(c.x + s * .22f, c.y + s * .22f)
+                lineTo(c.x, c.y + s); lineTo(c.x - s * .22f, c.y + s * .22f); lineTo(c.x - s, c.y); lineTo(c.x - s * .22f, c.y - s * .22f); close()
+            }
+            drawPath(star, if (lifted) Color(0x80FFFFFF) else CardWhite)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            t(when { lifted -> "Move it, then press OK to place it"; doneFocused -> "Press OK to finish"; else -> "Choose a channel and press OK" }),
+            color = CardWhite, fontSize = 16.sp, textAlign = TextAlign.Center, maxLines = 2, minLines = 2, lineHeight = 21.sp
+        )
+        Spacer(Modifier.height(14.dp))
+        if (lifted) {
+            Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("↶", color = CardMuted, fontSize = 18.sp)
+                Spacer(Modifier.width(8.dp))
+                Text(t("Cancel the move"), color = CardMuted, fontSize = 14.sp, maxLines = 1)
+            }
+        } else Box(Modifier.width(200.dp).onFocusChanged { doneFocused = it.hasFocus }) {
+            CardChoice(t("Done"), danger = false, enabled = true, modifier = Modifier.focusRequester(done), onClick = onDone)
+        }
     }
 }
 

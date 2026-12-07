@@ -30,7 +30,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **No top bar (owner, 7 Dec):** each page has a black glass side panel (`GlassPanel`) with the tabs as soft
   squares at its top; the open one stretched, in its own colour (`TabColours`) only while the focus is on the tabs;
   OK changes page; a tab in focus turns white with a dark icon and lifts (owner, 8 Dec). The panel is drawn ×1.1
-  (owner's "zoom"), side margins 33 dp. On Live TV and Search a channel's options (long OK) show inside the panel, same glass, fading over (a turning card was tried and dropped). Search's tab colour is orange.
+  (owner's "zoom"), side margins 33 dp. On Live TV and Search a channel's options (long OK), and the PIN they ask for, show inside the panel, same glass, pushed across sideways (`PanelSwap`; a fade was not felt, a turning card was dropped). Arranging Favourites works like a phone's home screen: the focused tile wiggles, no frame. Search's tab colour is orange.
 - **No decorative animation.** The opening is the still wordmark with three mint dots lighting in
   turn while loading. A movement that stutters on a TV is worse than none.
 - **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing".
