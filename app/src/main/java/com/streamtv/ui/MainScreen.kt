@@ -887,6 +887,17 @@ private fun LiveContent(
         // The first country of each region, where the remote goes when the region opens.
         val firstFocus = remember { HashMap<String, FocusRequester>() }
         val backArmed = remember { booleanArrayOf(false) }
+        // Closing a region: the focus back on its own heading, brought into view first (owner, 8 Dec: the list
+        // had moved while drilled in, the heading was out of view and the focus landed somewhere else).
+        fun closeRegion(head: String) {
+            model.setOpenRegion("")
+            listScope.launch {
+                withFrameNanos { }
+                val at = shownSections(sections, regionHeads, regions, "").indexOfFirst { it.token == head }
+                if (at >= 0) groupsState.scrollToItem((3 + at - 2).coerceAtLeast(0))
+                repeat(10) { withFrameNanos { }; if (runCatching { sectionFocus[head]?.requestFocus() }.isSuccess) return@launch }
+            }
+        }
         GlassPanel(Modifier.width(300.dp).fillMaxHeight(), depth) {
         PanelSwap(wantFace, Modifier.weight(1f)) { face ->
         if (face == 2) ArrangeHelp(lifted = liftKey != null, onDone = onArrangeDone)
@@ -904,11 +915,7 @@ private fun LiveContent(
                     if (openRegion.isNullOrEmpty() || head == null || regionHeads[head] != openRegion) false
                     else {
                         backArmed[0] = true
-                        model.setOpenRegion("")
-                        listScope.launch {
-                            withFrameNanos { }
-                            runCatching { sectionFocus[head]?.requestFocus() }
-                        }
+                        closeRegion(head)
                         true
                     }
                 }
@@ -954,10 +961,7 @@ private fun LiveContent(
                 FocusRow(openRegion.orEmpty(), shown.sumOf { it.channels.size }.toString(), false, compact = true,
                     modifier = Modifier.padding(end = 8.dp).focusRequester(sectionFocus.getOrPut(openHead) { FocusRequester() }),
                     leading = { Text(if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›" else "‹", color = Muted, fontSize = 18.sp) }
-                ) {
-                    model.setOpenRegion("")
-                    listScope.launch { withFrameNanos { }; runCatching { sectionFocus[openHead]?.requestFocus() } }
-                }
+                ) { closeRegion(openHead) }
             }
             // While moving, room under the last entry, so even it can sit above the "to move" line.
             // Side room for the focused row's growth (it was cut on both sides, owner, 7 Dec), and a little under the last row.
@@ -1016,7 +1020,9 @@ private fun LiveContent(
                                 withFrameNanos { }
                                 val at = shownSections(sections, regionHeads, regions, region).indexOfFirst { it.token == item.token }
                                 if (at >= 0) groupsState.scrollToItem(at)
-                                runCatching { firstFocus[item.token]?.requestFocus() }
+                                // A few frames: the first country may not be in the list yet; the focus was lost and the
+                                // next press went anywhere, even opening Favourites (owner, 8 Dec).
+                                repeat(10) { withFrameNanos { }; if (runCatching { firstFocus[item.token]?.requestFocus() }.isSuccess) return@launch }
                             }
                         }
                     }
