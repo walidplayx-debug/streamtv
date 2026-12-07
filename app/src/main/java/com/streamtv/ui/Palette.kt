@@ -72,7 +72,6 @@ data class StvPalette(
 ) {
     val focusBrush: Brush get() = Brush.verticalGradient(focus)
     val pressBrush: Brush get() = Brush.verticalGradient(press)
-    val backdropBrush: Brush get() = Brush.verticalGradient(backdrop)
     val glassFillBrush: Brush get() = Brush.verticalGradient(glassFill)
 }
 

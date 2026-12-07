@@ -101,7 +101,6 @@ private const val ListIdleMillis = 8000L
 private const val StallMillis = 15000L
 /** Pauses before each automatic reconnect, then the error card. */
 private val RetryPauses = longArrayOf(300, 1_000, 2_000, 3_000, 5_000, 8_000)
-private val PlayerAccent get() = ActivePalette.current.accent
 
 private enum class OverlayState { None, InfoBar, ChannelList }
 

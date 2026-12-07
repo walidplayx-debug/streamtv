@@ -282,21 +282,6 @@ fun sharedName(name: String, mark: String?): String {
     return left.ifBlank { name }
 }
 
-/**
- * The label on a tile: the distinguishing words under the logo, dark on a silver tile and light on
- * a dark one, so it always reads.
- */
-@Composable
-fun TileLabel(text: String, onLight: Boolean, modifier: Modifier = Modifier) {
-    // No extra font padding: the line sits centred and its descenders (y, g, p) are never cut.
-    Box(modifier.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-        Text(
-            text, color = if (onLight) Color(0xFF2A3045) else Color(0xFFD6D8DE), fontSize = 13.sp, fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false), lineHeight = 15.sp, fontFamily = StvFont)
-        )
-    }
-}
 
 /**
  * A sports label without what the logo already says ("Sport", "Sports") and without picture sizes

@@ -2570,18 +2570,10 @@ private fun SearchContent(
     // keyboard of its own: it stays on one side and the results fill the other.
     // Most channel names are in English, so the keys always open in English; the globe key turns them Arabic.
     var arabicKeys by remember { mutableStateOf(false) }
-    var scope by remember { mutableStateOf("All") }
     val fieldSeen = remember { booleanArrayOf(false) }
     val text = state.searchText
     val q = text.trim()
-    val pool = remember(state.channels, scope) {
-        when (scope) {
-            "Live TV" -> state.channels.filter { it.kind() == ChannelKind.Live }
-            "Movies" -> state.channels.filter { it.kind() == ChannelKind.Movie }
-            "Series" -> state.channels.filter { it.kind() == ChannelKind.Series }
-            else -> state.channels
-        }
-    }
+    val pool = state.channels
     // Before anything is typed, the page shows what was watched lately, so going back to it takes one press.
     val recentNow = state.recent + state.recentVod
     SideEffect { if (historyOrder.value == null) historyOrder.value = recentNow }
@@ -2698,26 +2690,7 @@ private fun SearchContent(
                 Text(if (q.isNotEmpty()) "${matches.size} ${t("results")}" else if (matches.isNotEmpty()) t("Watch history") else t("Start typing to search"), color = Muted, fontSize = 16.sp, maxLines = 1)
             }
             Spacer(Modifier.height(10.dp))
-            val posterState = rememberLazyGridState()
-            var posterFocus by remember { mutableStateOf<String?>(null) }
-            GlideToFocus(posterState, posterFocus)
-            when {
-                matches.isEmpty() -> Unit
-                scope == "Movies" || scope == "Series" -> BoxWithConstraints(Modifier.fillMaxSize()) { LazyVerticalGrid(
-                    columns = GridCells.Adaptive(96.dp),
-                    state = posterState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, top = 14.dp, end = 12.dp, bottom = maxHeight),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    gridItems(matches, key = { it.key }) { item ->
-                        PosterCard(item, state.favorites.hasFavorite(item), onFocus = { posterFocus = item.key }) { model.select(item, matches, "Search results") }
-                    }
-                }
-                    ScrollIndicator(posterState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 14.dp))
-                }
-                else -> ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onOpen = { channel ->
+            if (matches.isNotEmpty()) ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onOpen = { channel ->
                     // The player's side list is then the channel's own section in the chosen grouping
                     // (its country, language, genre or category), not the search results.
                     val live = Memo.of("live", state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } }
@@ -2726,7 +2699,6 @@ private fun SearchContent(
                         .firstOrNull { section -> section.channels.any { it.key == channel.key } }
                     if (home != null) model.select(channel, home.channels, home.title) else model.select(channel, matches, "Search results")
                 })
-            }
         }
     }
 }

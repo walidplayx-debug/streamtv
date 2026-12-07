@@ -169,18 +169,6 @@ fun xtreamPlaylistUrl(server: String, username: String, password: String): Strin
     return "$base/get.php?username=${enc(username)}&password=${enc(password)}&type=m3u_plus&output=ts"
 }
 
-/** Playlist addresses can carry a password; show only what identifies the playlist. */
-fun playlistLabel(url: String): String = when {
-    url.isBlank() -> "None yet"
-    url.startsWith("local://") -> "Imported file"
-    url.contains("/get.php?") -> {
-        val host = url.substringAfter("://").substringBefore('/')
-        val user = url.substringAfter("username=", "").substringBefore('&')
-        "Xtream  ·  $host  ·  $user"
-    }
-    else -> url
-}
-
 /** Xtream Codes login, in the look of [TextEntryScreen]: server; username and password; name; buttons. */
 @Composable
 fun XtreamEntryScreen(onSave: (name: String, url: String) -> Unit, onCancel: () -> Unit) {
