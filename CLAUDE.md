@@ -35,10 +35,11 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   The "STV" wordmark in the corner stays as it is.
 - **Focus colour:** always green, medium (the Appearance section was removed on 5 Dec); text on a
   light focus is dark. The open tab or list entry, when not focused: a faint flat fill, no glass, no frame.
-  Top bar: the green pill only, no ring, line or glass (owner went back to this on 6 Dec after
-  trying a ring and "Underline + glass").
-- **The top bar stays as it is** (framed tabs, equal widths); error and option cards keep their
+  The open tab in the panel, when focused: grows a little on a shadow, no frame (owner, 7 Dec).
+- **The glass panel and its tab squares stay as they are**; error and option cards keep their
   style. When asked to change these, change size or spacing, not the style.
+- **One block for every page (owner, 7 Dec):** as tall as 5 rows of tiles (20 in view, none cut),
+  centred; the panel exactly that tall. Short Settings pages sit in the middle of the page.
 - **Tips never cover content:** above the player's channel bar, under the channel grid.
 - **Side lists keep the focused row in the middle** while moving.
 - **One design language (owner, 6 Dec):** one shape everywhere, the pill of the tab bar; a set of

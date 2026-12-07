@@ -35,11 +35,12 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (up 
 ## 3. Identity and look (built, settled by the owner: do not undo)
 - **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
 - **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
-- **Background:** one black gradient (`1A1B1E → 0A0A0B → 000`) in `Palettes.Default`. No theme or blur backgrounds (tried, removed). `Modifier.pageBackdrop()` and `Glow` remain, but `glows` is empty.
+- **Background (7 Dec):** grey lit from the middle, `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
+- **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp, right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched in `TabColours`: green, blue, pink, white, grey; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: focused title's details (`TitleNote`) at the panel's bottom. Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
 - **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); `focusColours()` / `paletteWithFocus()` in `Palette.kt` remain. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
-- **Do not change:** the top bar (framed tabs, equal widths), the channel tiles' colour (it lets the logo show), the corner wordmark, error and option cards' style. Size or spacing may change.
+- **Do not change:** the glass panel and tab squares (above), the channel tiles' colour (it lets the logo show), the corner wordmark, error and option cards' style. Size or spacing may change.
 - **Tips** (`Hints.kt`) never cover content: above the player's bar or under the channel grid.
 
 ## 4. Behaviour built before 3 December (versions up to 493)
@@ -140,6 +141,8 @@ All of this is on `main`. For each, the commit message says what the owner asked
 - 534 — Light tile at dark share 0.25; diagnostic numbers removed; Playlist page back to top.
 
 ## 6. Problems not solved or not confirmed
+- **Series tab (7 Dec, owner):** stalls when opened, Back does not reach the side list, the panel vanishes. Not reproduced on the emulator (test playlist has 3 series). Asked the owner: when it stalls, how long, when the panel vanishes. Suspect: the series shelves (`TitleOrigins.group`) computed on the main thread for a big list.
+- **Redesign not yet like the mockups:** search results are one grid (mockup grouped channels / movies / series); the Series details card lacks the next episode and its progress (episodes load only when the page opens). Open region's fixed heading not tested on real data.
 - **Not confirmed on the TV:** the previous/next episode buttons, the series folders, the background name work on a big list (section 5); 534–537 (section 5b). The film bar's preview picture was removed on 4 Dec (`e55dba9`).
 - **Still listed as not tried from before 493:** moving a region to the bottom; Settings navigation and the parental-control lists; the red update dot (only shows when a newer version exists); the order of the opening dots.
 - **Country order saved before version 489 may still be on the TV** (Asia at the top); the owner was told to move it back himself.
@@ -199,4 +202,4 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Owner to check the tile-name cache (no change a few seconds after the grid appears; see Latest changes).
+Owner checks the 7 Dec redesign on the TV (20 tiles, panel height, region heading, tab focus, Settings centred pages) and sends the Series-tab details; then fix the Series stall.
