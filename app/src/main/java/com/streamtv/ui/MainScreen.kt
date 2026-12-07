@@ -762,7 +762,8 @@ private fun LiveContent(
     val hasFavorites = live.any { state.favorites.hasFavorite(it) }
     val stillValid = when {
         chosen.isBlank() -> false
-        chosen == "__favorites" -> hasFavorites
+        // Favourites is always in the list (owner, 7 Dec), empty or not: an empty one explains how to add.
+        chosen == "__favorites" -> true
         chosen == "__all" -> true
         else -> sections.any { it.token.equals(chosen, true) }
     }
@@ -784,12 +785,16 @@ private fun LiveContent(
     // under it; Favorites, All channels and the "By country" line come back with Back.
     val drilled = regionHeads.isNotEmpty() && !openRegion.isNullOrEmpty()
     // How many rows come before the first section in the list.
-    val lead = if (drilled) 0 else (if (hasFavorites) 1 else 0) + 2
+    val lead = if (drilled) 0 else 3
     val heading = when (query) {
         "__favorites" -> "Favorites"
         "__all" -> "All channels"
         else -> section?.title ?: "All channels"
     }
+    // In the tiles, the panel steps back (smaller, dimmer) and the tiles come forward (owner, 7 Dec, "depth"; trial).
+    var tilesFocused by remember { mutableStateOf(false) }
+    val depth by animateFloatAsState(if (tilesFocused) 1f else 0f, tween(240), label = "depth")
+    val panelSide = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else 0f
     Row(Modifier.fillMaxSize()) {
         val groupsState = rememberLazyListState()
         // The same panel shows, in turn, the list, a channel's options, its PIN or the help for arranging
@@ -821,7 +826,7 @@ private fun LiveContent(
         // Coming back from a channel the list is rebuilt: bring the chosen entry back into view
         // instead of showing the top of the list.
         LaunchedEffect(Unit) {
-            val top = if (hasFavorites) 1 else 0
+            val top = 1
             val index = when (query) {
                 "__favorites" -> top - 1
                 "__all" -> top
@@ -840,7 +845,7 @@ private fun LiveContent(
         fun backToChosen(focus: Boolean = true): Boolean {
             if (focus && runCatching { chosenFocus.requestFocus() }.isSuccess) return true
             // Scrolled out of the list: brought back into view first.
-            val top = if (hasFavorites) 1 else 0
+            val top = 1
             // Favorites and All channels are only in the full list: an open region closes first.
             if (drilled && (query == "__favorites" || query == "__all")) model.setOpenRegion("")
             val index = when (query) {
@@ -874,7 +879,10 @@ private fun LiveContent(
         // The first country of each region, where the remote goes when the region opens.
         val firstFocus = remember { HashMap<String, FocusRequester>() }
         val backArmed = remember { booleanArrayOf(false) }
-        GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight().graphicsLayer {
+            scaleX = 1f - .12f * depth; scaleY = scaleX; alpha = 1f - .35f * depth
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(panelSide, .5f)
+        }) {
         PanelSwap(wantFace, Modifier.weight(1f)) { face ->
         if (face == 2) ArrangeHelp(lifted = liftKey != null, onDone = onArrangeDone)
         else if (face == 3) keptPin[0]?.let { PanelPin(it) }
@@ -950,7 +958,7 @@ private fun LiveContent(
             // Side room for the focused row's growth (it was cut on both sides, owner, 7 Dec), and a little under the last row.
             LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp).wholeRows(groupsState), verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = if (moving != null || movingRegion != null) 64.dp else 6.dp)) {
-                if (!drilled && live.any { state.favorites.hasFavorite(it) }) {
+                if (!drilled) {
                     item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
                 }
                 if (!drilled) item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
@@ -1110,8 +1118,19 @@ private fun LiveContent(
         }
         Spacer(Modifier.width(18.dp))
         val inTiles = remember { booleanArrayOf(false) }
-        Column(Modifier.weight(1f).onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus }) {
-            ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen,
+        Column(Modifier.weight(1f).graphicsLayer {
+            scaleX = 1f + .07f * depth; scaleY = scaleX
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f - panelSide, .5f)
+        }.onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus; tilesFocused = it.hasFocus }) {
+            if (query == "__favorites" && filtered.isEmpty()) Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+                // Back from the page's button: to Favourites in the list.
+                if (event.key == Key.Back) { if (event.type == KeyEventType.KeyUp) backToChosen(); true } else false
+            }) {
+                // An empty Favourites explains how to add one, and so the held OK that opens a channel's options.
+                EmptyState("Favorites", t("No favourites yet"), "Hold OK on any channel to open its options, then choose Add to favorites.",
+                    "All channels", { model.setSearchQuery("__all") })
+            }
+            else ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen,
                 arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone)
         }
     }

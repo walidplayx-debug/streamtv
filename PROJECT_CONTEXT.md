@@ -117,6 +117,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (5) — **Depth (trial, owner's pick 3 of 4 ideas):** on Live TV, when the focus goes into the tiles the panel
+  steps back (×0.88, dimmer) and the tiles come forward (×1.07); back to the panel, the other way (240 ms, `depth` in
+  `LiveContent`). Only Live TV for now. **Favourites always listed**, even empty; an empty Favourites shows the
+  typographic empty page explaining the held OK ("Hold OK on any channel…"), button All channels, Back to the list.
 - 8 Dec (4) — Owner's video: a channel just put down slid away when the next was brought beside it (each step was an
   insert, a whole row slid; the "make room" slide also looked messy). Carrying is now a **swap** from the order before the
   lift (`withSwapped`, tested in `FavoriteOrderTest`): only the carried tile and the one under it change; no slide.
