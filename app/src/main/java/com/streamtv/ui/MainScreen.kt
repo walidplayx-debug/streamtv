@@ -887,7 +887,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                 }
             }
             // While moving, room under the last entry, so even it can sit above the "to move" line.
-            LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+            LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp).wholeRows(groupsState), verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = PaddingValues(bottom = if (moving != null || movingRegion != null) 64.dp else 0.dp)) {
                 if (!drilled && live.any { state.favorites.hasFavorite(it) }) {
                     item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
@@ -2070,6 +2070,18 @@ private fun CentreFocus(state: LazyListState, key: Any?) {
     }
 }
 
+/**
+ * Only the rows wholly in view are drawn (owner, 7 Dec, picked from three): a row cut by the list's top
+ * or bottom edge showed half its letters.
+ */
+private fun Modifier.wholeRows(state: LazyListState): Modifier = drawWithContent {
+    val info = state.layoutInfo
+    val rows = info.visibleItemsInfo
+    val top = rows.firstOrNull { it.offset >= info.viewportStartOffset }?.offset ?: info.viewportStartOffset
+    val bottom = rows.lastOrNull { it.offset + it.size <= info.viewportEndOffset }?.let { it.offset + it.size } ?: info.viewportEndOffset
+    clipRect(top = (top - info.viewportStartOffset).toFloat(), bottom = (bottom - info.viewportStartOffset).toFloat()) { this@drawWithContent.drawContent() }
+}
+
 /** After the player closes, puts focus back on the channel that was opened. */
 @Composable
 private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusRequester, onRestored: () -> Unit) {
@@ -2237,6 +2249,11 @@ private fun ChannelGrid(
             else -> { if (event.type == KeyEventType.KeyDown) page(direction); true }
         }
     }) {
+        // A row scrolled out above is not drawn: its tiles' shadows showed as a faint line over the first row (owner, 7 Dec).
+        val outAbove by remember { derivedStateOf {
+            val info = gridState.layoutInfo
+            info.visibleItemsInfo.filter { it.offset.y + it.size.height <= info.viewportStartOffset }.mapTo(HashSet()) { it.key }
+        } }
         LazyVerticalGrid(
             // One tile size everywhere (Live TV, Favourites, Search): four across beside the Live TV
             // lists; a wider grid fits more tiles of the same size instead of stretching them.
