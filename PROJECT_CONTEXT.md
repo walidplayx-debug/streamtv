@@ -117,12 +117,16 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (10) — Batch of five (owner's new rule: apply every five notes): side list opening a region focuses its first
+  country (retried a few frames) and closing one (Back or OK on its heading) focuses that heading, brought into view
+  (`closeRegion`); Search's tiles start at the top like Live TV's (the line above shows only with no results) and the
+  typed words come back after playing a result (`typedSearch` in `MainScreen`; the cause of their loss was not found);
+  backgrounds: 1 and 9 kept, 2–8 and 10 new greys/blues (all dark: swatch ink white).
 - 8 Dec (9) — Owner's TV notes: (1) back from the side list into a scrolled grid the focus lands on the row the glide
   keeps (second), so the grid no longer slides a row each time (`firstInView`); (2) Reset order takes the focus only by
   Down from "Group channels by" (`canFocus`); (3) Sleep timer at Now: toward the list leaves the line; (4) Up out of any
   panel lands on the open tab (`GlassPanel` exit), Settings' tab colour darker (#5E5E64: it read as a second focus);
   (5) depth: tiles/posters grow ×1.06 from the screen's edge toward the panel, so the scroll bar and ▲ CH ▼ stay put.
-  Waiting: the owner's OK on 8 new backgrounds (keep 1 and 9), shown as a picture.
 - 8 Dec (8) — Owner's notes + cleanup, four commits: (1) the panel's ring is a generic remote (arrows + **OK** in the
   middle, `RemoteRing` in `FlipCard.kt`), also beside the empty Favourites text with a green arc = hold; Settings ›
   Playlist: Left/Right past the "Group channels by" row stay in it, and **Reset order** needs a second OK. (2) Dead code
