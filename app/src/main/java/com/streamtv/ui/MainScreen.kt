@@ -2285,8 +2285,8 @@ private fun ChannelGrid(
         val barAt = (columns * 128).dp + 22.dp
         ScrollIndicator(gridState, Modifier.align(Alignment.CenterStart).offset(x = barAt).fillMaxHeight().padding(vertical = 12.dp))
         // ▲ CH ▼, quiet, just past the middle of the bar (owner, 7 Dec): CH turns the grid four rows at a time.
-        // Only when the list is longer than one such turn.
-        if (channels.size > columns * 4) {
+        // Only when the list does not fit in view (more than 5 rows; owner, 7 Dec).
+        if (channels.size > columns * 5) {
             ChannelKeyHint(Modifier.align(Alignment.CenterStart).offset(x = barAt + 3.dp + 14.dp - 12.dp))
         }
     }

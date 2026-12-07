@@ -90,6 +90,10 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 7 Dec night (4) — Owner's batch: whole rows only at the side list's bottom (at the top Favourites vanished when the
+  list moved a few dp); compact list rows ~40 dp (owner's pick 2 of 4: 8 entries in view; Live, Movies, Series and
+  Settings lists); the open tab keeps its colour only while the focus is on the tabs (stretched, uncoloured below);
+  a list of 20 or fewer: CH moves only the focus and the ▲ CH ▼ hint is hidden.
 - 7 Dec night (3) — Glass panel 5% larger (owner's pick 2 of 4 sketches): 315 dp wide on every page, its words 5% larger
   (fontScale in `GlassPanel`); the screen's side margins 48 → 40 dp so the four tile columns still fit (a wider panel
   drops to 3 columns). Owner to check on the TV, also in Arabic.
