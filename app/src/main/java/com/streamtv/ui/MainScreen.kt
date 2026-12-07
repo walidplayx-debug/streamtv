@@ -3273,11 +3273,12 @@ private fun FocusRow(
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (lifted) 1.06f else if (pressed) .97f else if (focused) 1.025f else 1f, spring(stiffness = 430f), label = "rowScale")
-    Row(modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 4.dp).scale(scale).clip(RoundedCornerShape(15.dp))
+    // Compact rows about 40 dp (owner, 7 Dec, pick 2): eight entries in view instead of six.
+    Row(modifier.fillMaxWidth().padding(vertical = if (compact) 1.dp else 4.dp).scale(scale).clip(RoundedCornerShape(15.dp))
         .border(if (lifted) 2.dp else 0.dp, if (lifted) White.copy(alpha = .85f) else Color.Transparent, RoundedCornerShape(15.dp))
         .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else if (chip) White.copy(alpha = .055f) else Color.Transparent))
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
-        .padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(horizontal = 16.dp, vertical = if (compact) 6.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
         Text(t(title), Modifier.weight(1f, fill = !alert), color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // The update dot sits right beside the word, as on the Settings tab.
