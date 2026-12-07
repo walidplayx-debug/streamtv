@@ -117,6 +117,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (9) — Owner's TV notes: (1) back from the side list into a scrolled grid the focus lands on the row the glide
+  keeps (second), so the grid no longer slides a row each time (`firstInView`); (2) Reset order takes the focus only by
+  Down from "Group channels by" (`canFocus`); (3) Sleep timer at Now: toward the list leaves the line; (4) Up out of any
+  panel lands on the open tab (`GlassPanel` exit), Settings' tab colour darker (#5E5E64: it read as a second focus);
+  (5) depth: tiles/posters grow ×1.06 from the screen's edge toward the panel, so the scroll bar and ▲ CH ▼ stay put.
+  Waiting: the owner's OK on 8 new backgrounds (keep 1 and 9), shown as a picture.
 - 8 Dec (8) — Owner's notes + cleanup, four commits: (1) the panel's ring is a generic remote (arrows + **OK** in the
   middle, `RemoteRing` in `FlipCard.kt`), also beside the empty Favourites text with a green arc = hold; Settings ›
   Playlist: Left/Right past the "Group channels by" row stay in it, and **Reset order** needs a second OK. (2) Dead code
@@ -271,7 +277,6 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 Latest push: 8 Dec (8) in "Latest changes". Seen on the TV during the night: arranging, swap, depth (fixed after).
 Not yet seen: depth on Movies/Series, the OK ring, the empty Favourites page, Reset order's second OK. Waiting on him for:
 - how they feel; whether the wiggle, push and depth together stutter on his TV (all are short, none endless but the wiggle while arranging);
-- why the app showed in English in his 7 Dec night videos (not changed by these pushes: probably his language setting);
 - his pick in the temporary Settings › Backgrounds (then make it the `pageBackdrop` and remove the section);
 - the notes he kept for later; whether anything is cut at the screen's edges (side margins 33 dp).
 Ideas offered and not taken yet: back to the previous channel with one key, open the last channel on start, the

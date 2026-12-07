@@ -552,6 +552,7 @@ private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings
  * its top and the page's own list under a faint line. The panel is as tall as the page beside it.
  */
 @Composable
+@OptIn(ExperimentalComposeUiApi::class)
 private fun GlassPanel(modifier: Modifier = Modifier, depth: Float = 0f, content: @Composable ColumnScope.() -> Unit) {
     // The whole panel 10% larger in every direction, the same shape (owner, 7 Dec: "like a zoom"): its
     // sizes and words are drawn at 1.1 of the screen's scale, and it reaches 5% past the tiles above and below.
@@ -575,7 +576,11 @@ private fun GlassPanel(modifier: Modifier = Modifier, depth: Float = 0f, content
         TabStrip()
         Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp).height(1.dp)
             .background(Brush.horizontalGradient(listOf(Color.Transparent, White.copy(alpha = .14f), Color.Transparent))))
-        content()
+        // Up out of the panel lands on the open tab, not on whichever square is nearest (owner, 7 Dec: Search lit beside Settings).
+        val tabsFocus = LocalTabs.current?.focus
+        Column(Modifier.weight(1f).fillMaxWidth().focusProperties {
+            exit = { direction -> if (direction == FocusDirection.Up && tabsFocus != null) tabsFocus else FocusRequester.Default }
+        }.focusGroup(), content = content)
         }
     }
 }
@@ -1118,8 +1123,12 @@ private fun LiveContent(
         }
         Spacer(Modifier.width(18.dp))
         val inTiles = remember { booleanArrayOf(false) }
-        // The tiles grow from their middle, so they never reach the panel.
-        Column(Modifier.weight(1f).graphicsLayer { scaleX = 1f + .07f * depth; scaleY = scaleX }.onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus; tilesFocused = it.hasFocus }) {
+        // The tiles grow toward the panel, into the room it leaves, from the screen's edge: the scroll bar and
+        // ▲ CH ▼ there stay put (owner, 7 Dec: grown from the middle they touched the screen's edge).
+        val outerEdge = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 0f else 1f
+        Column(Modifier.weight(1f).graphicsLayer {
+            scaleX = 1f + .06f * depth; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
+        }.onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus; tilesFocused = it.hasFocus }) {
             if (query == "__favorites" && filtered.isEmpty()) Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
                 // Back from the page's button: to Favourites in the list.
                 if (event.key == Key.Back) { if (event.type == KeyEventType.KeyUp) backToChosen(); true } else false
@@ -1429,7 +1438,9 @@ private fun LibraryContent(
         Spacer(Modifier.width(22.dp))
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { scaleX = 1f + .07f * depth; scaleY = scaleX }
+        Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer {
+            scaleX = 1f + .06f * depth; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, .5f)
+        }
             .onFocusChanged { postersFocused = it.hasFocus }) {
             if (shown.isEmpty()) {
                 Text(t(if (query.isNotEmpty()) "No results" else "Nothing here yet"), color = Muted, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
@@ -2314,8 +2325,14 @@ private fun ChannelGrid(
     // Coming in from the side list, the focus lands on the first tile in view (owner, 7 Dec), not on the
     // one level with the list's row: that one sat low and the grid slid its first row away.
     fun firstInView(): FocusRequester {
-        val first = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.offset.y >= 0 } ?: return FocusRequester.Default
-        return tileFocus[first.key as? String] ?: FocusRequester.Default
+        val info = gridState.layoutInfo
+        val shown = info.visibleItemsInfo.filter { it.offset.y >= 0 }
+        val first = shown.firstOrNull() ?: return FocusRequester.Default
+        // Scrolled down, the glide keeps the focused row second from the top: landing on the first row slid the
+        // grid a row on every way in from the list (owner, 7 Dec). The tile already in that place is taken.
+        val stride = first.size.height + info.mainAxisItemSpacing
+        val target = if (gridState.firstVisibleItemIndex > 0) shown.minWithOrNull(compareBy({ kotlin.math.abs(it.offset.y - stride) }, { it.index })) ?: first else first
+        return tileFocus[target.key as? String] ?: FocusRequester.Default
     }
     // Only coming in sideways (from the side list) goes to the first tile; coming back any other way (the
     // player closed) keeps the tile last focused (owner, 7 Dec: Back from a channel landed on the first tile).
@@ -2892,9 +2909,11 @@ private fun SettingsContent(
                     Text(t("Group channels by"), Modifier.padding(horizontal = 14.dp), color = White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
                     // Left or Right past the row's ends stays in it: it fell onto Reset order below by itself (owner, 7 Dec).
+                    var groupFocused by remember { mutableStateOf(false) }
+                    var resetFocused by remember { mutableStateOf(false) }
                     Box(Modifier.focusProperties {
                         exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
-                    }.focusGroup()) {
+                    }.focusGroup().onFocusChanged { groupFocused = it.hasFocus }) {
                     ChoiceFrame {
                         for (pair in GroupMode.entries.chunked(4)) {
                             Row(Modifier.fillMaxWidth()) {
@@ -2910,7 +2929,10 @@ private fun SettingsContent(
                         Spacer(Modifier.height(12.dp))
                         // A second OK resets: one stray press no longer undoes the viewer's order.
                         var resetArmed by remember { mutableStateOf(false) }
-                        WhiteButton(if (resetArmed) "Press OK again to reset" else "Reset order", Modifier.onFocusChanged { if (!it.isFocused) resetArmed = false }) {
+                        // Reached only by Down from the row right above it, never from elsewhere (owner, 7 Dec).
+                        WhiteButton(if (resetArmed) "Press OK again to reset" else "Reset order", Modifier
+                            .focusProperties { canFocus = groupFocused || resetFocused }
+                            .onFocusChanged { resetFocused = it.isFocused; if (!it.isFocused) resetArmed = false }) {
                             if (resetArmed) { resetArmed = false; model.resetSections() } else resetArmed = true
                         }
                     }
@@ -3183,6 +3205,8 @@ private fun SleepTimeline(sleepAt: Long, onSet: (Int) -> Unit) {
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val forward = when (event.key) { Key.DirectionRight -> !rtl; Key.DirectionLeft -> rtl; else -> return@onPreviewKeyEvent false }
+                    // Already at Now: toward the side list goes back to it (owner, 7 Dec: the line kept the key).
+                    if (!forward && left == 0) return@onPreviewKeyEvent false
                     onSet((if (forward) (left / 15 + 1) * 15 else ((left + 14) / 15 - 1) * 15).coerceIn(0, 180))
                     true
                 }

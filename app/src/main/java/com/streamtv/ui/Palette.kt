@@ -167,7 +167,9 @@ val PanelEdge = Brush.verticalGradient(listOf(Color.White.copy(alpha = .24f), Co
 val TabColours = mapOf(
     "Live TV" to Color(0xFF1F9D6B), "Movies" to Color(0xFF2F7BE5), "Series" to Color(0xFFD9468F),
     // Search orange (owner, 8 Dec): its white was the same as a tab in focus.
-    "Search" to Color(0xFFF28C28), "Settings" to Color(0xFF8E8E93)
+    "Search" to Color(0xFFF28C28),
+    // Settings a darker grey (owner, 8 Dec): the light one read as a second focus beside the white one.
+    "Settings" to Color(0xFF5E5E64)
 )
 
 /** A soft round glow of colour, fading out to nothing: the look of a blurred picture, drawn cheaply. */
