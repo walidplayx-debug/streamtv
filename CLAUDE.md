@@ -28,7 +28,8 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   long names; keep the tiles as they are.
 - **Background (owner, 7 Dec):** grey lit from the middle (`pageBackdrop`) everywhere. No theme or "blur" backgrounds.
 - **No top bar (owner, 7 Dec):** each page has a black glass side panel (`GlassPanel`) with the tabs as soft
-  squares at its top, each in its own colour when open (`TabColours`); OK changes page, focus only lightens.
+  squares at its top; the open one stretched, in its own colour (`TabColours`) only while the focus is on the tabs;
+  OK changes page, focus only lightens. The panel is drawn ×1.1 (owner's "zoom"), side margins 33 dp.
 - **No decorative animation.** The opening is the still wordmark with three mint dots lighting in
   turn while loading. A movement that stutters on a TV is worse than none.
 - **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing".
@@ -39,7 +40,9 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **The glass panel and its tab squares stay as they are**; error and option cards keep their
   style. When asked to change these, change size or spacing, not the style.
 - **One block for every page (owner, 7 Dec):** as tall as 5 rows of tiles (20 in view, none cut),
-  centred; the panel exactly that tall. Short Settings pages sit in the middle of the page.
+  centred; the panel reaches 5% past it above and below. Short Settings pages sit in the middle of the page.
+- **Grids:** a list of 20 or fewer never moves; a longer one never scrolls past its last row.
+  Movies/Series: 4 posters a row with names under them (named shelves were tried and dropped).
 - **Tips never cover content:** above the player's channel bar, under the channel grid.
 - **Side lists keep the focused row in the middle** while moving.
 - **One design language (owner, 6 Dec):** one shape everywhere, the pill of the tab bar; a set of

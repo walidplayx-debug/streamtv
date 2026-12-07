@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT: STV (streamtv)
 
 A standalone reference for continuing work on this project in a new conversation.
-Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (up to version 537).
+Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (version 537) and 2026-12-07 night (section 5c).
 **Kept current:** every push that changes the app updates this file (see "Latest changes").
 
 **How sure each part is:**
@@ -30,13 +30,14 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (up 
   - A push sometimes starts no run. Start it by hand:
     `gh api -X POST repos/walidplayx-debug/streamtv/actions/workflows/build.yml/dispatches -f ref=main`
   - The `gh` GraphQL API is blocked; use the REST API (`gh api repos/...`).
+  - The emulator's test playlist (a public Xtream test server, a few films and 3 series) is in `.github/screens/run.sh`; the owner has it too.
   - Lint runs in the build and has failed it several times. Known causes: `Iterable.forEach` inside a composable (API 23 minimum: use a plain `for` loop); a `@Composable` call such as `t()` inside a non-composable lambda; an `Int * Dp` (write `(n * 32).dp`); an unstable Media3 call (kept in `Players.kt` to pass lint); state assigned in a way lint rejects (see the "Build fix" commits of 3 Dec).
 
 ## 3. Identity and look (built, settled by the owner: do not undo)
 - **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
 - **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
 - **Background (7 Dec):** (being chosen again in the temporary Settings › Backgrounds) grey lit from the middle, `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
-- **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, taller than the tiles by 5% each way; side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched in `TabColours`: green, blue, pink, white, grey; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
+- **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, taller than the tiles by 5% each way; side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, in its `TabColours` colour (green, blue, pink, white, grey) only while the focus is on the tabs; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
 - **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); `focusColours()` / `paletteWithFocus()` in `Palette.kt` remain. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
@@ -88,37 +89,35 @@ All of this is on `main`. For each, the commit message says what the owner asked
 - **Player bar logo** (536): a logo picked for a whole category now shows in the live player's bar too (`playingChannel` in `MainViewModel.kt`, tested in `PlayingLogoTest`).
 - **Not built (owner declined):** a new Settings layout; a new Playlist page design beyond the above; showing US stations as "FOX 13 Memphis" instead of call signs.
 
+## 5c. Changes of 7 Dec night (after version 579), from the owner's TV notes
+All on `main`; the owner saw most of them on the TV the same night and asked for the next step from there.
+- **Series tab "stall":** it was the empty Movies/Series page (playlist «tva» has no series) drawn without the panel;
+  now the panel and tabs stay beside it and Back reaches them.
+- **Grids (channels, posters, search):** a list that fits in view (≤ 20 tiles) never moves: no glide, CH moves only the
+  focus, no ▲ CH ▼ hint (`GlideToFocus` checks rows × columns). A longer list never scrolls past its last row: near the
+  end the last row stays at the bottom and the focus walks down (`GlideToFocus`, `lastTopIndex` for CH). Right from the
+  side list lands on the first tile in view (`focusProperties.enter` in `ChannelGrid`). A row scrolled out above is not
+  drawn (its shadows showed as a line). ▲ CH ▼ sits at the scroll bar's middle.
+- **Glass panel:** drawn ×1.1 in every direction like a zoom (owner's word "bigger, same shape"): `GlassPanel` gives its
+  content density ×1.1, callers still say 300 dp (330 on screen), it reaches 5% past the tiles above and below. The
+  screen's side margins are 33 dp so four tile columns still fit (a first try, only wider + words ×1.05, was undone).
+- **Tabs:** the open tab keeps its colour only while the focus is on the tabs; below it stays stretched, uncoloured.
+- **Side lists:** compact rows ~40 dp (owner's pick of 4: 8 entries in view, all side lists and Settings); 6 dp side room
+  so the focused row's growth is not cut; only whole rows at the list's bottom (`wholeRows`; not at the top, where
+  Favourites vanished); "Others" (no region) lines up with the regions (unseen ▸); going into the tiles brings the
+  chosen entry back into view without moving the focus (`backToChosen(focus = false)`, every list order).
+- **Movies and Series:** 4 posters a row, each with its name under it and a thin watched bar; the details box under
+  the list (`TitleNote`) is gone. A Home of named shelves was built and dropped the same night (owner: not nice) —
+  do not bring it back unasked.
+- **TEMPORARY Settings › Backgrounds:** ten still backdrops (`Backdrops` in `Palette.kt`; SharedPreferences "backdrop"),
+  for the owner to choose on the TV. When he gives a number: make that one the `pageBackdrop`, remove the section, its
+  string and the SharedPreferences read in `MainActivity`.
+- Note on history: three commits of that night carry a hunk of the next topic (the split by hunk went wrong); the code
+  on `main` is right.
+
 ## Latest changes
 (Newest first; one or two lines per push.)
-- 7 Dec night (8) — Movies and Series: the Home of shelves (08ea04d) was tried on the TV and undone (owner: "not nice",
-  problems). Kept simple instead: a grid of 4 posters a row, each with its name under it and a thin watched bar,
-  scrolling down like the channel grid; the details box under the panel's list (`TitleNote`) is gone. Do not bring the
-  shelves back unasked.
-- 7 Dec night (6) — Live TV side list: going into the tiles brings the chosen entry (Favourites, a country, a
-  provider group, a language…) back into view, without moving the focus (`backToChosen(focus = false)`); 6 dp side room
-  so the focused row's growth is not cut on either side, 6 dp under the last row; an entry of no region among the
-  regions ("Others") lines up with the region names (an unseen ▸ in front).
-- 7 Dec night (5) — Glass panel: the 5% widening is undone; instead the whole panel is drawn 10% larger in every
-  direction like a zoom (owner: "bigger, same shape"; pick ×1.10): `GlassPanel` gives its content a density ×1.1
-  (callers still say 300 dp → 330 on screen) and reaches 5% past the tiles above and below. Side margins 33 dp so the
-  four tile columns still fit. Owner to check the edges of the screen (overscan) and Arabic.
-- 7 Dec night (4) — Owner's batch: whole rows only at the side list's bottom (at the top Favourites vanished when the
-  list moved a few dp); compact list rows ~40 dp (owner's pick 2 of 4: 8 entries in view; Live, Movies, Series and
-  Settings lists); the open tab keeps its colour only while the focus is on the tabs (stretched, uncoloured below);
-  a list of 20 or fewer: CH moves only the focus and the ▲ CH ▼ hint is hidden.
-- 7 Dec night (3) — Glass panel 5% larger (owner's pick 2 of 4 sketches): 315 dp wide on every page, its words 5% larger
-  (fontScale in `GlassPanel`); the screen's side margins 48 → 40 dp so the four tile columns still fit (a wider panel
-  drops to 3 columns). Owner to check on the TV, also in Arabic.
-- 7 Dec night (2) — Owner's batch: Live TV side list draws only whole rows (`wholeRows`, owner's pick 3 of 3: whole rows
-  over a fade); a grid row scrolled out above is not drawn (its tiles' shadows were a faint line over the first row);
-  ▲ CH ▼ back at the scroll bar's middle (owner). **TEMPORARY Settings › Backgrounds**: ten still backdrops
-  (`Backdrops` in `Palette.kt`: grey, black, black lit, charcoal fog, navy, night blue, dark green, dark purple,
-  blue-grey blur, light blur), kept in SharedPreferences "backdrop"; remove the section once he picks one, and make
-  that one the `pageBackdrop`.
-- 7 Dec night — Grid (owner's photos): a list that fits in view (≤ 20 tiles, posters likewise) never slides
-  (`GlideToFocus` checks rows × columns; Back from a channel opens it at its top). Right from the side list lands on
-  the first tile in view (`focusProperties.enter` in `ChannelGrid`), not the one level with the row, so the first
-  row no longer vanishes. Empty Movies/Series page keeps the glass panel and tabs (Back reaches them). Owner to check.
+- 7 Dec night — many TV notes in one night: see section 5c.
 - 7 Dec — TV notes on the redesign: every page is one block as tall as 5 rows of tiles (20 tiles, none cut), centred;
   the panel is exactly that tall. Open region heading fixed at the list's top. Open tab in focus grows on a shadow
   (no white frame). Language wheel centred, narrower. Parental: counts always shown, "PIN" short, "Nothing here yet"
@@ -170,8 +169,10 @@ All of this is on `main`. For each, the commit message says what the owner asked
 - 534 — Light tile at dark share 0.25; diagnostic numbers removed; Playlist page back to top.
 
 ## 6. Problems not solved or not confirmed
-- **Series tab (7 Dec, owner):** the "stall" was the empty page (playlist «tva» has no series) drawn without the panel; fixed (panel stays). Still possible on a big list: titles, shelves and genres are worked out on the main thread, and `Memo` keeps one result for Movies and Series together, so switching between them works everything out again. Not changed yet.
-- **Redesign not yet like the mockups:** search results are one grid (mockup grouped channels / movies / series); the Series details card lacks the next episode and its progress (episodes load only when the page opens). Open region's fixed heading not tested on real data.
+- **Big series lists may still be slow to open:** titles, shelves and genres are worked out on the main thread, and `Memo` keeps one result for Movies and Series together, so switching between them works everything out again. Not changed (the reported stall was the empty page, fixed).
+- **Backgrounds:** waiting for the owner's pick in the temporary Settings › Backgrounds (section 5c).
+- **Screen edges:** side margins are 33 dp (Android TV's safe area is 48): the owner should say if anything is cut on his TV.
+- **Redesign not yet like the mockups:** search results are one grid (mockup grouped channels / movies / series). Open region's fixed heading not tested on real data.
 - **Not confirmed on the TV:** the previous/next episode buttons, the series folders, the background name work on a big list (section 5); 534–537 (section 5b). The film bar's preview picture was removed on 4 Dec (`e55dba9`).
 - **Still listed as not tried from before 493:** moving a region to the bottom; Settings navigation and the parental-control lists; the red update dot (only shows when a newer version exists); the order of the opening dots.
 - **Country order saved before version 489 may still be on the TV** (Asia at the top); the owner was told to move it back himself.
@@ -231,4 +232,4 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Owner checks the 7 Dec redesign on the TV (20 tiles, panel height, region heading, tab focus, Settings centred pages) and sends the Series-tab details; then fix the Series stall.
+The owner said the 7 Dec night batch was the last of the day. Next: his pick of a background (then remove the temporary section), the notes he kept for later, and what he finds on the TV in section 5c.

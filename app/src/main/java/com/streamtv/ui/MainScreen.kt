@@ -1422,7 +1422,7 @@ private fun PosterGrid(
             val index = titles.indexOfFirst { it.key == key }
             if (index < 0) { pageTarget = null; return@LaunchedEffect }
             // The new row second from the top, as the grid glides to for the focus anyway.
-            gridState.scrollToItem((index - index % PosterColumns - PosterColumns).coerceAtLeast(0))
+            gridState.scrollToItem(minOf(index - index % PosterColumns - PosterColumns, lastTopIndex(gridState, PosterColumns)).coerceAtLeast(0))
             repeat(20) {
                 if (runCatching { pageFocus.requestFocus() }.isSuccess) { pageTarget = null; return@LaunchedEffect }
                 withFrameNanos { }
@@ -2017,8 +2017,11 @@ private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?) {
             val columns = info.visibleItemsInfo.count { it.row == info.visibleItemsInfo.first().row }.coerceAtLeast(1)
             val rows = (info.viewportSize.height - info.beforeContentPadding + info.mainAxisItemSpacing) / stride
             if (info.totalItemsCount <= columns * rows) return@LaunchedEffect
-            val pivot = if (info.viewportSize.height >= stride * 3) stride else 0
-            val delta = (item.offset.y - pivot).toFloat()
+            val pivot = if (info.viewportSize.height >= stride * 3) 1 else 0
+            // Never past the last row (owner, 7 Dec): near the end the last row stays at the bottom and the
+            // focus walks down, instead of the rows sliding up over empty room.
+            val lastTop = ((info.totalItemsCount + columns - 1) / columns - rows).coerceAtLeast(0)
+            val delta = (item.offset.y - maxOf(pivot, item.row - lastTop) * stride).toFloat()
             if (kotlin.math.abs(delta) < 1f) return@LaunchedEffect
             try {
                 gridState.animateScrollBy(delta, glide)
@@ -2030,6 +2033,15 @@ private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?) {
             }
         }
     }
+}
+
+/** The first item of the last full screen of a grid: CH never turns past it, so the last row stays at the bottom. */
+private fun lastTopIndex(state: LazyGridState, columns: Int): Int {
+    val info = state.layoutInfo
+    val first = info.visibleItemsInfo.firstOrNull() ?: return Int.MAX_VALUE
+    val stride = first.size.height + info.mainAxisItemSpacing
+    val rows = ((info.viewportSize.height - info.beforeContentPadding + info.mainAxisItemSpacing) / stride).coerceAtLeast(1)
+    return ((info.totalItemsCount + columns - 1) / columns - rows).coerceAtLeast(0) * columns
 }
 
 /**
@@ -2184,7 +2196,7 @@ private fun ChannelGrid(
         if (to == from) return
         pageScope.launch {
             // A list that fits in view (20 or fewer) stays still: only the focus moves (owner, 7 Dec).
-            if (channels.size > columns * 5) gridState.scrollToItem((to - to % columns - columns).coerceAtLeast(0))
+            if (channels.size > columns * 5) gridState.scrollToItem(minOf(to - to % columns - columns, lastTopIndex(gridState, columns)).coerceAtLeast(0))
             withFrameNanos { }
             runCatching { tileFocus[channels[to].key]?.requestFocus() }
         }
