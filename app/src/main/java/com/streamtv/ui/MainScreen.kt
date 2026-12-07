@@ -463,8 +463,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     Column(
         Modifier.fillMaxSize()
             .pageBackdrop()
-            // 40 dp at the sides (owner, 7 Dec): the panel grew 5% and the four tile columns still fit.
-            .padding(start = 40.dp, end = 40.dp, top = 27.dp, bottom = 27.dp)
+            // 33 dp at the sides (owner, 7 Dec): the panel is shown 10% larger and the four tile columns still fit.
+            .padding(start = 33.dp, end = 33.dp, top = 27.dp, bottom = 27.dp)
     ) {
         // Back first returns to the tab bar; from the tab bar it leaves the app.
         val tabFocus = remember { FocusRequester() }
@@ -528,16 +528,21 @@ private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings
  */
 @Composable
 private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    // The whole panel 10% larger in every direction, the same shape (owner, 7 Dec: "like a zoom"): its
+    // sizes and words are drawn at 1.1 of the screen's scale, and it reaches 5% past the tiles above and below.
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density * 1.1f, density.fontScale)) {
     val shape = RoundedCornerShape(22.dp)
     Column(
         // Level with the first row of tiles or posters (their grids keep 12 dp above it for the focus growth).
         // No shadow: through the see-through glass it showed as a pale block.
-        modifier.padding(top = 12.dp, bottom = 8.dp).clip(shape).background(PanelGlass).background(PanelShine)
+        modifier.layout { measurable, constraints ->
+            val extra = (constraints.maxHeight * .1f).toInt()
+            val panel = measurable.measure(constraints.copy(minHeight = constraints.maxHeight + extra, maxHeight = constraints.maxHeight + extra))
+            layout(panel.width, constraints.maxHeight) { panel.place(0, -extra / 2) }
+        }.padding(top = 12.dp, bottom = 8.dp).clip(shape).background(PanelGlass).background(PanelShine)
             .border(1.dp, PanelEdge, shape).padding(10.dp)
     ) {
-        // Its words 5% larger, as the panel's width (owner, 7 Dec).
-        val density = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale * 1.05f)) {
         TabStrip()
         Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp).height(1.dp)
             .background(Brush.horizontalGradient(listOf(Color.Transparent, White.copy(alpha = .14f), Color.Transparent))))
@@ -827,7 +832,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         // The first country of each region, where the remote goes when the region opens.
         val firstFocus = remember { HashMap<String, FocusRequester>() }
         val backArmed = remember { booleanArrayOf(false) }
-        GlassPanel(Modifier.width(315.dp).fillMaxHeight().graphicsLayer { alpha = listAlpha }) {
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight().graphicsLayer { alpha = listAlpha }) {
         Box(Modifier.weight(1f).fillMaxWidth().onPreviewKeyEvent { event ->
             if (moving != null || movingRegion != null) return@onPreviewKeyEvent false
             // Its release too, or the app would also take it as going back.
@@ -1095,7 +1100,7 @@ private fun LibraryContent(
         // The panel and its tabs stay (owner, 7 Dec): without them the page looked stuck and Back went nowhere.
         CompositionLocalProvider(LocalLayoutDirection provides if (LocalAppLanguage.current == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
             Row(Modifier.fillMaxSize()) {
-                GlassPanel(Modifier.width(315.dp).fillMaxHeight()) { }
+                GlassPanel(Modifier.width(300.dp).fillMaxHeight()) { }
                 EmptyState(
                     if (kind == ChannelKind.Movie) "Movies" else "Series",
                     if (playlist.isBlank()) t("No $name yet") else t("Nothing here in “%s” yet.").replace("%s", playlist),
@@ -1250,7 +1255,7 @@ private fun LibraryContent(
         if (liveMenu) {
             // The same glass panel as Live TV (owner, 7 Dec): tabs, search box, list, and under it the
             // focused title's details.
-            GlassPanel(Modifier.width(315.dp).fillMaxHeight()) {
+            GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
             // The search box stays where it is; the list moves under it and fades out at its line.
             Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
             val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
@@ -2469,7 +2474,7 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(360)) }
     Row(Modifier.fillMaxSize()) {
         // The glass panel (owner, 7 Dec): tabs, the search bar, and quiet letters under it.
-        GlassPanel(Modifier.width(315.dp).fillMaxHeight()) {
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Column(Modifier.fillMaxWidth().graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 24f }) {
                 Row(
@@ -2641,7 +2646,7 @@ private fun SettingsContent(
     // Layout A (owner, 7 Dec): the sections and their values in the glass panel; the section under
     // the remote shows its page beside it. OK (or the side arrow) goes into the page; Back returns to its row.
     Row(Modifier.fillMaxSize()) {
-        GlassPanel(Modifier.width(315.dp).fillMaxHeight()) {
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
             Column(Modifier.weight(1f).fillMaxWidth().focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()
                 .verticalScroll(rememberScrollState())) {
                 sections.forEach { item ->
