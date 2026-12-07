@@ -117,6 +117,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (7) — Arranging: swapping the carried channel with the first tile in view made the grid jump a row (a lazy grid
+  keeps its first item by key) and the carried channel vanished. The grid now keeps its place on every step.
 - 8 Dec (6) — Depth fixed and extended (owner's video: the panel looked cut): it was scaled outside `GlassPanel`'s own
   layout, so its 5% above and below the tiles was clipped. Now `GlassPanel(depth)` scales the whole panel from its middle
   (same shape, like a zoom) and the tiles grow from their middle. Also on **Movies and Series** (posters).

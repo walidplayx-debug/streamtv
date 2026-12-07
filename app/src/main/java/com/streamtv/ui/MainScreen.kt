@@ -2353,8 +2353,13 @@ private fun ChannelGrid(
             val to = (at + step).coerceIn(0, keys.lastIndex)
             val from = liftBase?.indexOf(liftKey) ?: -1
             if (at >= 0 && from >= 0 && to != at) {
+                // The grid keeps its first tile in view by key: when that tile was swapped away, the whole grid jumped a
+                // row and the carried channel went out of sight (owner, 7 Dec). The grid stays where it was instead.
+                val keepIndex = gridState.firstVisibleItemIndex
+                val keepOffset = gridState.firstVisibleItemScrollOffset
                 liftOrder = liftBase!!.withSwapped(from, to)
                 pageScope.launch {
+                    gridState.scrollToItem(keepIndex, keepOffset)
                     withFrameNanos { }
                     runCatching { tileFocus[liftKey]?.requestFocus() }
                     val info = gridState.layoutInfo
