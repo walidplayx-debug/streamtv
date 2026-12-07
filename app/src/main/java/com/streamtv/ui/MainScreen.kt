@@ -1126,7 +1126,7 @@ private fun LiveContent(
             }) {
                 // An empty Favourites explains how to add one, and so the held OK that opens a channel's options.
                 EmptyState("Favorites", t("No favourites yet"), "Hold OK on any channel to open its options, then choose Add to favorites.",
-                    "All channels", { model.setSearchQuery("__all") })
+                    "All channels", { model.setSearchQuery("__all") }, picture = { RemoteRing(Modifier.size(96.dp), middleLit = true, held = true) })
             }
             else ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen,
                 arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone)
@@ -2919,6 +2919,10 @@ private fun SettingsContent(
                     Spacer(Modifier.height(16.dp))
                     Text(t("Group channels by"), Modifier.padding(horizontal = 14.dp), color = White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
+                    // Left or Right past the row's ends stays in it: it fell onto Reset order below by itself (owner, 7 Dec).
+                    Box(Modifier.focusProperties {
+                        exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
+                    }.focusGroup()) {
                     ChoiceFrame {
                         for (pair in GroupMode.entries.chunked(4)) {
                             Row(Modifier.fillMaxWidth()) {
@@ -2928,10 +2932,15 @@ private fun SettingsContent(
                             }
                         }
                     }
+                    }
                     // Only when something was moved or hidden.
                     if (state.sectionOrder.values.any { it.isNotEmpty() } || state.sectionHidden.values.any { it.isNotEmpty() }) {
                         Spacer(Modifier.height(12.dp))
-                        WhiteButton("Reset order") { model.resetSections() }
+                        // A second OK resets: one stray press no longer undoes the viewer's order.
+                        var resetArmed by remember { mutableStateOf(false) }
+                        WhiteButton(if (resetArmed) "Press OK again to reset" else "Reset order", Modifier.onFocusChanged { if (!it.isFocused) resetArmed = false }) {
+                            if (resetArmed) { resetArmed = false; model.resetSections() } else resetArmed = true
+                        }
                     }
                     Spacer(Modifier.height(24.dp))
                 }
@@ -3491,7 +3500,9 @@ private fun ScreenHeading(title: String, subtitle: String) {
 @Composable
 private fun EmptyState(
     big: String, bold: String, message: String, button: String, onClick: () -> Unit,
-    second: String? = null, onSecond: () -> Unit = {}
+    second: String? = null, onSecond: () -> Unit = {},
+    /** A small drawing beside the explanation (the remote's ring on an empty Favourites). */
+    picture: (@Composable () -> Unit)? = null
 ) {
     Box(Modifier.fillMaxSize().padding(start = 54.dp), contentAlignment = Alignment.CenterStart) {
         Row(Modifier.height(IntrinsicSize.Min)) {
@@ -3502,7 +3513,11 @@ private fun EmptyState(
                 Spacer(Modifier.height(10.dp))
                 Text(bold, color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(10.dp))
-                Text(t(message), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+                if (picture != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    picture()
+                    Spacer(Modifier.width(18.dp))
+                    Text(t(message), Modifier.widthIn(max = 300.dp), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+                } else Text(t(message), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
                 Spacer(Modifier.height(26.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     WhiteButton(button, onClick = onClick)

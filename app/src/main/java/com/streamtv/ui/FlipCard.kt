@@ -606,39 +606,7 @@ fun ArrangeHelp(lifted: Boolean, onDone: () -> Unit) {
     ) {
         Text(t("Arrange favourites"), color = CardWhite, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(18.dp))
-        val green = ActivePalette.current.number
-        Canvas(Modifier.size(132.dp)) {
-            val r = size.minDimension / 2f
-            val c = Offset(size.width / 2f, size.height / 2f)
-            drawCircle(Color(0x14FFFFFF), r, c)
-            drawCircle(Color(0x26FFFFFF), r, c, style = Stroke(width = 1.5.dp.toPx()))
-            // The four arrows on the ring.
-            val tip = r * .86f
-            val half = r * .09f
-            val arrow = if (lifted) green else Color(0x59FFFFFF)
-            for (turn in 0 until 4) {
-                val a = Math.toRadians(turn * 90.0)
-                val dx = kotlin.math.cos(a).toFloat()
-                val dy = kotlin.math.sin(a).toFloat()
-                val p = Path().apply {
-                    moveTo(c.x + dx * tip, c.y + dy * tip)
-                    lineTo(c.x + dx * (tip - half * 1.6f) - dy * half, c.y + dy * (tip - half * 1.6f) + dx * half)
-                    lineTo(c.x + dx * (tip - half * 1.6f) + dy * half, c.y + dy * (tip - half * 1.6f) - dx * half)
-                    close()
-                }
-                drawPath(p, arrow)
-            }
-            // The middle key, lit white when it is the one to press; a small four-point star on it, as on the remote.
-            val mid = r * .42f
-            drawCircle(Color(0xFF0C0C0E), mid, c)
-            drawCircle(if (lifted) Color(0x33FFFFFF) else CardWhite, mid, c, style = Stroke(width = (if (lifted) 1.5.dp else 2.5.dp).toPx()))
-            val s = mid * .38f
-            val star = Path().apply {
-                moveTo(c.x, c.y - s); lineTo(c.x + s * .22f, c.y - s * .22f); lineTo(c.x + s, c.y); lineTo(c.x + s * .22f, c.y + s * .22f)
-                lineTo(c.x, c.y + s); lineTo(c.x - s * .22f, c.y + s * .22f); lineTo(c.x - s, c.y); lineTo(c.x - s * .22f, c.y - s * .22f); close()
-            }
-            drawPath(star, if (lifted) Color(0x80FFFFFF) else CardWhite)
-        }
+        RemoteRing(Modifier.size(132.dp), arrowsLit = lifted, middleLit = !lifted)
         Spacer(Modifier.height(16.dp))
         Text(
             t(when { lifted -> "Move it, then press OK to place it"; doneFocused -> "Press OK to finish"; else -> "Choose a channel and press OK" }),
@@ -654,6 +622,49 @@ fun ArrangeHelp(lifted: Boolean, onDone: () -> Unit) {
         } else Box(Modifier.width(200.dp).onFocusChanged { doneFocused = it.hasFocus }) {
             CardChoice(t("Done"), danger = false, enabled = true, modifier = Modifier.focusRequester(done), onClick = onDone)
         }
+    }
+}
+
+/**
+ * A remote's direction ring with OK in the middle, as on most TV remotes (owner, 7 Dec: his own remote's mark is not
+ * on every remote). Lit where the next press is: the arrows ([arrowsLit], green) or OK ([middleLit], white);
+ * [held] adds a green arc round OK: hold it.
+ */
+@Composable
+fun RemoteRing(modifier: Modifier, arrowsLit: Boolean = false, middleLit: Boolean = false, held: Boolean = false) {
+    val green = ActivePalette.current.number
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val r = size.minDimension / 2f
+            val c = Offset(size.width / 2f, size.height / 2f)
+            drawCircle(Color(0x14FFFFFF), r, c)
+            drawCircle(Color(0x26FFFFFF), r, c, style = Stroke(width = 1.5.dp.toPx()))
+            // The four arrows on the ring.
+            val tip = r * .86f
+            val half = r * .09f
+            val arrow = if (arrowsLit) green else Color(0x59FFFFFF)
+            for (turn in 0 until 4) {
+                val a = Math.toRadians(turn * 90.0)
+                val dx = kotlin.math.cos(a).toFloat()
+                val dy = kotlin.math.sin(a).toFloat()
+                val p = Path().apply {
+                    moveTo(c.x + dx * tip, c.y + dy * tip)
+                    lineTo(c.x + dx * (tip - half * 1.6f) - dy * half, c.y + dy * (tip - half * 1.6f) + dx * half)
+                    lineTo(c.x + dx * (tip - half * 1.6f) + dy * half, c.y + dy * (tip - half * 1.6f) - dx * half)
+                    close()
+                }
+                drawPath(p, arrow)
+            }
+            val mid = r * .42f
+            drawCircle(Color(0xFF0C0C0E), mid, c)
+            drawCircle(if (middleLit) CardWhite else Color(0x33FFFFFF), mid, c, style = Stroke(width = (if (middleLit) 2.5.dp else 1.5.dp).toPx()))
+            if (held) {
+                val arc = mid + 5.dp.toPx()
+                drawArc(green, startAngle = -60f, sweepAngle = 270f, useCenter = false, topLeft = Offset(c.x - arc, c.y - arc),
+                    size = Size(arc * 2f, arc * 2f), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+            }
+        }
+        Text("OK", color = if (middleLit) CardWhite else CardWhite.copy(alpha = .55f), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
