@@ -167,7 +167,8 @@ val PanelEdge = Brush.verticalGradient(listOf(Color.White.copy(alpha = .24f), Co
 /** Each tab's own colour when it is open: Live TV green, Movies blue, Series pink, Search white, Settings grey. */
 val TabColours = mapOf(
     "Live TV" to Color(0xFF1F9D6B), "Movies" to Color(0xFF2F7BE5), "Series" to Color(0xFFD9468F),
-    "Search" to Color(0xFFF2F2F5), "Settings" to Color(0xFF8E8E93)
+    // Search orange (owner, 8 Dec): its white was the same as a tab in focus.
+    "Search" to Color(0xFFF28C28), "Settings" to Color(0xFF8E8E93)
 )
 
 /** A soft round glow of colour, fading out to nothing: the look of a blurred picture, drawn cheaply. */
