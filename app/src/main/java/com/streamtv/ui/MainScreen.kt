@@ -2620,7 +2620,9 @@ private fun SettingsContent(
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
         }
-        Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
+        // Short pages sit in the middle of the page's height (owner, 7 Dec); Parental's list grows from the top.
+        Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll).heightIn(min = 424.dp),
+            verticalArrangement = if (section == "Parental control") Arrangement.Top else Arrangement.Center) {
             when (section) {
                 "Playlist" -> {
                     val counts = remember(state.channels) { state.channels.groupingBy { it.kind() }.eachCount() }
