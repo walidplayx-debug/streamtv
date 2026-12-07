@@ -2077,15 +2077,15 @@ private fun CentreFocus(state: LazyListState, key: Any?) {
 }
 
 /**
- * Only the rows wholly in view are drawn (owner, 7 Dec, picked from three): a row cut by the list's top
- * or bottom edge showed half its letters.
+ * Only the rows wholly in view are drawn at the list's bottom (owner, 7 Dec, picked from three): a row cut
+ * there showed half its letters. Not at the top: the list moves a few dp to centre a row, and the first
+ * row (Favourites) vanished at once.
  */
 private fun Modifier.wholeRows(state: LazyListState): Modifier = drawWithContent {
     val info = state.layoutInfo
     val rows = info.visibleItemsInfo
-    val top = rows.firstOrNull { it.offset >= info.viewportStartOffset }?.offset ?: info.viewportStartOffset
     val bottom = rows.lastOrNull { it.offset + it.size <= info.viewportEndOffset }?.let { it.offset + it.size } ?: info.viewportEndOffset
-    clipRect(top = (top - info.viewportStartOffset).toFloat(), bottom = (bottom - info.viewportStartOffset).toFloat()) { this@drawWithContent.drawContent() }
+    clipRect(bottom = (bottom - info.viewportStartOffset).toFloat()) { this@drawWithContent.drawContent() }
 }
 
 /** After the player closes, puts focus back on the channel that was opened. */
