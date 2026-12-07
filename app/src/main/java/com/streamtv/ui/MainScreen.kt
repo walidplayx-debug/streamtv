@@ -2656,7 +2656,7 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
                 }
                     ScrollIndicator(posterState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 14.dp))
                 }
-                else -> ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key) { channel ->
+                else -> ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onOpen = { channel ->
                     // The player's side list is then the channel's own section in the chosen grouping
                     // (its country, language, genre or category), not the search results.
                     val live = Memo.of("live", state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } }
@@ -2664,7 +2664,7 @@ private fun SearchContent(state: TvState, model: MainViewModel, restoreKey: Stri
                     val home = Memo.of("sections", live, mode, state.language) { channelSections(live, mode, state.language) }
                         .firstOrNull { section -> section.channels.any { it.key == channel.key } }
                     if (home != null) model.select(channel, home.channels, home.title) else model.select(channel, matches, "Search results")
-                }
+                })
             }
         }
     }
