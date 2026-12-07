@@ -117,6 +117,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (6) — Depth fixed and extended (owner's video: the panel looked cut): it was scaled outside `GlassPanel`'s own
+  layout, so its 5% above and below the tiles was clipped. Now `GlassPanel(depth)` scales the whole panel from its middle
+  (same shape, like a zoom) and the tiles grow from their middle. Also on **Movies and Series** (posters).
 - 8 Dec (5) — **Depth (trial, owner's pick 3 of 4 ideas):** on Live TV, when the focus goes into the tiles the panel
   steps back (×0.88, dimmer) and the tiles come forward (×1.07); back to the panel, the other way (240 ms, `depth` in
   `LiveContent`). Only Live TV for now. **Favourites always listed**, even empty; an empty Favourites shows the

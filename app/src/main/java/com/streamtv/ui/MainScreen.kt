@@ -552,7 +552,7 @@ private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings
  * its top and the page's own list under a faint line. The panel is as tall as the page beside it.
  */
 @Composable
-private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun GlassPanel(modifier: Modifier = Modifier, depth: Float = 0f, content: @Composable ColumnScope.() -> Unit) {
     // The whole panel 10% larger in every direction, the same shape (owner, 7 Dec: "like a zoom"): its
     // sizes and words are drawn at 1.1 of the screen's scale, and it reaches 5% past the tiles above and below.
     val density = LocalDensity.current
@@ -565,7 +565,11 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
             val extra = (constraints.maxHeight * .1f).toInt()
             val panel = measurable.measure(constraints.copy(minHeight = constraints.maxHeight + extra, maxHeight = constraints.maxHeight + extra))
             layout(panel.width, constraints.maxHeight) { panel.place(0, -extra / 2) }
-        }.padding(top = 12.dp, bottom = 8.dp).clip(shape).background(PanelGlass).background(PanelShine)
+        }
+            // [depth] 1: the whole panel steps back from its middle, same shape (owner, 7 Dec: scaled from outside this
+            // layout, its top and bottom past the tiles were cut off).
+            .graphicsLayer { val scale = 1f - .12f * depth; scaleX = scale; scaleY = scale; alpha = 1f - .35f * depth }
+            .padding(top = 12.dp, bottom = 8.dp).clip(shape).background(PanelGlass).background(PanelShine)
             .border(1.dp, PanelEdge, shape).padding(10.dp)
     ) {
         TabStrip()
@@ -794,7 +798,6 @@ private fun LiveContent(
     // In the tiles, the panel steps back (smaller, dimmer) and the tiles come forward (owner, 7 Dec, "depth"; trial).
     var tilesFocused by remember { mutableStateOf(false) }
     val depth by animateFloatAsState(if (tilesFocused) 1f else 0f, tween(240), label = "depth")
-    val panelSide = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else 0f
     Row(Modifier.fillMaxSize()) {
         val groupsState = rememberLazyListState()
         // The same panel shows, in turn, the list, a channel's options, its PIN or the help for arranging
@@ -879,10 +882,7 @@ private fun LiveContent(
         // The first country of each region, where the remote goes when the region opens.
         val firstFocus = remember { HashMap<String, FocusRequester>() }
         val backArmed = remember { booleanArrayOf(false) }
-        GlassPanel(Modifier.width(300.dp).fillMaxHeight().graphicsLayer {
-            scaleX = 1f - .12f * depth; scaleY = scaleX; alpha = 1f - .35f * depth
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(panelSide, .5f)
-        }) {
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight(), depth) {
         PanelSwap(wantFace, Modifier.weight(1f)) { face ->
         if (face == 2) ArrangeHelp(lifted = liftKey != null, onDone = onArrangeDone)
         else if (face == 3) keptPin[0]?.let { PanelPin(it) }
@@ -1118,10 +1118,8 @@ private fun LiveContent(
         }
         Spacer(Modifier.width(18.dp))
         val inTiles = remember { booleanArrayOf(false) }
-        Column(Modifier.weight(1f).graphicsLayer {
-            scaleX = 1f + .07f * depth; scaleY = scaleX
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f - panelSide, .5f)
-        }.onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus; tilesFocused = it.hasFocus }) {
+        // The tiles grow from their middle, so they never reach the panel.
+        Column(Modifier.weight(1f).graphicsLayer { scaleX = 1f + .07f * depth; scaleY = scaleX }.onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus; tilesFocused = it.hasFocus }) {
             if (query == "__favorites" && filtered.isEmpty()) Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
                 // Back from the page's button: to Favourites in the list.
                 if (event.key == Key.Back) { if (event.type == KeyEventType.KeyUp) backToChosen(); true } else false
@@ -1322,9 +1320,12 @@ private fun LibraryContent(
             }
         }
         val searchHint = if (kind == ChannelKind.Movie) "Search movies" else "Search series"
+        // In the posters the panel steps back and the posters come forward, as on Live TV (owner, 7 Dec).
+        var postersFocused by remember { mutableStateOf(false) }
+        val depth by animateFloatAsState(if (postersFocused && liveMenu) 1f else 0f, tween(240), label = "depth")
         if (liveMenu) {
             // The same glass panel as Live TV (owner, 7 Dec): tabs, search box and list.
-            GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
+            GlassPanel(Modifier.width(300.dp).fillMaxHeight(), depth) {
             // The search box stays where it is; the list moves under it and fades out at its line.
             Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
             val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
@@ -1428,7 +1429,8 @@ private fun LibraryContent(
         Spacer(Modifier.width(22.dp))
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer { scaleX = 1f + .07f * depth; scaleY = scaleX }
+            .onFocusChanged { postersFocused = it.hasFocus }) {
             if (shown.isEmpty()) {
                 Text(t(if (query.isNotEmpty()) "No results" else "Nothing here yet"), color = Muted, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
             } else {
