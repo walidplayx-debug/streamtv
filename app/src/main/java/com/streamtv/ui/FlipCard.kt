@@ -554,6 +554,7 @@ fun PanelSwap(want: Int, modifier: Modifier = Modifier, content: @Composable and
 }
 
 /** The PIN pad inside a side panel: the same keys as the card's back; Back returns to the options. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun PanelPin(ask: PanelPinAsk) {
     var digits by remember { mutableStateOf("") }
