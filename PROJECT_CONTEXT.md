@@ -117,6 +117,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (11) — Batch of five: the tab row (`TabStrip`) takes the focus on the open tab from anywhere (`enter`), Left/Right
+  stop at its ends (`exit`), and it cannot be entered while arranging (`Tabs.locked`); the panel-only Up rule of (9) was
+  removed. Backgrounds 2–8 and 10 redone, each different (navy night, charcoal+amber, steel→sea green, spotlight,
+  emerald, plum, dusk, steel blue); 1 and 9 kept.
 - 8 Dec (10) — Batch of five (owner's new rule: apply every five notes): side list opening a region focuses its first
   country (retried a few frames) and closing one (Back or OK on its heading) focuses that heading, brought into view
   (`closeRegion`); Search's tiles start at the top like Live TV's (the line above shows only with no results) and the
