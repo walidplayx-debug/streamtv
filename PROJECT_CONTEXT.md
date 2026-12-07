@@ -244,4 +244,9 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-The owner said the 7 Dec night batch was the last of the day. Next: his pick of a background (then remove the temporary section), the notes he kept for later, and what he finds on the TV in section 5c.
+Last build (8 Dec, `27d54c2`) passed; the owner was trying it on the TV. Waiting on him for:
+- how the channel options inside the side panel feel (Live TV and Search), and Move in Favourites;
+- his pick in the temporary Settings › Backgrounds (then make it the `pageBackdrop` and remove the section);
+- the notes he kept for later; whether anything is cut at the screen's edges (side margins 33 dp).
+Ideas offered and not taken yet: back to the previous channel with one key, open the last channel on start, the
+current programme under the focused tile. The live preview in the panel was turned down.
