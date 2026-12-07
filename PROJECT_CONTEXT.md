@@ -90,6 +90,10 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 7 Dec night — Grid (owner's photos): a list that fits in view (≤ 20 tiles, posters likewise) never slides
+  (`GlideToFocus` checks rows × columns; Back from a channel opens it at its top). Right from the side list lands on
+  the first tile in view (`focusProperties.enter` in `ChannelGrid`), not the one level with the row, so the first
+  row no longer vanishes. Empty Movies/Series page keeps the glass panel and tabs (Back reaches them). Owner to check.
 - 7 Dec — TV notes on the redesign: every page is one block as tall as 5 rows of tiles (20 tiles, none cut), centred;
   the panel is exactly that tall. Open region heading fixed at the list's top. Open tab in focus grows on a shadow
   (no white frame). Language wheel centred, narrower. Parental: counts always shown, "PIN" short, "Nothing here yet"
@@ -141,7 +145,7 @@ All of this is on `main`. For each, the commit message says what the owner asked
 - 534 — Light tile at dark share 0.25; diagnostic numbers removed; Playlist page back to top.
 
 ## 6. Problems not solved or not confirmed
-- **Series tab (7 Dec, owner):** stalls when opened, Back does not reach the side list, the panel vanishes. Not reproduced on the emulator (test playlist has 3 series). Asked the owner: when it stalls, how long, when the panel vanishes. Suspect: the series shelves (`TitleOrigins.group`) computed on the main thread for a big list.
+- **Series tab (7 Dec, owner):** the "stall" was the empty page (playlist «tva» has no series) drawn without the panel; fixed (panel stays). Still possible on a big list: titles, shelves and genres are worked out on the main thread, and `Memo` keeps one result for Movies and Series together, so switching between them works everything out again. Not changed yet.
 - **Redesign not yet like the mockups:** search results are one grid (mockup grouped channels / movies / series); the Series details card lacks the next episode and its progress (episodes load only when the page opens). Open region's fixed heading not tested on real data.
 - **Not confirmed on the TV:** the previous/next episode buttons, the series folders, the background name work on a big list (section 5); 534–537 (section 5b). The film bar's preview picture was removed on 4 Dec (`e55dba9`).
 - **Still listed as not tried from before 493:** moving a region to the bottom; Settings navigation and the parental-control lists; the red update dot (only shows when a newer version exists); the order of the opening dots.

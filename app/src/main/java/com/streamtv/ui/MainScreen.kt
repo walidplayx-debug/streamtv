@@ -1083,13 +1083,19 @@ private fun LibraryContent(
     if (titles.isEmpty()) {
         val playlist = state.playlists.firstOrNull { it.url == state.playlistUrl }?.name.orEmpty()
         val hasLive = state.channels.any { it.kind() == ChannelKind.Live }
-        EmptyState(
-            if (kind == ChannelKind.Movie) "Movies" else "Series",
-            if (playlist.isBlank()) t("No $name yet") else t("Nothing here in “%s” yet.").replace("%s", playlist),
-            "Your playlist has no $name. Add one that includes them in Settings.",
-            "Add a playlist", { model.selectTab("Settings") },
-            if (hasLive) "Watch Live TV" else null, { model.selectTab("Live TV") }
-        )
+        // The panel and its tabs stay (owner, 7 Dec): without them the page looked stuck and Back went nowhere.
+        CompositionLocalProvider(LocalLayoutDirection provides if (LocalAppLanguage.current == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxSize()) {
+                GlassPanel(Modifier.width(300.dp).fillMaxHeight()) { }
+                EmptyState(
+                    if (kind == ChannelKind.Movie) "Movies" else "Series",
+                    if (playlist.isBlank()) t("No $name yet") else t("Nothing here in “%s” yet.").replace("%s", playlist),
+                    "Your playlist has no $name. Add one that includes them in Settings.",
+                    "Add a playlist", { model.selectTab("Settings") },
+                    if (hasLive) "Watch Live TV" else null, { model.selectTab("Live TV") }
+                )
+            }
+        }
         return
     }
     ui.details?.takeIf { kind == ChannelKind.Series && it.url.startsWith(com.streamtv.data.ShowScheme) }?.let { show ->
@@ -2082,6 +2088,7 @@ private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusReque
 /** How many tiles fit in a row of the channel grid, as last measured (a grid shown again starts from it). */
 private object GridColumns { var last = 4 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ChannelGrid(
     channels: List<Channel>, title: String, programs: List<EpgProgram>, favorites: Set<String>, model: MainViewModel,
@@ -2103,7 +2110,7 @@ private fun ChannelGrid(
     val restoreIndex = remember(channels, restoreKey) { if (restoreKey == null) -1 else channels.indexOfFirst { it.key == restoreKey } }
     // Back from a channel, the grid opens with that tile's row already where the glide would put it
     // (the second row), so nothing slides after the screen is shown.
-    val startRow = if (restoreIndex >= 0) (restoreIndex - restoreIndex % GridColumns.last - GridColumns.last).coerceAtLeast(0) else 0
+    val startRow = if (restoreIndex >= 0 && channels.size > GridColumns.last * 5) (restoreIndex - restoreIndex % GridColumns.last - GridColumns.last).coerceAtLeast(0) else 0
     val topRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.roundToPx() }
     val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = startRow, initialFirstVisibleItemScrollOffset = if (startRow > 0) topRoom else 0)
     SideEffect {
@@ -2200,7 +2207,13 @@ private fun ChannelGrid(
         return false
     }
     val backArmed = remember { booleanArrayOf(false) }
-    BoxWithConstraints(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+    // Coming in from the side list, the focus lands on the first tile in view (owner, 7 Dec), not on the
+    // one level with the list's row: that one sat low and the grid slid its first row away.
+    fun firstInView(): FocusRequester {
+        val first = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.offset.y >= 0 } ?: return FocusRequester.Default
+        return tileFocus[first.key as? String] ?: FocusRequester.Default
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().focusProperties { enter = { firstInView() } }.focusGroup().onPreviewKeyEvent { event ->
         if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
         if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
             return@onPreviewKeyEvent event.type == KeyEventType.KeyDown &&
