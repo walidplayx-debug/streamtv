@@ -90,6 +90,10 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 7 Dec night (6) — Live TV side list: going into the tiles brings the chosen entry (Favourites, a country, a
+  provider group, a language…) back into view, without moving the focus (`backToChosen(focus = false)`); 6 dp side room
+  so the focused row's growth is not cut on either side, 6 dp under the last row; an entry of no region among the
+  regions ("Others") lines up with the region names (an unseen ▸ in front).
 - 7 Dec night (5) — Glass panel: the 5% widening is undone; instead the whole panel is drawn 10% larger in every
   direction like a zoom (owner: "bigger, same shape"; pick ×1.10): `GlassPanel` gives its content a density ×1.1
   (callers still say 300 dp → 330 on screen) and reaches 5% past the tiles above and below. Side margins 33 dp so the

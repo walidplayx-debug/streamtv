@@ -797,8 +797,10 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         val sectionFocus = remember { HashMap<String, FocusRequester>() }
         // The entry whose channels the grid shows: Back from a tile comes back to it.
         val chosenFocus = remember { FocusRequester() }
-        fun backToChosen(): Boolean {
-            if (runCatching { chosenFocus.requestFocus() }.isSuccess) return true
+        // [focus] false: only brings the entry into view, as the remote goes into the tiles (owner, 7 Dec:
+        // the list stayed where the remote left it, and nothing said which list the tiles were).
+        fun backToChosen(focus: Boolean = true): Boolean {
+            if (focus && runCatching { chosenFocus.requestFocus() }.isSuccess) return true
             // Scrolled out of the list: brought back into view first.
             val top = if (hasFavorites) 1 else 0
             // Favorites and All channels are only in the full list: an open region closes first.
@@ -821,8 +823,10 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                 // Two frames: a region opened just now is in the list only after the second.
                 withFrameNanos { }
                 withFrameNanos { }
-                groupsState.scrollToItem((index - 2).coerceAtLeast(0))
-                repeat(3) { withFrameNanos { }; if (runCatching { chosenFocus.requestFocus() }.isSuccess) return@launch }
+                val info = groupsState.layoutInfo
+                val inView = info.visibleItemsInfo.any { it.index == index && it.offset >= info.viewportStartOffset && it.offset + it.size <= info.viewportEndOffset }
+                if (focus || !inView) groupsState.scrollToItem((index - 2).coerceAtLeast(0))
+                if (focus) repeat(3) { withFrameNanos { }; if (runCatching { chosenFocus.requestFocus() }.isSuccess) return@launch }
             }
             return true
         }
@@ -1062,7 +1066,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         }
         }
         Spacer(Modifier.width(18.dp))
-        Column(Modifier.weight(1f)) {
+        val inTiles = remember { booleanArrayOf(false) }
+        Column(Modifier.weight(1f).onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus }) {
             ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen)
         }
     }
