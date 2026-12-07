@@ -36,7 +36,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (up 
 - **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
 - **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
 - **Background (7 Dec):** (being chosen again in the temporary Settings › Backgrounds) grey lit from the middle, `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
-- **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, taller than the tiles by 5% each way; side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched in `TabColours`: green, blue, pink, white, grey; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: Home shelves first (`PosterShelves`), genre grids 4 a row, the focused poster carries its name. Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
+- **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, taller than the tiles by 5% each way; side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched in `TabColours`: green, blue, pink, white, grey; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
 - **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); `focusColours()` / `paletteWithFocus()` in `Palette.kt` remain. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
@@ -90,12 +90,10 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
-- 7 Dec night (7) — Movies and Series: a **Home** entry first in the panel's list, open by default (owner, after
-  sketches E/F and a short motion video): shelves with a name each (`PosterShelves`: Continue watching with a mint bar,
-  Top rated, Favourites, then each genre — or each series folder), posters 92 dp going on to the right, cut sharply at
-  the edges (no fade, owner). Genre grids: 4 posters a row (was 5). The focused poster shows its name, year and rating
-  at its foot; the details box under the panel's list (`TitleNote`) is gone. No "Recently added" shelf: the app keeps
-  no date a title was added.
+- 7 Dec night (8) — Movies and Series: the Home of shelves (08ea04d) was tried on the TV and undone (owner: "not nice",
+  problems). Kept simple instead: a grid of 4 posters a row, each with its name under it and a thin watched bar,
+  scrolling down like the channel grid; the details box under the panel's list (`TitleNote`) is gone. Do not bring the
+  shelves back unasked.
 - 7 Dec night (6) — Live TV side list: going into the tiles brings the chosen entry (Favourites, a country, a
   provider group, a language…) back into view, without moving the focus (`backToChosen(focus = false)`); 6 dp side room
   so the focused row's growth is not cut on either side, 6 dp under the last row; an entry of no region among the

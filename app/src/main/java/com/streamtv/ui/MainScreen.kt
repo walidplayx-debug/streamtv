@@ -1075,7 +1075,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
 
 /** What the Movies (or Series) page remembers while a title plays: the menu choice, the search and the open title. */
 private class LibraryUi {
-    var section by mutableStateOf("__home")
+    var section by mutableStateOf("__all")
     var search by mutableStateOf("")
     var details by mutableStateOf<Channel?>(null)
     /** The Series folder open in the side list ("": none); null until one is opened or closed. */
@@ -1182,23 +1182,13 @@ private fun LibraryContent(
     val topRated = remember(titles) {
         Memo.of("topRated", titles) { titles.filter { it.rating > 0f }.sortedByDescending { it.rating }.take(100) }
     }
-    // Home (owner, 7 Dec, "too many posters at once and you buy nothing"): short shelves with a name each,
-    // the titles under way first, then the best rated, the favourites and each genre (or each folder of series).
-    val homeShelves: List<Pair<String, List<Channel>>> = remember(history, topRated, favorites, shelves, genres) {
-        buildList {
-            if (history.isNotEmpty()) add("Continue watching" to history)
-            if (topRated.isNotEmpty()) add("Top rated" to topRated)
-            if (favorites.isNotEmpty()) add("Favorites" to favorites)
-            if (shelves.isNotEmpty()) for (shelf in shelves) add(shelf.title to shelf.titles) else for ((genre, list) in genres) add(genre to list)
-        }.map { (name, list) -> name to list.take(30) }
-    }
     val query = ui.search.trim()
     val chosen = ui.section
     val section = when {
         chosen == "__top" -> if (topRated.isEmpty()) "__all" else chosen
         chosen == "__history" -> if (history.isEmpty()) "__all" else chosen
         chosen == "__favorites" -> if (favorites.isEmpty()) "__all" else chosen
-        chosen == "__home" || chosen == "__all" || genres.containsKey(chosen) || shelfTitles.containsKey(chosen) -> chosen
+        chosen == "__all" || genres.containsKey(chosen) || shelfTitles.containsKey(chosen) -> chosen
         else -> "__all"
     }
     val shown = when {
@@ -1206,7 +1196,7 @@ private fun LibraryContent(
         section == "__top" -> topRated
         section == "__history" -> history
         section == "__favorites" -> favorites
-        section == "__all" || section == "__home" -> titles
+        section == "__all" -> titles
         else -> shelfTitles[section] ?: genres[section].orEmpty()
     }
     // The open folder: the one chosen, or else the one holding the chosen entry.
@@ -1229,9 +1219,9 @@ private fun LibraryContent(
         val menuState = rememberLazyListState()
         var centreKey by remember { mutableStateOf<Any?>(null) }
         CentreFocus(menuState, centreKey)
-        // On the first row (Home) the list goes right back to its top, whatever the centring left.
+        // On the first row ("All") the list goes right back to its top, whatever the centring left.
         LaunchedEffect(centreKey) {
-            if (centreKey == "__home") { withFrameNanos { }; menuState.animateScrollToItem(0) }
+            if (centreKey == "__all") { withFrameNanos { }; menuState.animateScrollToItem(0) }
         }
         fun Modifier.centred(key: String) = onFocusChanged { if (it.hasFocus) centreKey = key }
         // The entry whose titles the grid shows (Action, Top rated…): Back from a poster comes back to it.
@@ -1245,10 +1235,7 @@ private fun LibraryContent(
             if (runCatching { chosenFocus.requestFocus() }.isSuccess) return true
             // Scrolled out of the list: brought back into view first.
             val extras = listOf(topRated, history, favorites).count { it.isNotEmpty() }
-            // The panel's list starts with Home.
-            val home = if (liveMenu) 1 else 0
-            val index = home + when (section) {
-                "__home" -> -1
+            val index = when (section) {
                 "__all" -> 0
                 "__top" -> 1
                 "__history" -> 1 + (if (topRated.isNotEmpty()) 1 else 0)
@@ -1267,14 +1254,13 @@ private fun LibraryContent(
         LaunchedEffect(Unit) {
             val genreIndex = if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.let { if (it >= 0) it - 1 else -1 } else genres.keys.indexOf(section)
             if (query.isEmpty() && genreIndex >= 0) {
-                val before = (if (liveMenu) 2 else 3) + (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
+                val before = (if (liveMenu) 1 else 3) + (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
                 menuState.scrollToItem((before + genreIndex - 2).coerceAtLeast(0))
             }
         }
         val searchHint = if (kind == ChannelKind.Movie) "Search movies" else "Search series"
         if (liveMenu) {
-            // The same glass panel as Live TV (owner, 7 Dec): tabs, search box, list, and under it the
-            // focused title's details.
+            // The same glass panel as Live TV (owner, 7 Dec): tabs, search box and list.
             GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
             // The search box stays where it is; the list moves under it and fades out at its line.
             Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
@@ -1292,7 +1278,6 @@ private fun LibraryContent(
                         },
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    item { FocusRow("Home", "", query.isEmpty() && section == "__home", Modifier.centred("__home").then(chosen("__home")), compact = true) { ui.search = ""; ui.section = "__home" } }
                     item { FocusRow(if (kind == ChannelKind.Movie) "All movies" else "All series", titles.size.toString(), query.isEmpty() && section == "__all", Modifier.centred("__all").then(chosen("__all")), compact = true) { ui.search = ""; ui.section = "__all" } }
                     if (topRated.isNotEmpty()) {
                         item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", Modifier.centred("__top").then(chosen("__top")), compact = true) { ui.search = ""; ui.section = "__top" } }
@@ -1381,12 +1366,9 @@ private fun LibraryContent(
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.weight(1f).fillMaxHeight()) {
-            if (query.isEmpty() && section == "__home" && homeShelves.isNotEmpty()) {
-                PosterShelves(homeShelves, state.favorites, state.positions, restoreKey, onRestored, onBack = ::backToChosen) { ui.details = it }
-            } else if (shown.isEmpty()) {
+            if (shown.isEmpty()) {
                 Text(t(if (query.isNotEmpty()) "No results" else "Nothing here yet"), color = Muted, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
             } else {
-                // The focused poster carries its own name: no line above the grid.
                 PosterGrid(shown, if (query.isNotEmpty()) "?$query" else section, state.favorites, state.positions, restoreKey, onRestored, onBack = ::backToChosen,
                     onFocusTitle = if (liveMenu) ({}) else null) { ui.details = it }
             }
@@ -1469,7 +1451,7 @@ private fun PosterGrid(
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 LazyVerticalGrid(
-                    // Four posters a row: larger, with room around each.
+                    // Four posters a row, each with its name under it (owner, 7 Dec: "simple").
                     columns = GridCells.Fixed(PosterColumns),
                     state = gridState,
                     modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
@@ -1500,8 +1482,9 @@ private fun PosterGrid(
                                 restoreKey -> Modifier.focusRequester(restoreFocus)
                                 else -> Modifier
                             },
-                            // No watched bar on the poster: the time left is named above the grid.
-                            { focusedKey = item.key }, showTitle = false
+                            // Its name under it, and how far it was watched as a thin bar along its foot.
+                            { focusedKey = item.key }, showTitle = onFocusTitle != null,
+                            progress = positions[item.key]?.takeIf { onFocusTitle != null && it.second > 0 }?.let { (it.first.toFloat() / it.second).coerceIn(0f, 1f) }
                         ) { onOpen(item) }
                     }
                 }
@@ -1887,47 +1870,6 @@ private fun EpisodeCard(episode: Episode, fallback: String?, progress: Float?, m
 }
 
 /** Poster-shaped card with the title underneath, for movies and series. */
-/**
- * The Home of Movies and Series (owner, 7 Dec): one shelf a row, its name above, its posters going on to the right.
- * Up and down go from shelf to shelf; the shelves and their posters stop sharply at the edges, no fade.
- */
-@Composable
-private fun PosterShelves(
-    shelves: List<Pair<String, List<Channel>>>, favorites: Set<String>, positions: Map<String, Pair<Long, Long>>,
-    restoreKey: String?, onRestored: () -> Unit, onBack: (() -> Boolean)?, onOpen: (Channel) -> Unit
-) {
-    val backArmed = remember { booleanArrayOf(false) }
-    // Back from a title: its shelf and its place on the shelf, and the focus on it.
-    val restoreShelf = remember(shelves, restoreKey) { if (restoreKey == null) -1 else shelves.indexOfFirst { (_, list) -> list.any { it.key == restoreKey } } }
-    val restoreFocus = remember { FocusRequester() }
-    RestoreFocus(restoreKey, restoreShelf >= 0, restoreFocus, onRestored)
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = restoreShelf.coerceAtLeast(0))
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-        event.key == Key.Back && onBack != null && backToList(event, backArmed, onBack)
-    }) {
-        itemsIndexed(shelves) { at, (name, list) ->
-            Column {
-                Text(t(name), Modifier.padding(start = 20.dp, top = 4.dp), color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                val place = if (at == restoreShelf) list.indexOfFirst { it.key == restoreKey } else -1
-                val rowState = rememberLazyListState(initialFirstVisibleItemIndex = (place - 1).coerceAtLeast(0))
-                // Room above and below for the focused poster's growth.
-                LazyRow(state = rowState, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(list) { item ->
-                        val saved = positions[item.key]
-                        PosterCard(
-                            item, favorites.hasFavorite(item),
-                            Modifier.width(92.dp).then(if (at == restoreShelf && item.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier),
-                            showTitle = false,
-                            // How far each title under way was watched, on its shelf only.
-                            progress = if (name == "Continue watching" && saved != null && saved.second > 0) (saved.first.toFloat() / saved.second).coerceIn(0f, 1f) else null
-                        ) { onOpen(item) }
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun PosterCard(
     channel: Channel, favorite: Boolean, modifier: Modifier = Modifier, onFocus: () -> Unit = {},
@@ -1956,19 +1898,6 @@ private fun PosterCard(
                 placeholder = Brush.linearGradient(channelGradient(channel.name)), contentScale = ContentScale.Crop
             )
             if (favorite) Text("★", Modifier.align(Alignment.TopEnd).padding(6.dp), color = White, fontSize = 15.sp)
-            // No name under it: the focused poster shows its name, year and rating at its foot (owner, 7 Dec).
-            if (focused && !showTitle) {
-                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .82f))))
-                    .padding(start = 8.dp, end = 8.dp, top = 22.dp, bottom = 8.dp)) {
-                    Text(channel.name, color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
-                    val facts = listOfNotNull(
-                        channel.year.takeIf { it > 0 }?.toString(),
-                        channel.rating.takeIf { it > 0f }?.let { "★ " + String.format(java.util.Locale.US, "%.1f", it) }
-                    ).joinToString(" · ")
-                    if (facts.isNotEmpty()) Text(facts, color = White.copy(alpha = .8f), fontSize = 11.sp, maxLines = 1)
-                }
-            }
             if (progress != null) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(White.copy(alpha = .25f))) {
                     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Accent))
