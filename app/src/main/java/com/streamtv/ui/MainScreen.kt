@@ -1352,13 +1352,20 @@ private fun LibraryContent(
         // In the posters the panel steps back and the posters come forward, as on Live TV (owner, 7 Dec).
         var postersFocused by remember { mutableStateOf(false) }
         val depth by animateFloatAsState(if (postersFocused && liveMenu) 1f else 0f, tween(240), label = "depth")
+        // The posters grow from the screen's edge toward the panel (owner, 8 Dec: in Arabic they grew onto the left edge).
+        val outerEdge = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 0f else 1f
         if (liveMenu) {
             // The same glass panel as Live TV (owner, 7 Dec): tabs, search box and list.
             GlassPanel(Modifier.width(300.dp).fillMaxHeight(), depth) {
             // The search box stays where it is; the list moves under it and fades out at its line.
-            Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) { LibrarySearch(ui.search, searchHint, large = true) { ui.search = it } }
+            // Down from the tabs skips the search box onto the first section (owner, 8 Dec); Up from the list still reaches it.
+            var listFocused by remember { mutableStateOf(false) }
+            var searchFocused by remember { mutableStateOf(false) }
+            Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp).onFocusChanged { searchFocused = it.hasFocus }) {
+                LibrarySearch(ui.search, searchHint, large = true, Modifier.focusProperties { canFocus = listFocused || searchFocused }) { ui.search = it }
+            }
             val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.weight(1f).fillMaxWidth().onFocusChanged { listFocused = it.hasFocus }) {
                 LazyColumn(
                     state = menuState,
                     // Side room, so the focused row's growth is not cut off at the edge of the list.
@@ -1499,6 +1506,9 @@ private fun PosterGrid(
     onOpen: (Channel) -> Unit
 ) {
     val backArmed = remember { booleanArrayOf(false) }
+    // The grid is always laid left to right; the side panel is on its right in Arabic.
+    val panelOnRight = LocalAppLanguage.current == "ar"
+    val towardPanel = if (panelOnRight) Key.DirectionRight else Key.DirectionLeft
     // Each list starts at its own top.
     key(listKey) {
         val restoreIndex = remember(titles, restoreKey) { if (restoreKey == null) -1 else titles.indexOfFirst { it.key == restoreKey } }
@@ -1552,6 +1562,13 @@ private fun PosterGrid(
                     state = gridState,
                     modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
                         if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
+                        // Toward the panel from the posters' edge: back to the chosen section, like Back, not up to the
+                        // tabs (owner, 8 Dec).
+                        if (event.key == towardPanel && onBack != null && event.type == KeyEventType.KeyDown) {
+                            val at = titles.indexOfFirst { it.key == focusedKey }
+                            val edge = if (panelOnRight) at % PosterColumns == PosterColumns - 1 || at == titles.lastIndex else at % PosterColumns == 0
+                            if (at >= 0 && edge && onBack()) return@onPreviewKeyEvent true
+                        }
                         val down = event.key == Key.ChannelDown || event.key == Key.PageDown
                         val up = event.key == Key.ChannelUp || event.key == Key.PageUp
                         if (!down && !up) return@onPreviewKeyEvent false
@@ -1592,7 +1609,7 @@ private fun PosterGrid(
 
 /** The search pill at the top of the Movies / Series menu. OK opens the TV keyboard (voice search works too). */
 @Composable
-private fun LibrarySearch(text: String, hint: String, large: Boolean = false, onChange: (String) -> Unit) {
+private fun LibrarySearch(text: String, hint: String, large: Boolean = false, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     var editing by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
     val field = remember { FocusRequester() }
@@ -1615,7 +1632,7 @@ private fun LibrarySearch(text: String, hint: String, large: Boolean = false, on
     // The big one has the shape and size of the list's rows ("All movies" below it).
     val shape = if (large) RoundedCornerShape(15.dp) else CircleShape
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 2.dp).height(if (large) 42.dp else 40.dp).clip(shape)
+        modifier.fillMaxWidth().padding(vertical = 2.dp).height(if (large) 42.dp else 40.dp).clip(shape)
             .background(if (focused || editing) FocusBrush else SolidColor(White.copy(alpha = .07f)))
             .border(1.dp, White.copy(alpha = if (focused || editing) .5f else .10f), shape)
             .focusRequester(bar).onFocusChanged { focused = it.isFocused }
