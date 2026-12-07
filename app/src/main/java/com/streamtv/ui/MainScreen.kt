@@ -2012,6 +2012,10 @@ private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?) {
             val info = gridState.layoutInfo
             val item = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@LaunchedEffect
             val stride = item.size.height + info.mainAxisItemSpacing
+            // A list that fits in view never moves (owner, 7 Dec: 10 channels slid up over empty room).
+            val columns = info.visibleItemsInfo.count { it.row == info.visibleItemsInfo.first().row }.coerceAtLeast(1)
+            val rows = (info.viewportSize.height - info.beforeContentPadding + info.mainAxisItemSpacing) / stride
+            if (info.totalItemsCount <= columns * rows) return@LaunchedEffect
             val pivot = if (info.viewportSize.height >= stride * 3) stride else 0
             val delta = (item.offset.y - pivot).toFloat()
             if (kotlin.math.abs(delta) < 1f) return@LaunchedEffect
