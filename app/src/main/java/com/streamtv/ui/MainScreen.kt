@@ -2233,8 +2233,22 @@ private fun ChannelGrid(
         val first = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.offset.y >= 0 } ?: return FocusRequester.Default
         return tileFocus[first.key as? String] ?: FocusRequester.Default
     }
-    BoxWithConstraints(Modifier.fillMaxSize().focusProperties { enter = { firstInView() } }.focusGroup().onPreviewKeyEvent { event ->
+    // Only coming in sideways (from the side list) goes to the first tile; coming back any other way (the
+    // player closed) keeps the tile last focused (owner, 7 Dec: Back from a channel landed on the first tile).
+    val towardList = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
+    BoxWithConstraints(Modifier.fillMaxSize().focusProperties {
+        enter = { direction ->
+            if (direction == FocusDirection.Left || direction == FocusDirection.Right) firstInView()
+            else focusedKey?.let { tileFocus[it] } ?: FocusRequester.Default
+        }
+    }.focusGroup().onPreviewKeyEvent { event ->
         if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
+        // Toward the side list from the first column: back to the chosen entry, like Back, not to whatever
+        // row sits level with the tile (or the tabs, from the top row) (owner, 7 Dec).
+        if (event.key == towardList && onBack != null && event.type == KeyEventType.KeyDown) {
+            val at = channels.indexOfFirst { it.key == focusedKey }
+            if (at >= 0 && at % GridColumns.last == 0 && onBack()) return@onPreviewKeyEvent true
+        }
         if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
             return@onPreviewKeyEvent event.type == KeyEventType.KeyDown &&
                 arrow(if (event.key == Key.DirectionDown) 1 else -1, event.nativeKeyEvent.repeatCount > 0)

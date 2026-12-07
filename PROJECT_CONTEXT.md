@@ -117,6 +117,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec morning — Live TV grid focus (owner's video and photos): Back from the player lands again on the channel
+  watched (the `enter` rule sent it to the first tile); toward the side list from the first column (Left, Right in
+  Arabic) goes to the chosen entry like Back, not to the row level with the tile or to the tabs.
 - 7 Dec night — many TV notes in one night: see section 5c.
 - 7 Dec — TV notes on the redesign: every page is one block as tall as 5 rows of tiles (20 tiles, none cut), centred;
   the panel is exactly that tall. Open region heading fixed at the list's top. Open tab in focus grows on a shadow
