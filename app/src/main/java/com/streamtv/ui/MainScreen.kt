@@ -3084,8 +3084,8 @@ private fun BackdropSwatch(which: Int, chosen: Boolean, modifier: Modifier = Mod
             .border(if (focused) 2.dp else 1.dp, White.copy(alpha = if (focused) .9f else .16f), shape)
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
     ) {
-        // The light blur needs dark ink.
-        val ink = if (which == 9) Ink else White
+        // All backdrops are dark now (the light one was replaced, owner 8 Dec): white ink.
+        val ink = White
         Row(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioMark(chosen, ink = ink, size = 14.dp)
             Spacer(Modifier.width(6.dp))

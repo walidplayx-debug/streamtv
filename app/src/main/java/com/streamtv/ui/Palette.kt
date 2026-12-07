@@ -141,15 +141,16 @@ object Backdrops {
 
     fun draw(scope: DrawScope, which: Int) = with(scope) {
         when (which) {
-            1 -> drawRect(Color.Black)
-            2 -> lit(Color(0xFF26262A), Color(0xFF0E0E10), Color.Black)
-            3 -> { drawRect(Color(0xFF1A1A1C)); cloud(Color.White.copy(alpha = .10f), .3f, .35f, .45f); cloud(Color.White.copy(alpha = .07f), .75f, .7f, .4f) }
-            4 -> lit(Color(0xFF1E2E52), Color(0xFF131E38), Color(0xFF0A1020))
-            5 -> { drawRect(Brush.verticalGradient(listOf(Color(0xFF14254F), Color(0xFF050814)))); cloud(Color(0xFF2B4C8C).copy(alpha = .35f), .5f, .2f, .55f) }
-            6 -> lit(Color(0xFF22443A), Color(0xFF142A22), Color(0xFF08140F))
-            7 -> lit(Color(0xFF3A2858), Color(0xFF221836), Color(0xFF0E0918))
+            // Owner, 8 Dec: 1 (the grey) and 9 stay; the others are new, in their spirit: grey and calm blue.
+            1 -> lit(Color(0xFF4E535C), Color(0xFF363A41), Color(0xFF202328))
+            2 -> { drawRect(Color(0xFF2E333B)); cloud(Color(0xFF3F6FB0).copy(alpha = .45f), .7f, .3f, .55f); cloud(Color(0xFF8A919C).copy(alpha = .30f), .25f, .75f, .5f) }
+            3 -> { drawRect(Color(0xFF3A3D44)); cloud(Color(0xFF3E8C8C).copy(alpha = .35f), .3f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .30f), .75f, .75f, .5f) }
+            4 -> lit(Color(0xFF57524D), Color(0xFF3D3936), Color(0xFF252220))
+            5 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .35f), .5f, .25f, .6f) }
+            6 -> { drawRect(Color(0xFF30343C)); cloud(Color(0xFF5A62A8).copy(alpha = .40f), .28f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .35f), .78f, .72f, .5f) }
+            7 -> lit(Color(0xFF4C5566), Color(0xFF353A44), Color(0xFF22252B))
             8 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
-            9 -> { drawRect(Color(0xFFB4B9C3)); cloud(Color(0xFFEDF0F5).copy(alpha = .8f), .3f, .3f, .5f); cloud(Color(0xFF9DB2CE).copy(alpha = .6f), .75f, .75f, .5f) }
+            9 -> { drawRect(Color(0xFF2A2F38)); cloud(Color(0xFF3F6FB0).copy(alpha = .5f), .8f, .2f, .5f); cloud(Color(0xFF2B4C8C).copy(alpha = .5f), .2f, .8f, .55f) }
             else -> lit(Color(0xFF555558), Color(0xFF3A3A3D), Color(0xFF242426))
         }
     }
