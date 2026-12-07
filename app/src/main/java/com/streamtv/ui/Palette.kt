@@ -141,16 +141,24 @@ object Backdrops {
 
     fun draw(scope: DrawScope, which: Int) = with(scope) {
         when (which) {
-            // Owner, 8 Dec: 1 (the grey) and 9 stay; the others are new, in their spirit: grey and calm blue.
-            1 -> lit(Color(0xFF4E535C), Color(0xFF363A41), Color(0xFF202328))
-            2 -> { drawRect(Color(0xFF2E333B)); cloud(Color(0xFF3F6FB0).copy(alpha = .45f), .7f, .3f, .55f); cloud(Color(0xFF8A919C).copy(alpha = .30f), .25f, .75f, .5f) }
-            3 -> { drawRect(Color(0xFF3A3D44)); cloud(Color(0xFF3E8C8C).copy(alpha = .35f), .3f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .30f), .75f, .75f, .5f) }
-            4 -> lit(Color(0xFF57524D), Color(0xFF3D3936), Color(0xFF252220))
-            5 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .35f), .5f, .25f, .6f) }
-            6 -> { drawRect(Color(0xFF30343C)); cloud(Color(0xFF5A62A8).copy(alpha = .40f), .28f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .35f), .78f, .72f, .5f) }
-            7 -> lit(Color(0xFF4C5566), Color(0xFF353A44), Color(0xFF22252B))
+            // Owner, 8 Dec: 1 (the grey) and 9 stay; the others as different from each other as possible, all dark.
+            // A navy night with light low on the horizon.
+            1 -> drawRect(Brush.verticalGradient(0f to Color(0xFF0A1222), .65f to Color(0xFF132341), 1f to Color(0xFF2C4A78)))
+            // Charcoal with a warm amber glow in a corner.
+            2 -> { drawRect(Color(0xFF1E1C1B)); cloud(Color(0xFFC9822E).copy(alpha = .35f), .85f, .85f, .6f) }
+            // Steel grey running into sea green, corner to corner.
+            3 -> drawRect(Brush.linearGradient(listOf(Color(0xFF3A4250), Color(0xFF1F4A4A)), start = Offset.Zero, end = Offset(size.width, size.height)))
+            // Near black under a soft spotlight from above.
+            4 -> { drawRect(Color(0xFF0E0E10)); cloud(Color.White.copy(alpha = .16f), .5f, 0f, .7f) }
+            // Deep emerald lit from the middle.
+            5 -> lit(Color(0xFF1F4D40), Color(0xFF143329), Color(0xFF0A1A15))
+            // Plum with dark edges.
+            6 -> lit(Color(0xFF4A2A45), Color(0xFF301A2D), Color(0xFF170C16))
+            // Dusk: blue and green clouds on the dark.
+            7 -> { drawRect(Color(0xFF0D1420)); cloud(Color(0xFF2E7FA8).copy(alpha = .40f), .25f, .35f, .5f); cloud(Color(0xFF2FA37A).copy(alpha = .30f), .7f, .6f, .5f) }
             8 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
-            9 -> { drawRect(Color(0xFF2A2F38)); cloud(Color(0xFF3F6FB0).copy(alpha = .5f), .8f, .2f, .5f); cloud(Color(0xFF2B4C8C).copy(alpha = .5f), .2f, .8f, .55f) }
+            // Calm steel blue, darker at the edges.
+            9 -> lit(Color(0xFF45566E), Color(0xFF3A495E), Color(0xFF232C38))
             else -> lit(Color(0xFF555558), Color(0xFF3A3A3D), Color(0xFF242426))
         }
     }
