@@ -89,6 +89,11 @@ All of this is on `main`. For each, the commit message says what the owner asked
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 7 Dec — TV notes on the redesign: every page is one block as tall as 5 rows of tiles (20 tiles, none cut), centred;
+  the panel is exactly that tall. Open region heading fixed at the list's top. Open tab in focus grows on a shadow
+  (no white frame). Language wheel centred, narrower. Parental: counts always shown, "PIN" short, "Nothing here yet"
+  when a tab is empty. Open: Settings > Playlist has a big empty area (pictures to show); Series tab reported to
+  stall, Back not reaching the list and the panel vanishing (not reproduced yet).
 - 7 Dec — **Redesign (owner's mockups):** top tab bar removed; every page has a black glass side panel
   (300 dp, right in Arabic) with the five tabs as soft squares at its top (open one stretched in its colour:
   Live green, Movies blue, Series pink, Search white, Settings grey; OK changes page). Grey backdrop lit

@@ -485,6 +485,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         }, tabFocus) { topBarFocused = it }
         val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
         CompositionLocalProvider(LocalTabs provides tabs) {
+        // Every page in one block as tall as five rows of tiles (owner, 7 Dec: 20 tiles, none cut),
+        // centred in the screen: 12 dp for the focus growth above, 424 dp of rows, 8 dp below.
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(444.dp)) {
         when (state.tab) {
             // Movies and Series use the Live TV style of list for their menus.
             "Movies" -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { LibraryContent(ChannelKind.Movie, state, model, movieUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle, liveMenu = true) }
@@ -503,6 +507,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 }
             }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit)
             else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, hideList = onLiveList && cardChannel != null)
+        }
+        }
         }
         }
     }
@@ -524,7 +530,7 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
     Column(
         // Level with the first row of tiles or posters (their grids keep 12 dp above it for the focus growth).
         // No shadow: through the see-through glass it showed as a pale block.
-        modifier.padding(top = 12.dp).clip(shape).background(PanelGlass).background(PanelShine)
+        modifier.padding(top = 12.dp, bottom = 8.dp).clip(shape).background(PanelGlass).background(PanelShine)
             .border(1.dp, PanelEdge, shape).padding(10.dp)
     ) {
         TabStrip()
@@ -578,9 +584,10 @@ private fun TabSquare(item: String, open: Boolean, named: Boolean, modifier: Mod
     // Search's white needs dark ink.
     val ink = if (open) (if (colour.luminance() > .6f) Color(0xFF141416) else White) else if (focused) White else White.copy(alpha = .65f)
     Row(
-        modifier.height(36.dp).scale(if (pressed) .95f else 1f).clip(shape)
+        // The open tab in focus grows a little on a shadow (owner, 7 Dec), no frame.
+        modifier.height(36.dp).zIndex(if (focused) 1f else 0f).scale(if (pressed) .95f else if (open && focused) 1.08f else 1f)
+            .then(if (open && focused) Modifier.shadow(8.dp, shape) else Modifier).clip(shape)
             .background(if (open) colour else White.copy(alpha = if (focused) .26f else .07f))
-            .then(if (open && focused) Modifier.border(2.dp, White.copy(alpha = .85f), shape) else Modifier)
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = if (named) 8.dp else 0.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
@@ -866,8 +873,21 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                 else -> false
             }
         }) {
+            Column(Modifier.fillMaxSize()) {
+            // An open region's heading stays at the top while its countries scroll under it (owner, 7 Dec):
+            // OK or Back on it closes the region.
+            val openHead = if (drilled) shown.firstOrNull { it.token in regionHeads }?.token else null
+            if (openHead != null) {
+                FocusRow(openRegion.orEmpty(), shown.sumOf { it.channels.size }.toString(), false, compact = true,
+                    modifier = Modifier.padding(end = 8.dp).focusRequester(sectionFocus.getOrPut(openHead) { FocusRequester() }),
+                    leading = { Text(if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›" else "‹", color = Muted, fontSize = 18.sp) }
+                ) {
+                    model.setOpenRegion("")
+                    listScope.launch { withFrameNanos { }; runCatching { sectionFocus[openHead]?.requestFocus() } }
+                }
+            }
             // While moving, room under the last entry, so even it can sit above the "to move" line.
-            LazyColumn(state = groupsState, modifier = Modifier.fillMaxSize().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+            LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = PaddingValues(bottom = if (moving != null || movingRegion != null) 64.dp else 0.dp)) {
                 if (!drilled && live.any { state.favorites.hasFavorite(it) }) {
                     item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
@@ -881,7 +901,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     val head = regionHeads[item.token]
                     Column(Modifier.onFocusChanged { if (it.hasFocus) centreKey = item.token }) {
                     // A region's own row: OK opens it (and closes the one open) or closes it. CH+ / CH− land here.
-                    head?.let { region ->
+                    head?.takeIf { !drilled }?.let { region ->
                         val open = region == openRegion
                         val headHeld = remember { booleanArrayOf(false) }
                         FocusRow(region, if (open) shown.sumOf { it.channels.size }.toString() else "", false, compact = true, lifted = movingRegion == region,
@@ -978,6 +998,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                     ) { if (!lifted) model.setSearchQuery(item.token) }
                     }
                 }
+            }
             }
             // While moving, a line at the foot of the list says how.
             if (moving != null || movingRegion != null) {
@@ -2594,7 +2615,7 @@ private fun SettingsContent(
         Box(Modifier.weight(1f).fillMaxHeight().padding(top = 12.dp).onFocusChanged { pageOpen = it.hasFocus }, contentAlignment = Alignment.TopCenter) {
         val pageScroll = remember(section) { ScrollState(0) }
         // Language is a narrow wheel; the other pages take the room beside the panel.
-        Box(Modifier.then(if (section == "Language") Modifier.width(360.dp) else Modifier.fillMaxWidth()).fillMaxHeight()) {
+        Box(Modifier.then(if (section == "Language") Modifier.width(280.dp) else Modifier.fillMaxWidth()).fillMaxHeight()) {
         // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -2722,7 +2743,7 @@ private fun SettingsContent(
                 "Sleep timer" -> {
                     SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
                 }
-                "Language" -> LanguageWheel(state.language) { model.setLanguage(it) }
+                "Language" -> Box(Modifier.fillMaxWidth().height(424.dp), contentAlignment = Alignment.Center) { LanguageWheel(state.language) { model.setLanguage(it) } }
                 // Tabs + logo tiles (owner's pick, 6 Dec): the focused tab's channels show under it at once.
                 // Down or OK enters them, Back returns to its tab.
                 "Parental control" -> {
@@ -2761,7 +2782,7 @@ private fun SettingsContent(
                             if (hiddenOpen) { if (hiddenChannels.isNotEmpty()) focusList() } else if (state.hidden.isNotEmpty()) model.protect { hiddenOpen = true; focusList() }
                         }
                         CountTab("Sections", sizes["sections"]!!, shown == "sections", Modifier.weight(1f).focusRequester(heads.getValue("sections")), { shown = "sections" }) { if (hiddenSections.isNotEmpty()) focusList() }
-                        CountTab(t("PIN") + " · " + t(if (state.pinSet) "Set" else "Not set"), null, false, Modifier.weight(1f).focusRequester(heads.getValue("pin")), {}) { model.changePin() }
+                        CountTab("PIN", null, false, Modifier.weight(1f).focusRequester(heads.getValue("pin")), {}) { model.changePin() }
                     }
                     Spacer(Modifier.height(20.dp))
                     Column(Modifier.fillMaxWidth().onFocusChanged { inList = it.hasFocus }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2789,6 +2810,13 @@ private fun SettingsContent(
                                 for ((mode, token, title) in hiddenSections) StackRow(title, "", "Show again", Modifier.firstOne(), sub = true, height = 52.dp) { refocus = true; model.unhideSection(mode, token) }
                             }
                         }
+                        // An empty tab says so, instead of a blank page.
+                        val empty = when (shown) {
+                            "locked" -> locked.isEmpty()
+                            "hidden" -> if (hiddenOpen) hiddenChannels.isEmpty() else state.hidden.isEmpty()
+                            else -> hiddenSections.isEmpty()
+                        }
+                        if (empty) Text(t("Nothing here yet"), Modifier.padding(top = 60.dp), color = Muted, fontSize = 16.sp)
                     }
                     Spacer(Modifier.height(24.dp))
                 }
@@ -2972,7 +3000,8 @@ private fun CountTab(label: String, count: Int?, open: Boolean, modifier: Modifi
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(t(label), color = if (focused) OnFocus else if (open) White else Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // The name gives way to its count when short of room ("Verrouillées" hid its number).
+        Text(t(label), Modifier.weight(1f, fill = false), color = if (focused) OnFocus else if (open) White else Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (count != null) Text("  $count", color = if (focused) OnFocus else ActivePalette.current.number, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
