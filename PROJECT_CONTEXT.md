@@ -117,6 +117,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (13) — Depth replaced (owner: the growing and shrinking distracted): every `GlassPanel` is always at the smaller
+  size he liked (×0.88, inside its layout) and fades by itself — clear while the focus is in it, 65% while it is beside
+  (`focusedIn`, 240 ms) — on all pages (Live, Movies, Series, Search, Settings). Tiles, posters and search results are
+  always ×1.06 from the screen's edge toward the panel. The `depth` states are gone.
 - 8 Dec (12) — Batch of five (Movies/Series): Down from the tabs skips the search box onto the first section (its
   `canFocus` only while the list has the focus); toward the panel from the posters' edge column goes back to the chosen
   section (`PosterGrid`); posters get the tiles' light shadow (4 dp, 24 focused); a film's similar titles 5 a row so two
