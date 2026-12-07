@@ -2267,17 +2267,17 @@ private fun ChannelGrid(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             gridItems(channels, key = { it.key }) { channel ->
-                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
+                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outAbove) 0f else 1f }.focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }
         // A thin, faint bar 22 dp past the last column (the left in Arabic) shows where in the list you are.
         val columns = ((maxWidth - 36.dp + 16.dp) / 128.dp).toInt().coerceAtLeast(1)
         val barAt = (columns * 128).dp + 22.dp
         ScrollIndicator(gridState, Modifier.align(Alignment.CenterStart).offset(x = barAt).fillMaxHeight().padding(vertical = 12.dp))
-        // ▲ CH ▼, quiet, just past the top of the bar: CH turns the grid four rows at a time.
+        // ▲ CH ▼, quiet, just past the middle of the bar (owner, 7 Dec): CH turns the grid four rows at a time.
         // Only when the list is longer than one such turn.
         if (channels.size > columns * 4) {
-            ChannelKeyHint(Modifier.align(Alignment.TopStart).offset(x = barAt + 3.dp + 14.dp - 12.dp, y = 12.dp))
+            ChannelKeyHint(Modifier.align(Alignment.CenterStart).offset(x = barAt + 3.dp + 14.dp - 12.dp))
         }
     }
     }
@@ -2610,7 +2610,7 @@ private fun SettingsContent(
     }
     // The sections as a list in the middle. Moving over them opens nothing: a section opens its
     // own page only when OK is pressed on it, and Back brings the list back on that section.
-    val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Parental control", "About")
+    val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Parental control", "Backgrounds", "About")
     // One focus target per row that never changes, so opening a section does not rebuild its row.
     val rows = remember { sections.associateWith { FocusRequester() } }
     val pageScope = rememberCoroutineScope()
