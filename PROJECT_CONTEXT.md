@@ -117,6 +117,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (8) — Owner's notes + cleanup, four commits: (1) the panel's ring is a generic remote (arrows + **OK** in the
+  middle, `RemoteRing` in `FlipCard.kt`), also beside the empty Favourites text with a green arc = hold; Settings ›
+  Playlist: Left/Right past the "Group channels by" row stay in it, and **Reset order** needs a second OK. (2) Dead code
+  removed: Search's `scope` and its poster grid, `TileLabel`, `playlistLabel`, `saveFocusColour`, `PlayerAccent`,
+  `backdropBrush`. (3) Release `isShrinkResources`; `tv-material` and `ui-tooling-preview` dropped (unused); the
+  launcher activity also has `LAUNCHER`, so boxes without the Android TV home show the icon.
+  The branch `fix/player-bar-and-appearance-20261204` is stale (its two changes are already on `main`); the owner may delete it.
 - 8 Dec (7) — Arranging: swapping the carried channel with the first tile in view made the grid jump a row (a lazy grid
   keeps its first item by key) and the carried channel vanished. The grid now keeps its place on every step.
 - 8 Dec (6) — Depth fixed and extended (owner's video: the panel looked cut): it was scaled outside `GlassPanel`'s own
@@ -206,7 +213,6 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Not confirmed on the TV:** the previous/next episode buttons, the series folders, the background name work on a big list (section 5); 534–537 (section 5b). The film bar's preview picture was removed on 4 Dec (`e55dba9`).
 - **Still listed as not tried from before 493:** moving a region to the bottom; Settings navigation and the parental-control lists; the red update dot (only shows when a newer version exists); the order of the opening dots.
 - **Country order saved before version 489 may still be on the TV** (Asia at the top); the owner was told to move it back himself.
-- **Dead code:** in search, `scope` and its branches are always "All".
 - **The iptv-org playlist** has many channels blocked outside their country (Geo-blocked): not an app bug.
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
@@ -262,8 +268,10 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Latest push: 8 Dec (3) in "Latest changes" (arranging mode, push, PIN in panel); not seen on the TV yet. Waiting on him for:
-- how arranging Favourites, the push and the PIN in the panel feel; whether the wiggle stutters on his TV;
+Latest push: 8 Dec (8) in "Latest changes". Seen on the TV during the night: arranging, swap, depth (fixed after).
+Not yet seen: depth on Movies/Series, the OK ring, the empty Favourites page, Reset order's second OK. Waiting on him for:
+- how they feel; whether the wiggle, push and depth together stutter on his TV (all are short, none endless but the wiggle while arranging);
+- why the app showed in English in his 7 Dec night videos (not changed by these pushes: probably his language setting);
 - his pick in the temporary Settings › Backgrounds (then make it the `pageBackdrop` and remove the section);
 - the notes he kept for later; whether anything is cut at the screen's edges (side margins 33 dp).
 Ideas offered and not taken yet: back to the previous channel with one key, open the last channel on start, the
