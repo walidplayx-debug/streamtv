@@ -117,6 +117,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (12) — Batch of five (Movies/Series): Down from the tabs skips the search box onto the first section (its
+  `canFocus` only while the list has the focus); toward the panel from the posters' edge column goes back to the chosen
+  section (`PosterGrid`); posters get the tiles' light shadow (4 dp, 24 focused); a film's similar titles 5 a row so two
+  rows with names fit; depth on posters grows from the screen's edge (it grew onto the left edge in Arabic).
 - 8 Dec (11) — Batch of five: the tab row (`TabStrip`) takes the focus on the open tab from anywhere (`enter`), Left/Right
   stop at its ends (`exit`), and it cannot be entered while arranging (`Tabs.locked`); the panel-only Up rule of (9) was
   removed. Backgrounds 2–8 and 10 redone, each different (navy night, charcoal+amber, steel→sea green, spotlight,
