@@ -516,7 +516,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             seriesUi.details = null
             if (tab != state.tab) { settingsPageOpen.value = false; playlistDetails.value = null }
             model.selectTab(tab)
-        }, tabFocus) { topBarFocused = it }
+        }, tabFocus, { topBarFocused = it }, locked = arranging)
         val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
         CompositionLocalProvider(LocalTabs provides tabs) {
         // Every page in one block as tall as five rows of tiles (owner, 7 Dec: 20 tiles, none cut),
@@ -552,7 +552,9 @@ fun MainScreen(state: TvState, model: MainViewModel) {
 }
 
 /** The tabs, handed down to the glass panel of whichever page is open. */
-private class Tabs(val tab: String, val move: TabMove, val onSelect: (String) -> Unit, val focus: FocusRequester, val onFocus: (Boolean) -> Unit)
+private class Tabs(val tab: String, val move: TabMove, val onSelect: (String) -> Unit, val focus: FocusRequester, val onFocus: (Boolean) -> Unit,
+    /** Arranging Favourites: the tabs cannot be reached (owner, 8 Dec: only the tiles and Done). */
+    val locked: Boolean = false)
 private class TabMove(var now: String) { var before = now; var at = 0L; var refocus = false }
 private val LocalTabs = staticCompositionLocalOf<Tabs?> { null }
 private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings")
@@ -562,7 +564,6 @@ private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings
  * its top and the page's own list under a faint line. The panel is as tall as the page beside it.
  */
 @Composable
-@OptIn(ExperimentalComposeUiApi::class)
 private fun GlassPanel(modifier: Modifier = Modifier, depth: Float = 0f, content: @Composable ColumnScope.() -> Unit) {
     // The whole panel 10% larger in every direction, the same shape (owner, 7 Dec: "like a zoom"): its
     // sizes and words are drawn at 1.1 of the screen's scale, and it reaches 5% past the tiles above and below.
@@ -586,11 +587,7 @@ private fun GlassPanel(modifier: Modifier = Modifier, depth: Float = 0f, content
         TabStrip()
         Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp).height(1.dp)
             .background(Brush.horizontalGradient(listOf(Color.Transparent, White.copy(alpha = .14f), Color.Transparent))))
-        // Up out of the panel lands on the open tab, not on whichever square is nearest (owner, 7 Dec: Search lit beside Settings).
-        val tabsFocus = LocalTabs.current?.focus
-        Column(Modifier.weight(1f).fillMaxWidth().focusProperties {
-            exit = { direction -> if (direction == FocusDirection.Up && tabsFocus != null) tabsFocus else FocusRequester.Default }
-        }.focusGroup(), content = content)
+        content()
         }
     }
 }
@@ -599,6 +596,7 @@ private fun GlassPanel(modifier: Modifier = Modifier, depth: Float = 0f, content
  * The five tabs as soft squares filling the row; the open one is stretched, with its name, in its own
  * colour. The focus only lightens a square; OK opens it (the old one shrinks, the new one stretches).
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun TabStrip() {
     val tabs = LocalTabs.current ?: return
@@ -616,7 +614,13 @@ private fun TabStrip() {
     // The open tab keeps its colour only while the remote is on the tabs (owner, 7 Dec); down in the page it stays stretched, uncoloured.
     var onTabs by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().height(36.dp).onFocusChanged { onTabs = it.hasFocus; tabs.onFocus(it.hasFocus) },
+        Modifier.fillMaxWidth().height(36.dp).onFocusChanged { onTabs = it.hasFocus; tabs.onFocus(it.hasFocus) }
+            // Coming in from anywhere lands on the open tab, not the nearest square (owner, 8 Dec: Settings or Search lit
+            // beside the open one); Left and Right stop at the row's ends, only Down leaves it.
+            .focusProperties {
+                enter = { if (tabs.locked) FocusRequester.Cancel else tabs.focus }
+                exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
+            }.focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         for (item in TabOrder) {
