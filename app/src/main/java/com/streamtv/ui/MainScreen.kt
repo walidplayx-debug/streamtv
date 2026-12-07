@@ -1466,7 +1466,7 @@ private fun LibraryContent(
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer {
-            scaleX = 1f + .06f * depth; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, .5f)
+            scaleX = 1f + .06f * depth; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
         }
             .onFocusChanged { postersFocused = it.hasFocus }) {
             if (shown.isEmpty()) {
@@ -1715,10 +1715,11 @@ private fun TitleDetails(
         Spacer(Modifier.width(28.dp))
         val similar = if (MovieGenres.of(item) != null) t("Similar") else t("More in") + " " + t(item.group.ifBlank { "Other" })
         LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
+            // Five a row, so two whole rows with their names fit beside the column (owner, 8 Dec: four were cut).
+            columns = GridCells.Fixed(5),
             modifier = Modifier.weight(1f).fillMaxHeight(),
             contentPadding = PaddingValues(start = 10.dp, top = 2.dp, end = 14.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (parts.isNotEmpty()) {
@@ -2000,7 +2001,8 @@ private fun PosterCard(
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f)
-                .shadow(if (focused) 24.dp else 0.dp, RoundedCornerShape(12.dp))
+                // A light shadow under every poster, deeper under the focused one, as on the channel tiles (owner, 8 Dec).
+                .shadow(if (focused) 24.dp else 4.dp, RoundedCornerShape(12.dp))
                 .clip(RoundedCornerShape(12.dp))
                 // No white frame: as on the channel tiles, the focused poster is picked out by its
                 // size and its shadow.
