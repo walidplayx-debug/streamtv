@@ -2194,7 +2194,8 @@ private fun ChannelGrid(
         val to = (from + direction * columns * 4).coerceIn(0, channels.lastIndex)
         if (to == from) return
         pageScope.launch {
-            gridState.scrollToItem((to - to % columns - columns).coerceAtLeast(0))
+            // A list that fits in view (20 or fewer) stays still: only the focus moves (owner, 7 Dec).
+            if (channels.size > columns * 5) gridState.scrollToItem((to - to % columns - columns).coerceAtLeast(0))
             withFrameNanos { }
             runCatching { tileFocus[channels[to].key]?.requestFocus() }
         }
