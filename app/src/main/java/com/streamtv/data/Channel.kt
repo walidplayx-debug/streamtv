@@ -21,6 +21,16 @@ data class Channel(
  */
 fun Set<String>.hasFavorite(channel: Channel): Boolean = channel.key in this || channel.id in this
 
+/**
+ * Favourites in the order the viewer put them (owner, 7 Dec: "Move" in the channel options): the ones in
+ * [order] first, in that order, then any others in their playlist order (a favourite added later goes last).
+ */
+fun List<Channel>.inFavoriteOrder(order: List<String>): List<Channel> {
+    if (order.isEmpty()) return this
+    val place = HashMap<String, Int>(order.size * 2).apply { order.forEachIndexed { i, key -> putIfAbsent(key, i) } }
+    return sortedBy { place[it.key] ?: Int.MAX_VALUE }
+}
+
 /** The last channel watched, saved by its [Channel.key]; older versions saved the shared id. */
 fun List<Channel>.lastWatched(saved: String): Channel? = firstOrNull { it.key == saved } ?: firstOrNull { it.id == saved }
 

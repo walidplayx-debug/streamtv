@@ -123,6 +123,7 @@ import com.streamtv.data.Channel
 import com.streamtv.data.ChannelKind
 import com.streamtv.data.kind
 import com.streamtv.data.hasFavorite
+import com.streamtv.data.inFavoriteOrder
 import com.streamtv.data.detectedLanguage
 import com.streamtv.data.EpgProgram
 import com.streamtv.data.Episode
@@ -280,6 +281,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var numberError by remember { mutableStateOf<String?>(null) }
     // A digit pressed on the channel grid opens the number pad straight away.
     NumberJump.started?.let { first -> SideEffect { numberError = null; numberAsk = first; NumberJump.started = null } }
+    // A favourite lifted by "Move": the arrows carry it through the Favourites grid (owner, 7 Dec).
+    var liftKey by remember { mutableStateOf<String?>(null) }
     val handleOption: (Channel, String) -> Unit = { target, option ->
         // Locking and hiding keep the card open: it turns over to ask for the PIN. A favourite keeps
         // it open too, so the star can be seen filling in. Everything else closes it.
@@ -299,9 +302,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             }
             "lock" -> model.toggleLock(target)
             "rename" -> renaming = target
+            "move" -> liftKey = target.key
         }
         // These open a screen of their own; come back to the same tile afterwards.
-        if (option != "favorite" && option != "history" && !state.playing) returnKey = target.key
+        if (option != "favorite" && option != "history" && option != "move" && !state.playing) returnKey = target.key
     }
     // One card for the channel options and every PIN question: the options on its front, the PIN
     // pad on its back. A PIN asked for on its own (a locked channel, removing a playlist, changing
@@ -317,6 +321,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         FlipCardDialog(
             atEnd = state.playing,
             atList = onLiveList && cardChannel != null,
+            // On Live TV the side panel itself turns over to these options, at its size (owner, 7 Dec).
+            panel = if (onLiveList && cardChannel != null) LivePanel.bounds else null,
             pin = prompt?.let { pinFace(it, state.pinError) },
             question = question,
             onPinSubmit = { code -> if (model.submitPin(code) && cardChannel != null) { closeCard = true } },
@@ -345,7 +351,9 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             options = cardChannel?.let { target ->
                 CardOptions(
                     channel = target, starred = state.favorites.hasFavorite(target), locked = target.key in state.locked,
-                    inHistory = target.key in state.recent
+                    inHistory = target.key in state.recent,
+                    // Only the viewer's own list can be put in order.
+                    movable = onLiveList && NumberJump.title == "Favorites" && state.favorites.hasFavorite(target)
                 ) { option -> handleOption(target, option) }
             }
         )
@@ -508,7 +516,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                     question = CardQuestion(request.subject, request.question, request.confirmLabel) { request.action(); question = null }
                 }
             }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit)
-            else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, hideList = onLiveList && cardChannel != null)
+            else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, hideList = onLiveList && cardChannel != null,
+                liftKey = liftKey, onLifted = { order -> if (order != null) model.saveFavoriteOrder(order); liftKey = null })
         }
         }
         }
@@ -527,7 +536,12 @@ private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings
  * its top and the page's own list under a faint line. The panel is as tall as the page beside it.
  */
 @Composable
-private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun GlassPanel(
+    modifier: Modifier = Modifier,
+    /** Where the panel shows on screen, in window pixels (the channel options open at that place and size). */
+    onBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     // The whole panel 10% larger in every direction, the same shape (owner, 7 Dec: "like a zoom"): its
     // sizes and words are drawn at 1.1 of the screen's scale, and it reaches 5% past the tiles above and below.
     val density = LocalDensity.current
@@ -540,7 +554,8 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
             val extra = (constraints.maxHeight * .1f).toInt()
             val panel = measurable.measure(constraints.copy(minHeight = constraints.maxHeight + extra, maxHeight = constraints.maxHeight + extra))
             layout(panel.width, constraints.maxHeight) { panel.place(0, -extra / 2) }
-        }.padding(top = 12.dp, bottom = 8.dp).clip(shape).background(PanelGlass).background(PanelShine)
+        }.padding(top = 12.dp, bottom = 8.dp)
+            .then(if (onBounds != null) Modifier.onGloballyPositioned { onBounds(it.boundsInWindow()) } else Modifier).clip(shape).background(PanelGlass).background(PanelShine)
             .border(1.dp, PanelEdge, shape).padding(10.dp)
     ) {
         TabStrip()
@@ -686,7 +701,10 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
 }
 
 @Composable
-private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit, hideList: Boolean = false) {
+private fun LiveContent(
+    state: TvState, model: MainViewModel, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit, hideList: Boolean = false,
+    liftKey: String? = null, onLifted: (List<String>?) -> Unit = {}
+) {
     val context = LocalContext.current
     val live = remember(state.channels) { Memo.of("live", state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } } }
     // The side list's sections, divided the way Settings › Playlist says (provider, language,
@@ -739,7 +757,7 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     val query = if (stillValid) chosen else if (hasFavorites) "__favorites" else "__all"
     val section = sections.firstOrNull { it.token.equals(query, true) }
     val filtered = when (query) {
-        "__favorites" -> live.filter { state.favorites.hasFavorite(it) }
+        "__favorites" -> live.filter { state.favorites.hasFavorite(it) }.inFavoriteOrder(state.favoriteOrder)
         "__all" -> live
         else -> section?.channels ?: live
     }
@@ -760,8 +778,17 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
     }
     Row(Modifier.fillMaxSize()) {
         val groupsState = rememberLazyListState()
-        // The channel card takes the list's place while it is open: the list fades out beneath it.
-        val listAlpha by animateFloatAsState(if (hideList) 0f else 1f, tween(180), label = "listAlpha")
+        // The panel turns over (owner, 7 Dec): to the channel's options (the card, drawn at the panel's place and
+        // size, turns in as the panel turns away), or to the help for moving a favourite; then back to the list.
+        val turn = remember { Animatable(0f) }
+        var face by remember { mutableIntStateOf(0) }
+        val wantFace = if (liftKey != null) 2 else if (hideList) 1 else 0
+        LaunchedEffect(wantFace) {
+            if (face == wantFace) return@LaunchedEffect
+            turn.animateTo(90f, tween(200))
+            face = wantFace
+            if (wantFace != 1) turn.animateTo(0f, tween(200))
+        }
         var centreKey by remember { mutableStateOf<Any?>(null) }
         CentreFocus(groupsState, centreKey)
         // While moving: the lifted entry (a country, or a region's heading) stays in the middle of the
@@ -836,7 +863,9 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         // The first country of each region, where the remote goes when the region opens.
         val firstFocus = remember { HashMap<String, FocusRequester>() }
         val backArmed = remember { booleanArrayOf(false) }
-        GlassPanel(Modifier.width(300.dp).fillMaxHeight().graphicsLayer { alpha = listAlpha }) {
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight().graphicsLayer { rotationY = turn.value; cameraDistance = 16f * density },
+            onBounds = { LivePanel.bounds = it }) {
+        if (face == 2) MoveHelp(filtered.firstOrNull { it.key == liftKey }?.name.orEmpty()) else
         Box(Modifier.weight(1f).fillMaxWidth().onPreviewKeyEvent { event ->
             if (moving != null || movingRegion != null) return@onPreviewKeyEvent false
             // Its release too, or the app would also take it as going back.
@@ -1068,7 +1097,8 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
         Spacer(Modifier.width(18.dp))
         val inTiles = remember { booleanArrayOf(false) }
         Column(Modifier.weight(1f).onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus }) {
-            ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen)
+            ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen,
+                liftKey = liftKey, onLifted = onLifted)
         }
     }
 }
@@ -2107,6 +2137,21 @@ private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusReque
 /** How many tiles fit in a row of the channel grid, as last measured (a grid shown again starts from it). */
 private object GridColumns { var last = 4 }
 
+/** Where Live TV's side panel shows, so the channel options open at its place and size. */
+private object LivePanel { var bounds: androidx.compose.ui.geometry.Rect? = null }
+
+/** The panel's other face while a favourite is moved: which one, and the keys that move and place it. */
+@Composable
+private fun MoveHelp(name: String) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(cleanChannelName(name), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        Text(t("Arrows move it"), color = White, fontSize = 16.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Text(t("OK puts it here, Back cancels"), color = Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+    }
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ChannelGrid(
@@ -2117,7 +2162,10 @@ private fun ChannelGrid(
     /** Back from a tile: to the side list's chosen entry, when there is one to go to (true). */
     onBack: (() -> Boolean)? = null,
     /** Opens a tile; by default it plays with this grid's channels as the side list. */
-    onOpen: ((Channel) -> Unit)? = null
+    onOpen: ((Channel) -> Unit)? = null,
+    /** A favourite being moved ("Move"); [onLifted] gets the new order on OK, or null on Back. */
+    liftKey: String? = null,
+    onLifted: (List<String>?) -> Unit = {}
 ) {
     if (channels.isEmpty()) {
         EmptyState(title, t("No channels yet"), "Add a playlist or choose another group.", "Add a playlist", { model.selectTab("Settings") })
@@ -2227,6 +2275,11 @@ private fun ChannelGrid(
         return false
     }
     val backArmed = remember { booleanArrayOf(false) }
+    // While a favourite is moved, the grid shows the order as it is being made.
+    var liftOrder by remember(liftKey) { mutableStateOf(if (liftKey != null) channels.map { it.key } else null) }
+    val shownChannels = remember(liftOrder, channels) {
+        liftOrder?.let { keys -> val byKey = channels.associateBy { it.key }; keys.mapNotNull { byKey[it] } } ?: channels
+    }
     // Coming in from the side list, the focus lands on the first tile in view (owner, 7 Dec), not on the
     // one level with the list's row: that one sat low and the grid slid its first row away.
     fun firstInView(): FocusRequester {
@@ -2242,6 +2295,38 @@ private fun ChannelGrid(
             else focusedKey?.let { tileFocus[it] } ?: FocusRequester.Default
         }
     }.focusGroup().onPreviewKeyEvent { event ->
+        // Moving a favourite: the arrows carry it, OK puts it there, Back leaves the order as it was.
+        if (liftKey != null) {
+            val keys = liftOrder ?: return@onPreviewKeyEvent true
+            val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
+            // Placed on the key's release, so its release does not also open the channel.
+            if (event.type == KeyEventType.KeyUp) {
+                if (ok) onLifted(keys) else if (event.key == Key.Back) onLifted(null)
+                return@onPreviewKeyEvent true
+            }
+            val at = keys.indexOf(liftKey)
+            val columns = GridColumns.last
+            val step = when (event.key) {
+                towardList -> -1
+                Key.DirectionLeft, Key.DirectionRight -> 1
+                Key.DirectionUp -> -columns
+                Key.DirectionDown -> columns
+                else -> 0
+            }
+            val to = (at + step).coerceIn(0, keys.lastIndex)
+            if (at >= 0 && to != at) {
+                liftOrder = keys.toMutableList().apply { add(to, removeAt(at)) }
+                pageScope.launch {
+                    withFrameNanos { }
+                    runCatching { tileFocus[liftKey]?.requestFocus() }
+                    val info = gridState.layoutInfo
+                    val seen = info.visibleItemsInfo.firstOrNull { it.key == liftKey }
+                    if (seen == null || seen.offset.y < 0 || seen.offset.y + seen.size.height > info.viewportSize.height - info.beforeContentPadding)
+                        gridState.animateScrollToItem((to - to % columns - columns).coerceAtLeast(0))
+                }
+            }
+            return@onPreviewKeyEvent true
+        }
         if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
         // Toward the side list from the first column: back to the chosen entry, like Back, not to whatever
         // row sits level with the tile (or the tabs, from the top row) (owner, 7 Dec).
@@ -2288,8 +2373,11 @@ private fun ChannelGrid(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            gridItems(channels, key = { it.key }) { channel ->
-                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outAbove) 0f else 1f }.focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
+            gridItems(shownChannels, key = { it.key }) { channel ->
+                // The favourite being moved is lifted: larger, above the others, in a green frame.
+                val lifted = channel.key == liftKey
+                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outAbove) 0f else 1f }
+                    .then(if (lifted) Modifier.zIndex(2f).scale(1.08f).border(3.dp, ActivePalette.current.number, RoundedCornerShape(12.dp)) else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }
         // A thin, faint bar 22 dp past the last column (the left in Arabic) shows where in the list you are.

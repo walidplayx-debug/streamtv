@@ -23,6 +23,7 @@ class PlaylistPreferences(private val context: Context) {
     private val liveChoiceKey = stringPreferencesKey("live_list_choice")
     private val focusColourKey = stringPreferencesKey("focus_colour")
     private val sectionOrderKey = stringPreferencesKey("section_order")
+    private val favoriteOrderKey = stringPreferencesKey("favorite_order")
     private val sectionHiddenKey = stringPreferencesKey("section_hidden")
     private val recentKey = stringPreferencesKey("recent_channel_keys")
     private val hiddenKey = stringSetPreferencesKey("hidden_channel_keys")
@@ -56,6 +57,9 @@ class PlaylistPreferences(private val context: Context) {
     suspend fun savePlaylists(entries: Set<String>) { context.dataStore.edit { it[playlistsKey] = entries } }
     val recentKeys: Flow<List<String>> = context.dataStore.data.map { it[recentKey].orEmpty().split("\n").filter { key -> key.isNotBlank() } }
     suspend fun saveRecent(keys: List<String>) { context.dataStore.edit { it[recentKey] = keys.joinToString("\n") } }
+    /** The order the viewer put the favourites in ("Move"), by channel key. */
+    val favoriteOrder: Flow<List<String>> = context.dataStore.data.map { it[favoriteOrderKey].orEmpty().split("\n").filter { key -> key.isNotBlank() } }
+    suspend fun saveFavoriteOrder(keys: List<String>) { context.dataStore.edit { it[favoriteOrderKey] = keys.joinToString("\n") } }
     // Until a language is chosen, the TV's own (when the app has it), else English.
     val language: Flow<String> = context.dataStore.data.map { it[languageKey] ?: systemLanguage() }
     private fun systemLanguage(): String =

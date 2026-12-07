@@ -117,6 +117,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec — Tabs: the one in focus turns white with a dark icon and lifts on a shadow (owner's pick 4 of 4; the light
+  focus was missed). Live TV: a long OK on a tile turns the side panel over to the channel's options, at the panel's
+  place and size (`LivePanel.bounds` → `FlipCardDialog(panel = …)`, the panel turns away as the card turns in). New
+  option **Move**, in Favourites only: the tile lifts (green frame), the arrows carry it, OK places it, Back cancels; the
+  panel's other face says so (`MoveHelp`). The order is kept per channel key (`favorite_order`, `inFavoriteOrder`,
+  tested); a favourite added later goes last.
 - 8 Dec morning — Live TV grid focus (owner's video and photos): Back from the player lands again on the channel
   watched (the `enter` rule sent it to the first tile); toward the side list from the first column (Left, Right in
   Arabic) goes to the chosen entry like Back, not to the row level with the tile or to the tabs.

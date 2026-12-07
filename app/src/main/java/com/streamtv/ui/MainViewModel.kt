@@ -68,6 +68,8 @@ data class TvState(
     val queueTitle: String = "All channels",
     /** Keys of recently watched channels, newest first. */
     val recent: List<String> = emptyList(),
+    /** The favourites' order, as the viewer moved them (channel keys). */
+    val favoriteOrder: List<String> = emptyList(),
     /** True once the saved settings were read, so first-run screens do not flash. */
     val ready: Boolean = false,
     /** Interface language: "en", "fr" or "ar". */
@@ -265,6 +267,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.favoriteIds.collect { ids -> _state.value = _state.value.copy(favorites = ids) }
         }
+        viewModelScope.launch {
+            preferences.favoriteOrder.collect { keys -> _state.value = _state.value.copy(favoriteOrder = keys) }
+        }
+    }
+    /** Keeps the favourites in the order the viewer moved them to. */
+    fun saveFavoriteOrder(keys: List<String>) {
+        _state.value = _state.value.copy(favoriteOrder = keys)
+        viewModelScope.launch { preferences.saveFavoriteOrder(keys) }
     }
     init {
         viewModelScope.launch {

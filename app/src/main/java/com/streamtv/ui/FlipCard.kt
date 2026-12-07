@@ -82,7 +82,12 @@ private val OptionRowHeight = 42.dp
 private val OptionsHeight = 344.dp
 
 /** What the front of the card offers for a channel. [onPick] gets "favorite", "history", "hide", "lock" or "rename". */
-class CardOptions(val channel: Channel, val starred: Boolean, val locked: Boolean, val inHistory: Boolean, val onPick: (String) -> Unit)
+class CardOptions(
+    val channel: Channel, val starred: Boolean, val locked: Boolean, val inHistory: Boolean,
+    /** A favourite seen in Favourites: it can be moved ("move"). */
+    val movable: Boolean = false,
+    val onPick: (String) -> Unit
+)
 
 /** The same card with other rows: a heading, then (label, icon, id) rows; [onPick] gets the id. */
 /** "Go to number" on the back of the card: what was typed so far (from the remote), and what to do with it. */
@@ -159,7 +164,9 @@ fun FlipCardDialog(
     /** Another front with rows of its own (a side-list entry's card), used instead of [options]. */
     menu: CardMenu? = null,
     /** A channel number pad on the back ("Go to number"). */
-    number: NumberAsk? = null
+    number: NumberAsk? = null,
+    /** Live TV's side panel, in window pixels: the card opens at its place and size and turns in. */
+    panel: androidx.compose.ui.geometry.Rect? = null
 ) {
     val hasFront = options != null || menu != null
     // The dialog's own window does not take the app's right-to-left direction, so it is read out here.
@@ -236,12 +243,15 @@ fun FlipCardDialog(
 
         // A side-list entry's card opens over the list, as wide as it, always in the middle of the
         // screen's height, and slides in gently from the screen edge on the list's side.
-        val anchor = menu?.anchor
+        val anchor = menu?.anchor ?: panel
         val screenDensity = androidx.compose.ui.platform.LocalDensity.current
         val screenWidth = with(screenDensity) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
         val fromRight = anchor != null && anchor.center.x > screenWidth / 2f
         val slide = remember { Animatable(1f) }
-        LaunchedEffect(Unit) { if (anchor != null) slide.animateTo(0f, tween(320, easing = FastOutSlowInEasing)) else slide.snapTo(0f) }
+        LaunchedEffect(Unit) { if (menu?.anchor != null) slide.animateTo(0f, tween(320, easing = FastOutSlowInEasing)) else slide.snapTo(0f) }
+        // Over the side panel: the card turns in as the panel turns away (the panel takes 200 ms).
+        val turnIn = remember { Animatable(if (panel != null) -90f else 0f) }
+        LaunchedEffect(Unit) { if (panel != null) { kotlinx.coroutines.delay(200); turnIn.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) } }
         Box(
             // Away from the video the card starts right under the tab bar (27 safe area + 62 bar + 18).
             Modifier.fillMaxSize().then(if (anchor != null) Modifier else Modifier.absolutePadding(left = if (atList && !appRtl) 48.dp else 24.dp, top = if (atEnd) 24.dp else 107.dp, right = if (atList && appRtl) 48.dp else 24.dp, bottom = 24.dp)),
@@ -250,7 +260,7 @@ fun FlipCardDialog(
             Box(
                 Modifier
                     .graphicsLayer {
-                        rotationY = rotation.value
+                        rotationY = rotation.value + turnIn.value
                         cameraDistance = 16f * density
                         alpha = appear.value.coerceIn(0f, 1f)
                         if (anchor != null) {
@@ -262,6 +272,7 @@ fun FlipCardDialog(
                         if (anchor == null) Modifier.width(CardWidth)
                         else with(screenDensity) {
                             Modifier.absoluteOffset(x = anchor.left.toDp()).width(anchor.width.toDp())
+                                .then(if (panel != null) Modifier.height(anchor.height.toDp()) else Modifier)
                         }
                     )
                     .clip(RoundedCornerShape(28.dp)).background(CardGlass)
@@ -511,6 +522,7 @@ private fun ChannelOptionsFront(
     row("Rename", "edit", "rename")
     // Find another logo for the channel and pick one.
     row("Search logo", "logo", "logo")
+    if (options.movable) row("Move", "move", "move")
 }
 
 @Composable
@@ -618,6 +630,13 @@ private fun OptionIcon(kind: String, tint: Color, modifier: Modifier = Modifier)
                     cornerRadius = CornerRadius(w * .1f), style = line)
                 drawArc(tint, startAngle = 180f, sweepAngle = 180f, useCenter = false,
                     topLeft = Offset(w * .3f, h * .1f), size = Size(w * .4f, h * .68f), style = line)
+            }
+            "move" -> {
+                // Two arrows, one each way: to move something along.
+                drawLine(tint, Offset(w * .12f, h * .34f), Offset(w * .84f, h * .34f), strokeWidth = w * .09f, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * .66f, h * .16f), Offset(w * .86f, h * .34f), strokeWidth = w * .09f, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * .16f, h * .66f), Offset(w * .88f, h * .66f), strokeWidth = w * .09f, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * .34f, h * .84f), Offset(w * .14f, h * .66f), strokeWidth = w * .09f, cap = StrokeCap.Round)
             }
             else -> {
                 // A pencil over a baseline.
