@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -164,9 +165,7 @@ fun FlipCardDialog(
     /** Another front with rows of its own (a side-list entry's card), used instead of [options]. */
     menu: CardMenu? = null,
     /** A channel number pad on the back ("Go to number"). */
-    number: NumberAsk? = null,
-    /** Live TV's side panel, in window pixels: the card opens at its place and size and turns in. */
-    panel: androidx.compose.ui.geometry.Rect? = null
+    number: NumberAsk? = null
 ) {
     val hasFront = options != null || menu != null
     // The dialog's own window does not take the app's right-to-left direction, so it is read out here.
@@ -243,15 +242,12 @@ fun FlipCardDialog(
 
         // A side-list entry's card opens over the list, as wide as it, always in the middle of the
         // screen's height, and slides in gently from the screen edge on the list's side.
-        val anchor = menu?.anchor ?: panel
+        val anchor = menu?.anchor
         val screenDensity = androidx.compose.ui.platform.LocalDensity.current
         val screenWidth = with(screenDensity) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
         val fromRight = anchor != null && anchor.center.x > screenWidth / 2f
         val slide = remember { Animatable(1f) }
-        LaunchedEffect(Unit) { if (menu?.anchor != null) slide.animateTo(0f, tween(320, easing = FastOutSlowInEasing)) else slide.snapTo(0f) }
-        // Over the side panel: the card turns in as the panel turns away (the panel takes 200 ms).
-        val turnIn = remember { Animatable(if (panel != null) -90f else 0f) }
-        LaunchedEffect(Unit) { if (panel != null) { kotlinx.coroutines.delay(200); turnIn.animateTo(0f, tween(220, easing = FastOutSlowInEasing)) } }
+        LaunchedEffect(Unit) { if (anchor != null) slide.animateTo(0f, tween(320, easing = FastOutSlowInEasing)) else slide.snapTo(0f) }
         Box(
             // Away from the video the card starts right under the tab bar (27 safe area + 62 bar + 18).
             Modifier.fillMaxSize().then(if (anchor != null) Modifier else Modifier.absolutePadding(left = if (atList && !appRtl) 48.dp else 24.dp, top = if (atEnd) 24.dp else 107.dp, right = if (atList && appRtl) 48.dp else 24.dp, bottom = 24.dp)),
@@ -260,7 +256,7 @@ fun FlipCardDialog(
             Box(
                 Modifier
                     .graphicsLayer {
-                        rotationY = rotation.value + turnIn.value
+                        rotationY = rotation.value
                         cameraDistance = 16f * density
                         alpha = appear.value.coerceIn(0f, 1f)
                         if (anchor != null) {
@@ -272,7 +268,6 @@ fun FlipCardDialog(
                         if (anchor == null) Modifier.width(CardWidth)
                         else with(screenDensity) {
                             Modifier.absoluteOffset(x = anchor.left.toDp()).width(anchor.width.toDp())
-                                .then(if (panel != null) Modifier.height(anchor.height.toDp()) else Modifier)
                         }
                     )
                     .clip(RoundedCornerShape(28.dp)).background(CardGlass)
@@ -494,6 +489,36 @@ private fun PinKey(label: String, enabled: Boolean, modifier: Modifier = Modifie
         contentAlignment = Alignment.Center
     ) {
         Text(label, color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/**
+ * The channel's options drawn inside a side panel (Live TV, Search), in place of its list (owner, 7 Dec: the
+ * same glass, no card of its own). Back, or nothing pressed for 8 s, puts the list back.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
+    val focus = remember { mutableMapOf<String, FocusRequester>() }
+    LaunchedEffect(Unit) { withFrameNanos { }; focus["favorite"]?.focusWhenReady() }
+    var keyTick by remember { mutableStateOf(0) }
+    LaunchedEffect(keyTick) { kotlinx.coroutines.delay(8_000L); onClose() }
+    // The long OK that opened the options is still held: its release must not pick the first row.
+    val armed = remember { booleanArrayOf(false) }
+    Column(
+        Modifier.fillMaxSize().padding(top = 8.dp)
+            .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) keyTick++
+                val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
+                when {
+                    ok && !armed[0] -> { if (event.type == KeyEventType.KeyUp) armed[0] = true; true }
+                    event.key == Key.Back -> { if (event.type == KeyEventType.KeyUp) onClose(); true }
+                    else -> false
+                }
+            }
+    ) {
+        ChannelOptionsFront(options, enabled = true, settled = true, focus = focus, onFocused = {})
     }
 }
 

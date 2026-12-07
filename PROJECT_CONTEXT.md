@@ -117,9 +117,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (2) — Owner's video: the turning card looked different, grew and was not smooth. Now a channel's options are
+  drawn **inside** the side panel (`PanelOptions` in `FlipCard.kt`), in the same glass, the content fading over (no turn,
+  no card); on Live TV and on Search. PIN and questions still use the card. Search's tab colour is orange (its white was
+  the same as a tab in focus).
 - 8 Dec — Tabs: the one in focus turns white with a dark icon and lifts on a shadow (owner's pick 4 of 4; the light
-  focus was missed). Live TV: a long OK on a tile turns the side panel over to the channel's options, at the panel's
-  place and size (`LivePanel.bounds` → `FlipCardDialog(panel = …)`, the panel turns away as the card turns in). New
+  focus was missed). Live TV: a long OK on a tile shows the channel's options in the side panel (first tried as a turning card, see 8 Dec (2)). New
   option **Move**, in Favourites only: the tile lifts (green frame), the arrows carry it, OK places it, Back cancels; the
   panel's other face says so (`MoveHelp`). The order is kept per channel key (`favorite_order`, `inFavoriteOrder`,
   tested); a favourite added later goes last.
