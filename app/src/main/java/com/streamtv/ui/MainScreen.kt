@@ -901,8 +901,9 @@ private fun LiveContent(state: TvState, model: MainViewModel, restoreKey: String
                 }
             }
             // While moving, room under the last entry, so even it can sit above the "to move" line.
+            // Side room for the focused row's growth (it was cut on both sides, owner, 7 Dec), and a little under the last row.
             LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp).wholeRows(groupsState), verticalArrangement = Arrangement.spacedBy(2.dp),
-                contentPadding = PaddingValues(bottom = if (moving != null || movingRegion != null) 64.dp else 0.dp)) {
+                contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = if (moving != null || movingRegion != null) 64.dp else 6.dp)) {
                 if (!drilled && live.any { state.favorites.hasFavorite(it) }) {
                     item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
                 }
