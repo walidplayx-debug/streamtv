@@ -21,4 +21,17 @@ class FavoriteOrderTest {
 
     @Test fun aSavedKeyNoLongerInTheListIsSkipped() =
         assertEquals("BA", names(listOf(a, b).inFavoriteOrder(listOf("gone", b.key, a.key))))
+
+    // Owner, 7 Dec: a channel put down ran away when the next one was brought beside it (each step was an insert,
+    // so a whole row slid). Carrying is now a swap from the order before the lift: only two tiles change.
+    @Test fun bringingAChannelBesideAnotherLeavesItInPlace() {
+        val grid = listOf("a", "b", "c", "d", "e", "f", "g", "h")
+        // "b" was put at 1; "g" (6) is carried up a row to 2: "b" stays at 1.
+        assertEquals(listOf("a", "b", "g", "d", "e", "f", "c", "h"), grid.withSwapped(6, 2))
+    }
+
+    @Test fun onlyTheTwoTilesChange() {
+        val grid = listOf("a", "b", "c", "d", "e", "f", "g", "h")
+        assertEquals(6, grid.zip(grid.withSwapped(7, 0)).count { it.first == it.second })
+    }
 }

@@ -125,6 +125,7 @@ import com.streamtv.data.ChannelKind
 import com.streamtv.data.kind
 import com.streamtv.data.hasFavorite
 import com.streamtv.data.inFavoriteOrder
+import com.streamtv.data.withSwapped
 import com.streamtv.data.detectedLanguage
 import com.streamtv.data.EpgProgram
 import com.streamtv.data.Episode
@@ -2150,7 +2151,7 @@ private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusReque
 /** How many tiles fit in a row of the channel grid, as last measured (a grid shown again starts from it). */
 private object GridColumns { var last = 4 }
 
-@OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ChannelGrid(
     channels: List<Channel>, title: String, programs: List<EpgProgram>, favorites: Set<String>, model: MainViewModel,
@@ -2284,6 +2285,8 @@ private fun ChannelGrid(
     }
     // While a favourite is moved, the grid shows the order as it is being made.
     var liftOrder by remember(liftKey) { mutableStateOf(if (liftKey != null) channels.map { it.key } else null) }
+    // The order before the lift: each step shows the carried favourite swapped with the one under it, from this.
+    val liftBase = remember(liftKey) { liftOrder }
     val shownChannels = remember(liftOrder, channels) {
         liftOrder?.let { keys -> val byKey = channels.associateBy { it.key }; keys.mapNotNull { byKey[it] } } ?: channels
     }
@@ -2327,8 +2330,9 @@ private fun ChannelGrid(
                 else -> 0
             }
             val to = (at + step).coerceIn(0, keys.lastIndex)
-            if (at >= 0 && to != at) {
-                liftOrder = keys.toMutableList().apply { add(to, removeAt(at)) }
+            val from = liftBase?.indexOf(liftKey) ?: -1
+            if (at >= 0 && from >= 0 && to != at) {
+                liftOrder = liftBase!!.withSwapped(from, to)
                 pageScope.launch {
                     withFrameNanos { }
                     runCatching { tileFocus[liftKey]?.requestFocus() }
@@ -2396,8 +2400,6 @@ private fun ChannelGrid(
                 val wiggling = wiggle != null && (lifted || channel.key == focusedKey)
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outAbove) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
-                    // The others make room as it passes.
-                    .then(if (arranging) Modifier.animateItemPlacement() else Modifier)
                     .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle?.value ?: 0f } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }

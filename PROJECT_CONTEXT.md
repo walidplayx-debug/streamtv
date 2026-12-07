@@ -117,9 +117,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (4) — Owner's video: a channel just put down slid away when the next was brought beside it (each step was an
+  insert, a whole row slid; the "make room" slide also looked messy). Carrying is now a **swap** from the order before the
+  lift (`withSwapped`, tested in `FavoriteOrderTest`): only the carried tile and the one under it change; no slide.
 - 8 Dec (3) — Owner's notes (photos, iPhone video, remote photo): **Move** in Favourites is now an arranging mode like a
   phone's home screen: it stays on; the focused tile wiggles (no green frame); OK lifts it (bigger, on a shadow), arrows
-  carry it while the others slide to make room (`animateItemPlacement`), OK puts it down, Back cancels that move; Back or
+  carry it (since 8 Dec (4) by swapping, see above), OK puts it down, Back cancels that move; Back or
   **Done** in the panel ends it (`ArrangeHelp` in `FlipCard.kt`: a drawing of his remote's ring, lit where to press,
   formal Arabic). The panel's content now **pushes across** sideways instead of fading (`PanelSwap`), and the **PIN**
   asked from the options (lock, hide) is typed **inside the panel** (`PanelPin`), Live TV and Search. Not seen on the TV.
