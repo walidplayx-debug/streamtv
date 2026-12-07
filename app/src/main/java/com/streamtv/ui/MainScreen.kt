@@ -596,12 +596,12 @@ private fun TabSquare(item: String, open: Boolean, coloured: Boolean, named: Boo
     val colour = TabColours.getValue(item)
     // Search's white needs dark ink.
     val lit = open && coloured
-    val ink = if (lit) (if (colour.luminance() > .6f) Color(0xFF141416) else White) else if (focused || open) White else White.copy(alpha = .65f)
+    // A tab in focus turns white with a dark icon and lifts on a shadow (owner, 7 Dec: the light focus was missed).
+    val ink = if (lit) (if (colour.luminance() > .6f) Color(0xFF141416) else White) else if (focused) Color(0xFF141416) else if (open) White else White.copy(alpha = .65f)
     Row(
-        // The open tab in focus grows a little on a shadow (owner, 7 Dec), no frame.
-        modifier.height(36.dp).zIndex(if (focused) 1f else 0f).scale(if (pressed) .95f else if (open && focused) 1.08f else 1f)
-            .then(if (open && focused) Modifier.shadow(8.dp, shape) else Modifier).clip(shape)
-            .background(if (lit) colour else White.copy(alpha = if (focused) .26f else .07f))
+        modifier.height(36.dp).zIndex(if (focused) 1f else 0f).scale(if (pressed) .95f else if (focused) 1.08f else 1f)
+            .then(if (focused) Modifier.shadow(8.dp, shape) else Modifier).clip(shape)
+            .background(if (lit) colour else if (focused) White else White.copy(alpha = .07f))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = if (named) 8.dp else 0.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically

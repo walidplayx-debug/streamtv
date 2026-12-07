@@ -29,7 +29,8 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **Background (owner, 7 Dec):** grey lit from the middle (`pageBackdrop`) everywhere. No theme or "blur" backgrounds.
 - **No top bar (owner, 7 Dec):** each page has a black glass side panel (`GlassPanel`) with the tabs as soft
   squares at its top; the open one stretched, in its own colour (`TabColours`) only while the focus is on the tabs;
-  OK changes page, focus only lightens. The panel is drawn ×1.1 (owner's "zoom"), side margins 33 dp.
+  OK changes page; a tab in focus turns white with a dark icon and lifts (owner, 8 Dec). The panel is drawn ×1.1
+  (owner's "zoom"), side margins 33 dp. On Live TV the panel turns over to a channel's options (long OK), same size.
 - **No decorative animation.** The opening is the still wordmark with three mint dots lighting in
   turn while loading. A movement that stutters on a TV is worse than none.
 - **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing".
