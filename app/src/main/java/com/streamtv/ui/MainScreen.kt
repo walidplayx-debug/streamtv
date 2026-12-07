@@ -178,6 +178,16 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     // stays in its place; the order is taken again when Search is opened anew.
     val historyOrder = remember { mutableStateOf<List<String>?>(null) }
     SideEffect { if (state.tab != "Search") historyOrder.value = null }
+    // Search keeps what was typed while a result plays (owner, 8 Dec: back from a channel the results were gone and
+    // had to be typed again): the words are put back if they went missing on the way.
+    val typedSearch = remember { arrayOf("") }
+    val wasPlaying = remember { booleanArrayOf(false) }
+    if (state.tab == "Search" && !state.playing) {
+        if (state.searchText.isNotEmpty()) typedSearch[0] = state.searchText
+        else if (wasPlaying[0] && typedSearch[0].isNotEmpty()) { val back = typedSearch[0]; SideEffect { model.setSearchText(back) } }
+        else typedSearch[0] = ""
+    }
+    wasPlaying[0] = state.playing
     // Looks for a newer version now and then, for the red mark on Settings.
     // Only while the app is on screen: nothing runs after Home.
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
@@ -2707,12 +2717,12 @@ private fun SearchContent(
         }
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = appear.value; translationY = (1f - appear.value) * 24f }) {
-            // No filter tabs: one search over everything, the results start at the top.
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // No filter tabs: one search over everything. The tiles start at the top, level with Live TV's (owner,
+            // 8 Dec: a line above pushed them down and cut the fifth row); the line shows only when there are none.
+            if (matches.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                Text(if (q.isNotEmpty()) "${matches.size} ${t("results")}" else if (matches.isNotEmpty()) t("Watch history") else t("Start typing to search"), color = Muted, fontSize = 16.sp, maxLines = 1)
+                Text(if (q.isNotEmpty()) "${matches.size} ${t("results")}" else t("Start typing to search"), color = Muted, fontSize = 16.sp, maxLines = 1)
             }
-            Spacer(Modifier.height(10.dp))
             if (matches.isNotEmpty()) ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onOpen = { channel ->
                     // The player's side list is then the channel's own section in the chosen grouping
                     // (its country, language, genre or category), not the search results.
