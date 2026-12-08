@@ -191,10 +191,11 @@ internal fun categoryLanguage(group: String, names: List<String>): String? {
     var arabic = 0; var cyrillic = 0; var latin = 0
     for (name in names) {
         val letter = name.firstOrNull { it.isLetter() } ?: continue
-        when (Character.UnicodeScript.of(letter.code)) {
-            Character.UnicodeScript.ARABIC -> arabic++
-            Character.UnicodeScript.CYRILLIC -> cyrillic++
-            Character.UnicodeScript.LATIN -> latin++
+        // Letter ranges, not Character.UnicodeScript (Android 7 and up only).
+        when (letter) {
+            in '\u0600'..'\u06FF', in '\u0750'..'\u077F' -> arabic++
+            in '\u0400'..'\u04FF' -> cyrillic++
+            in 'A'..'Z', in 'a'..'z', in '\u00C0'..'\u024F' -> latin++
             else -> Unit
         }
     }
