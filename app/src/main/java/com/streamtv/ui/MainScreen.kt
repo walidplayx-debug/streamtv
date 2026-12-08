@@ -2602,7 +2602,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
                 if (it.isFocused) {
                     onFocus()
                     // In a long list, first the tip on getting around it quickly.
-                    if (!(bigList && Hints.offer(context, "biglist", "So many channels? CH+ / CH− jump 16 at a time, or type the channel number", HintPlace.UnderGrid)))
+                    if (!(bigList && Hints.offer(context, "biglist", "So many channels? CH+ / CH− jump 20 at a time, or type the channel number", HintPlace.UnderGrid)))
                         Hints.offer(context, "channel_options", "Hold OK to add the channel to favourites, lock, hide or rename it", HintPlace.UnderGrid)
                 }
             }
