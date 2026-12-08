@@ -53,7 +53,7 @@ object LogoIndex {
             if (!channel.logo.isNullOrBlank() && channel.logo !in stand) channel
             else {
                 val url = answers.getOrPut(channel.key) { lookup(channel) ?: None }
-                if (url == None) channel else channel.copy(logo = url)
+                if (url == None) channel else channel.copy(logo = url).also { it.kindCache = channel.kindCache }
             }
         }
     }

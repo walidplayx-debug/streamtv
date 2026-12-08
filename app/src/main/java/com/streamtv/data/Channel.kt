@@ -1,5 +1,7 @@
 package com.streamtv.data
 
+// Immutable for Compose: the one var below is only a remembered result, never part of what the channel is.
+@androidx.compose.runtime.Immutable
 data class Channel(
     val id: String, val name: String, val url: String, val logo: String? = null,
     val group: String = "Other", val country: String = "", val language: String = "",
@@ -12,6 +14,8 @@ data class Channel(
 ) {
     /** Unique per playlist entry: several streams may share one tvg-id. */
     val key: String get() = "$id|$url"
+    /** [kind], worked out once: lists of 300 000 entries asked it again and again on the screen's thread (owner, 8 Dec). */
+    internal var kindCache: ChannelKind? = null
 }
 
 /**
@@ -60,9 +64,13 @@ private val videoFileExtensions = listOf(".mp4", ".mkv", ".avi", ".mov", ".m4v",
 private val episodeMarker = Regex("""\bS\d{1,2}\s?E\d{1,3}\b""", RegexOption.IGNORE_CASE)
 
 /** Playlists mix live channels with on-demand files; tell them apart by the stream address. */
-fun Channel.kind(): ChannelKind {
-    val path = url.substringBefore("|").substringBefore("?").lowercase()
+fun Channel.kind(): ChannelKind = kindCache ?: kindOf(this).also { kindCache = it }
+
+private fun kindOf(channel: Channel): ChannelKind {
+    val path = channel.url.substringBefore("|").substringBefore("?").lowercase()
     val file = videoFileExtensions.any { path.endsWith(it) }
+    val name = channel.name
+    val onDemand = channel.onDemand
     return when {
         // A series title (see Series.kt): opens on its seasons, never played itself.
         path.startsWith(ShowScheme) -> ChannelKind.Series

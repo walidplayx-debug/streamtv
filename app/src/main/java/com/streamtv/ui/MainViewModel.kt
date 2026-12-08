@@ -123,7 +123,7 @@ internal fun groupLogoKey(group: String, picture: String) = "group:$group|$pictu
 private fun personal(channel: Channel, names: Map<String, String>, picked: Map<String, String>, original: String? = null): Channel {
     val name = names[channel.key]
     val logo = picked[channel.key] ?: original?.let { picked[groupLogoKey(channel.group, it)] }
-    return if (name == null && logo == null) channel else channel.copy(name = name ?: channel.name, logo = logo ?: channel.logo)
+    return if (name == null && logo == null) channel else channel.copy(name = name ?: channel.name, logo = logo ?: channel.logo).also { it.kindCache = channel.kindCache }
 }
 
 /**
@@ -195,6 +195,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (url.startsWith("local://")) withContext(Dispatchers.IO) {
             M3uParser.parse(File(playlistDirectory, url.removePrefix("local://")).reader())
                 .also { require(it.isNotEmpty()) { "The saved M3U file contains no playable channels" } }
+                .onEach { it.kind() }
         } else repository.load(url)
     /** What the screens see: the raw state with hidden channels removed and custom names applied. */
     val state: StateFlow<TvState> = _state.map { raw ->
@@ -233,12 +234,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // (It used to be downloaded again at every start, before anything could be watched.)
             // Fast start (owner, 8 Dec: a playlist of 300 000 entries kept the opening screen up for minutes): the live
             // channels first, then the whole list (films and series) read in the background while the viewer watches.
-            val live = withContext(Dispatchers.IO) { dao.getLive().map { it.toChannel() } }
-            val cached = live.ifEmpty { withContext(Dispatchers.IO) { dao.getAll().map { it.toChannel() } } }
+            val live = withContext(Dispatchers.IO) { dao.getLive().map { it.toChannel().also { c -> c.kind() } } }
+            val cached = live.ifEmpty { withContext(Dispatchers.IO) { dao.getAll().map { it.toChannel().also { c -> c.kind() } } } }
             if (cached.isNotEmpty() && _state.value.channels.isEmpty()) {
                 _state.value = _state.value.copy(channels = cached, selected = cached.lastWatched(lastChannelId) ?: cached.firstOrNull(), restLoading = live.isNotEmpty())
                 if (live.isNotEmpty()) viewModelScope.launch {
-                    val all = runCatching { withContext(Dispatchers.IO) { dao.getAll().map { it.toChannel() } } }.getOrElse { emptyList() }
+                    val all = runCatching { withContext(Dispatchers.IO) { dao.getAll().map { it.toChannel().also { c -> c.kind() } } } }.getOrElse { emptyList() }
                     // Only if nothing replaced the list meanwhile (another playlist chosen, a reload).
                     if (all.size > live.size && _state.value.channels === live) {
                         _state.value = _state.value.copy(channels = all, selected = _state.value.selected ?: all.lastWatched(lastChannelId))
@@ -486,7 +487,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             ?: error("Unable to open the selected M3U file")
                         val channels = M3uParser.parse(file.reader()).also {
                             require(it.isNotEmpty()) { "The selected file contains no playable M3U channels" }
-                        }
+                        }.onEach { it.kind() }
                         Triple(channels, name, fileName)
                     } catch (e: Throwable) {
                         file.delete()

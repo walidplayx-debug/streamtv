@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (26) — Owner: with the big list, Settings and Back stopped answering after the fast start. `Channel.kind()` is now
+  worked out once per channel (`kindCache`, carried over by the logo/name copies; `Channel` marked `@Immutable` so
+  Compose still skips) and warmed up off the screen's thread where lists are read (start, file import, local file):
+  300 000 `kind()` calls on the screen's thread (Live list, Settings counts) froze it when the full list arrived.
 - 8 Dec (25) — TEMPORARY **Settings › Playlist › Channel names: Tidy / As sent** (`RawNames` in `ProviderNames.kt`,
   SharedPreferences "raw_names"): "As sent" shows tiles with the provider's own names (no tidying, labels or quality
   badges) and, grouped by provider, its categories under their own names, unfolded; order unchanged. The player's bar
