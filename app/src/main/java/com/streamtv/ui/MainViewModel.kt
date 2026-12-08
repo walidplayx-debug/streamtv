@@ -63,6 +63,8 @@ data class TvState(
     val selected: Channel? = null, val loading: Boolean = false, val error: String? = null,
     /** The name of a playlist file being imported, shown with "Loading…" until it is in the list. */
     val importing: String? = null,
+    /** At start, while the films and series of the cached playlist are still being read after its live channels. */
+    val restLoading: Boolean = false,
     val favorites: Set<String> = emptySet(), val tab: String = "Live TV", val playing: Boolean = false, val searchQuery: String = "",
     /** The list the playing channel was opened from; the player browses and zaps inside it. */
     val queue: List<Channel> = emptyList(),
@@ -229,9 +231,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // Cache first, as the big apps do: the last playlist is on screen at once, and it is
             // downloaded again only when it is old, quietly, while the viewer already watches.
             // (It used to be downloaded again at every start, before anything could be watched.)
-            val cached = withContext(Dispatchers.IO) { dao.getAll().map { it.toChannel() } }
+            // Fast start (owner, 8 Dec: a playlist of 300 000 entries kept the opening screen up for minutes): the live
+            // channels first, then the whole list (films and series) read in the background while the viewer watches.
+            val live = withContext(Dispatchers.IO) { dao.getLive().map { it.toChannel() } }
+            val cached = live.ifEmpty { withContext(Dispatchers.IO) { dao.getAll().map { it.toChannel() } } }
             if (cached.isNotEmpty() && _state.value.channels.isEmpty()) {
-                _state.value = _state.value.copy(channels = cached, selected = cached.lastWatched(lastChannelId) ?: cached.firstOrNull())
+                _state.value = _state.value.copy(channels = cached, selected = cached.lastWatched(lastChannelId) ?: cached.firstOrNull(), restLoading = live.isNotEmpty())
+                if (live.isNotEmpty()) viewModelScope.launch {
+                    val all = runCatching { withContext(Dispatchers.IO) { dao.getAll().map { it.toChannel() } } }.getOrElse { emptyList() }
+                    // Only if nothing replaced the list meanwhile (another playlist chosen, a reload).
+                    if (all.size > live.size && _state.value.channels === live) {
+                        _state.value = _state.value.copy(channels = all, selected = _state.value.selected ?: all.lastWatched(lastChannelId))
+                    }
+                    _state.value = _state.value.copy(restLoading = false)
+                }
             }
             // While the opening screen shows: the tiles' names kept from before, and the logo index
             // (it changes logos, so the grid would otherwise be worked out again a moment later).

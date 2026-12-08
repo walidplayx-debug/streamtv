@@ -12,6 +12,14 @@ interface ChannelDao {
      *  observing it kept a second copy of every channel alive. */
     @Query("SELECT * FROM channels ORDER BY rowid")
     suspend fun getAll(): List<ChannelEntity>
+    /** Only the live channels of the cached playlist, in its order: read first at start so the screen opens in
+     *  seconds, while the films and series (most of a big playlist) are read after (owner, 8 Dec). The same tests as
+     *  [kind], in SQL; the whole list read next settles any it gets wrong. */
+    @Query("""SELECT * FROM channels WHERE onDemand = 0 AND url NOT LIKE 'stv-show:%' AND url NOT LIKE '%/movie/%'
+        AND url NOT LIKE '%/movies/%' AND url NOT LIKE '%/series/%' AND url NOT LIKE '%.mp4%' AND url NOT LIKE '%.mkv%'
+        AND url NOT LIKE '%.avi%' AND url NOT LIKE '%.mov%' AND url NOT LIKE '%.m4v%' AND url NOT LIKE '%.wmv%'
+        AND url NOT LIKE '%.flv%' ORDER BY rowid""")
+    suspend fun getLive(): List<ChannelEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<ChannelEntity>)
     @Query("DELETE FROM channels")

@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (24) — **Fast start** (owner: "necessary"): the cached playlist's live channels are read first (`ChannelDao.getLive`,
+  the `kind` tests in SQL) and shown; the whole list is read after in the background and replaces it if nothing else did
+  (`restLoading` in `TvState`; Movies/Series show "Loading…" meanwhile instead of "nothing here"). A playlist with no live
+  channels reads the whole list at once, as before. Not yet seen on the TV.
 - 8 Dec (23) — Batch of five from the big-data test (`stv-big-test.m3u`, ~300k entries, loaded fine via Phone in ~3 min):
   (1) Movies/Series titles, genres, folders and top rated are worked out on `Dispatchers.Default` (`libraryOf`,
   `Library`, kept per page in `Memo` "library:<kind>"); the page shows the panel and "Loading…" meanwhile — the Series
@@ -270,8 +274,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - 534 — Light tile at dark share 0.25; diagnostic numbers removed; Playlist page back to top.
 
 ## 6. Problems not solved or not confirmed
-- **Very big playlists start slowly** (owner, 8 Dec, 300k entries): every start reads the whole Room cache
-  (`dao.getAll()`) before anything shows, and a `local://` file is parsed again when the cache is empty. Not changed yet.
+- **Very big playlists:** since 8 Dec (24) the live channels show first; the rest still takes minutes to read in the
+  background on a TV, and after each app update the tile names of big lists are worked out again.
 - **Screen edges:** side margins are 33 dp (Android TV's safe area is 48): the owner should say if anything is cut on his TV.
 - **Redesign not yet like the mockups:** search results are one grid (mockup grouped channels / movies / series). Open region's fixed heading not tested on real data.
 - **Not confirmed on the TV:** the previous/next episode buttons, the series folders, the background name work on a big list (section 5); 534–537 (section 5b). The film bar's preview picture was removed on 4 Dec (`e55dba9`).

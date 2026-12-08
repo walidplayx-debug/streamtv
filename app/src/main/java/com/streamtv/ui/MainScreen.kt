@@ -1249,7 +1249,8 @@ private fun LibraryContent(
         Memo.put("library:$kind", state.channels, language, value = made)
         library = made
     }
-    val lib = library ?: run {
+    // Still reading the films and series after the live channels at start: "Loading…", not "nothing here".
+    val lib = library?.takeUnless { it.titles.isEmpty() && state.restLoading } ?: run {
         // Meanwhile the panel and its tabs stay, with a word where the posters will be.
         CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
             Row(Modifier.fillMaxSize()) {
