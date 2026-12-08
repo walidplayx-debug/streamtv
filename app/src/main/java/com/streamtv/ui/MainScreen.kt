@@ -1019,7 +1019,6 @@ private fun LiveContent(
                     val lifted = moving == item.token
                     val head = regionHeads[item.token]
                     val flagLead: (@Composable () -> Unit)? = item.flag?.let { code -> { CountryFlag(code) } }
-                    val blankLead: @Composable () -> Unit = { Text("▸", color = Color.Transparent, fontSize = 15.sp) }
                     Column(Modifier.onFocusChanged { if (it.hasFocus) centreKey = item.token }) {
                     // A region's own row: OK opens it (and closes the one open) or closes it. CH+ / CH− land here.
                     head?.takeIf { !drilled }?.let { region ->
@@ -1107,7 +1106,8 @@ private fun LiveContent(
                             }
                         },
                         // An entry of no region among the regions ("Others") lines up with their names: an unseen triangle in front.
-                        leading = flagLead ?: blankLead.takeIf { head == null && !drilled && regionHeads.isNotEmpty() },
+                        // No room kept for an unseen ▸: the names line up with "All channels" above (owner, 8 Dec).
+                        leading = flagLead,
                         onFocus = {
                             val at = shown.indexOf(item)
                             focusedSection[0] = at
