@@ -116,6 +116,16 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (29) — Second batch of five (evening): (1) side list rows under BY CATEGORY line up with "All channels" (no
+  unseen ▸ kept in front; only region rows have one). (2–3) **Shared provider picture** (OSN on every OSN tile): when
+  the label would not fit on one line, the picture goes small top-start and the label is written large and whole
+  (`FittedName(whole = true)`); own logos and short labels (Alwan "1", "F1") unchanged; HD/4K badge moves beside the
+  small picture. (4) **Opening:** always its own darker grey (`Backdrops.drawOpening`, not the chosen backdrop), a thin
+  mint line under the wordmark fills while loading (fast, then slower to 90%, full when ready) instead of the dots
+  (the owner had turned a filling line down on 5 Dec; he asked for it now). (5) **Responsiveness:** a section's tile
+  names work waits 200 ms (passed-through sections start nothing) and stops at the next group once the section is left
+  (`tileNames(checkpoint)`, tested); label/badge regexes made once. Owner's question: the big test file is slow because
+  of its size (~300k entries), not because its links are dead. Not seen on the TV.
 - 8 Dec (28) — Batch of five (owner's TV notes, evening): (1) CH turns a whole page of 20 (5 rows; was 4 rows), tip
   says 20. (2–3) Settings › Playlist › Phone: the phone's page offers **File / M3U link / Xtream** (fields + Send; a
   link or login is added and loaded like one typed on the TV, `POST /link`, `PhoneSent`), in the **phone's language**
@@ -362,7 +372,7 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Latest push: 8 Dec (28). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
+Latest push: 8 Dec (29). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
 the phone with Settings › Playlist › Phone): it loads, opens fast on Live TV, Series no longer freezes.
 Waiting on the owner for:
 - how 618+ behaves with the big list (Settings and Back answering while films and series load);
