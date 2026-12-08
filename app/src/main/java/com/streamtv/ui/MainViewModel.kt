@@ -445,10 +445,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPlaylistName(value: String) { _state.value = _state.value.copy(playlistName = value) }
     fun setError(value: String) { _state.value = _state.value.copy(error = value) }
-    fun importPlaylist(uri: Uri) {
+    /** A file another app opened with STV ("Open with"): imported under the file's own name. */
+    fun importOpened(uri: Uri) {
+        val shown = runCatching {
+            getApplication<Application>().contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment
+        importPlaylist(uri, shown?.substringAfterLast('/')?.substringBeforeLast('.')?.takeIf { it.isNotBlank() })
+    }
+    fun importPlaylist(uri: Uri, fileName: String? = null) {
         startPlaylistJob {
             _state.value = _state.value.copy(loading = true, error = null)
-            val name = _state.value.playlistName.trim().ifBlank { "Imported playlist ${_state.value.playlists.size + 1}" }
+            val name = fileName ?: _state.value.playlistName.trim().ifBlank { "Imported playlist ${_state.value.playlists.size + 1}" }
             runCatching {
                 // Reading, parsing and writing a large file must not freeze the screen: all of it
                 // happens here, off the main thread (the file used to be read on the main thread).

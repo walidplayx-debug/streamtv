@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (20) — **"Open with" STV** for M3U files (owner's TV has no file picker: Settings › File gives the system's "no app
+  can do this"): VIEW intent filters (mpegurl types, and `.m3u`/`.m3u8` paths), `launchMode="singleTask"` so the running
+  app takes it (`onNewIntent`), `importOpened` names the playlist after the file. For his big-data test file
+  `stv-big-test.m3u` (~300k entries, 95 MB, stream addresses blanked to test.invalid; sent in chat, downloaded on the TV
+  with BrowseHere). Expect memory trouble on the TV with it (~300 MB of strings); the result is the test.
 - 8 Dec (19) — Search: each new search starts its grid at the first row (`key(q)` around its `ChannelGrid`; the lazy
   grid kept its place by the first tile in view, which in the new results sat lower). Owner's video.
 - 8 Dec (18) — Owner's batch of three: (1) after a channel's options close (Back, idle, or an option such as favourite,

@@ -1,4 +1,5 @@
 package com.streamtv
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
 import androidx.activity.ComponentActivity
@@ -27,6 +28,8 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
         // Settings › Backgrounds: the backdrop kept (one from an older, longer list falls back to the grey).
         com.streamtv.ui.Backdrops.chosen = getSharedPreferences("backdrop", MODE_PRIVATE).getInt("chosen", 0).takeIf { it < com.streamtv.ui.Backdrops.count } ?: 0
+        // Opened from another app's "Open with" on an M3U file: added as a new playlist (once, not again on a restore).
+        if (savedInstanceState == null) openFile(intent)
         setContent {
             StreamTheme {
                 // Layout direction follows the language chosen in the app, not the TV's system language.
@@ -43,6 +46,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFile(intent)
+    }
+    private fun openFile(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) intent.data?.let { model.importOpened(it) }
     }
     override fun onStart() {
         super.onStart()
