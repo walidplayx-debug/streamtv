@@ -2829,7 +2829,7 @@ private fun SettingsContent(
         "Sleep timer" to if (state.sleepAt > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(state.sleepAt)) else t("Off"),
         "Language" to (AppLanguages.firstOrNull { it.first == state.language }?.second ?: ""),
         "Parental control" to t(if (state.pinSet) "Set" else "Not set"),
-        "Backgrounds" to (Backdrops.chosen + 1).toString()
+        "Backgrounds" to t(Backdrops.names[Backdrops.chosen])
     )
     // Layout A (owner, 7 Dec): the sections and their values in the glass panel; the section under
     // the remote shows its page beside it. OK (or the side arrow) goes into the page; Back returns to its row.
@@ -3078,18 +3078,18 @@ private fun SettingsContent(
                     }
                     Spacer(Modifier.height(24.dp))
                 }
-                // TEMPORARY (owner, 7 Dec): ten backdrops to try on the TV; OK on one puts it behind every page at once.
+                // Live (owner's pick 4 of 4, 8 Dec): moving over a name puts that backdrop behind the whole screen at once;
+                // OK keeps it; leaving the list without OK (Back, a tab) brings back the one kept.
                 "Backgrounds" -> {
                     val context = LocalContext.current
-                    ChoiceFrame {
-                        for (row in 0 until 2) {
-                            Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                for (i in row * 5 until row * 5 + 5) {
-                                    BackdropSwatch(i, Backdrops.chosen == i, Modifier.weight(1f)) {
-                                        Backdrops.chosen = i
-                                        context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
-                                    }
-                                }
+                    var kept by remember { mutableIntStateOf(Backdrops.chosen) }
+                    DisposableEffect(Unit) { onDispose { Backdrops.chosen = kept } }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Column(Modifier.width(320.dp).onFocusChanged { if (!it.hasFocus) Backdrops.chosen = kept }) {
+                            for (i in 0 until Backdrops.count) BackdropRow(i, kept == i, onFocus = { Backdrops.chosen = i }) {
+                                kept = i
+                                Backdrops.chosen = i
+                                context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
                             }
                         }
                     }
@@ -3103,25 +3103,25 @@ private fun SettingsContent(
     }
 }
 
-/** A small picture of one backdrop with its number; the ring says which one is behind the pages. */
+/** One backdrop in Settings › Backgrounds: a small picture of it and its name; the ring says which one is kept. */
 @Composable
-private fun BackdropSwatch(which: Int, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        modifier.height(72.dp).zIndex(if (focused) 1f else 0f).scale(if (pressed) .95f else if (focused) 1.08f else 1f).clip(shape)
-            .drawBehind { Backdrops.draw(this, which) }
-            .border(if (focused) 2.dp else 1.dp, White.copy(alpha = if (focused) .9f else .16f), shape)
-            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+    Row(
+        modifier.fillMaxWidth().padding(vertical = 2.dp).height(44.dp).clip(CircleShape)
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .04f)))
+            .border(1.dp, White.copy(alpha = if (focused) .4f else .1f), CircleShape)
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }.clickable(onClick = press)
+            .padding(start = 8.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // All backdrops are dark now (the light one was replaced, owner 8 Dec): white ink.
-        val ink = White
-        Row(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            RadioMark(chosen, ink = ink, size = 14.dp)
-            Spacer(Modifier.width(6.dp))
-            Text("${which + 1}", color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        }
+        val swatch = RoundedCornerShape(14.dp)
+        Box(Modifier.size(width = 46.dp, height = 28.dp).clip(swatch).drawBehind { Backdrops.draw(this, which) }.border(1.dp, White.copy(alpha = .2f), swatch))
+        Spacer(Modifier.width(12.dp))
+        Text(t(Backdrops.names[which]), Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 17.sp,
+            fontWeight = if (kept) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        RadioMark(kept, ink = if (focused) OnFocus else null, size = 14.dp)
     }
 }
 

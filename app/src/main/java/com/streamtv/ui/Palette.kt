@@ -9,11 +9,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import com.streamtv.R
+import kotlin.math.sin
 
 /** The app's colours, in one place. Screens read them through [ActivePalette]. */
 data class StvPalette(
@@ -126,25 +126,33 @@ internal fun paletteWithFocus(hue: String, shade: Int): StvPalette {
 fun Modifier.pageBackdrop(): Modifier = drawBehind { Backdrops.draw(this, Backdrops.chosen) }
 
 /**
- * TEMPORARY (owner, 7 Dec): ten backdrops to try on the TV from Settings › Backgrounds; the section
- * goes once he has chosen. Colours, soft blurs and (owner, 8 Dec) three night photos; no movement. 0 is the grey above.
+ * The backdrops to choose from in Settings › Backgrounds (owner, 8 Dec: the section stays, with the ones picked).
+ * Colours, soft blurs and layered waves only; no photos (owner: pictures did not suit the app), no movement. 0 is the grey above.
  */
 object Backdrops {
-    const val count = 10
+    /** Their names in Settings, in this order. */
+    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Coffee", "Dusk", "Clouds", "Steel")
+    val count = names.size
     var chosen by mutableIntStateOf(0)
-    /** Set by MainActivity: the photos are read from the app's resources the first time one is drawn. */
-    var resources: android.content.res.Resources? = null
-    private val pictures = HashMap<Int, androidx.compose.ui.graphics.ImageBitmap?>()
 
-    // A night photo filling the space (cut to its shape from the middle), darkened so tiles and words stay clear.
-    private fun DrawScope.photo(id: Int) {
-        val picture = pictures.getOrPut(id) { resources?.let { android.graphics.BitmapFactory.decodeResource(it, id)?.asImageBitmap() } }
-            ?: return drawRect(Color(0xFF101114))
-        val fit = maxOf(size.width / picture.width, size.height / picture.height)
-        val w = (size.width / fit).toInt().coerceAtMost(picture.width); val h = (size.height / fit).toInt().coerceAtMost(picture.height)
-        drawImage(picture, IntOffset((picture.width - w) / 2, (picture.height - h) / 2), IntSize(w, h),
-            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
-        drawRect(Color.Black.copy(alpha = .45f))
+    // Four layers of slow waves rising toward the bottom, drawn the same at any size (owner's pick, 8 Dec).
+    private fun DrawScope.waves(ground: Brush, layers: List<Color>) {
+        drawRect(ground)
+        val scale = size.width / 1280f
+        layers.forEachIndexed { k, colour ->
+            val base = size.height * (.45f + k * .14f)
+            drawPath(Path().apply {
+                moveTo(0f, size.height)
+                var x = 0f
+                while (x <= size.width + 8f) {
+                    val p = x / scale
+                    lineTo(x, base + (28f * sin(p / 170f + k * 1.3f) + 14f * sin(p / 63f + k)) * scale)
+                    x += 8f
+                }
+                lineTo(size.width, size.height)
+                close()
+            }, colour)
+        }
     }
 
     private fun DrawScope.lit(centre: Color, middle: Color, edge: Color) = drawRect(Brush.radialGradient(
@@ -158,25 +166,20 @@ object Backdrops {
 
     fun draw(scope: DrawScope, which: Int) = with(scope) {
         when (which) {
-            // Owner, 8 Dec: 1 (the grey) and 9 stay; 2, 4, 6 and 7 replaced by a strong red and three night photos.
-            // Strong red running down into black.
-            1 -> drawRect(Brush.linearGradient(0f to Color(0xFF8E1119), .45f to Color(0xFF3A0A0E), 1f to Color(0xFF080607),
-                start = Offset.Zero, end = Offset(size.width * .45f, size.height)))
             // Charcoal with a warm amber glow in a corner.
-            2 -> { drawRect(Color(0xFF1E1C1B)); cloud(Color(0xFFC9822E).copy(alpha = .35f), .85f, .85f, .6f) }
-            // A snowy mountain under the stars (photo, Unsplash).
-            3 -> photo(R.drawable.backdrop_mountain)
+            1 -> { drawRect(Color(0xFF1E1C1B)); cloud(Color(0xFFC9822E).copy(alpha = .35f), .85f, .85f, .6f) }
+            // Navy waves.
+            2 -> waves(SolidColor(Color(0xFF121826)), listOf(Color(0xFF1A2336), Color(0xFF1F2B42), Color(0xFF24334E), Color(0xFF2A3B5A)))
             // Near black under a soft spotlight from above.
-            4 -> { drawRect(Color(0xFF0E0E10)); cloud(Color.White.copy(alpha = .16f), .5f, 0f, .7f) }
-            // A city's lights at night (photo, Unsplash).
-            5 -> photo(R.drawable.backdrop_city)
-            // Moonlight on the sea (photo, Unsplash).
-            6 -> photo(R.drawable.backdrop_sea)
+            3 -> { drawRect(Color(0xFF0E0E10)); cloud(Color.White.copy(alpha = .16f), .5f, 0f, .7f) }
+            // Coffee waves.
+            4 -> waves(Brush.verticalGradient(listOf(Color(0xFF1A1411), Color(0xFF241B16))), listOf(Color(0xFF2E231D), Color(0xFF382A22), Color(0xFF433228), Color(0xFF4E3A2E)))
             // Dusk: blue and green clouds on the dark.
-            7 -> { drawRect(Color(0xFF0D1420)); cloud(Color(0xFF2E7FA8).copy(alpha = .40f), .25f, .35f, .5f); cloud(Color(0xFF2FA37A).copy(alpha = .30f), .7f, .6f, .5f) }
-            8 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
+            5 -> { drawRect(Color(0xFF0D1420)); cloud(Color(0xFF2E7FA8).copy(alpha = .40f), .25f, .35f, .5f); cloud(Color(0xFF2FA37A).copy(alpha = .30f), .7f, .6f, .5f) }
+            // Blue and silver clouds on grey.
+            6 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
             // Calm steel blue, darker at the edges.
-            9 -> lit(Color(0xFF45566E), Color(0xFF3A495E), Color(0xFF232C38))
+            7 -> lit(Color(0xFF45566E), Color(0xFF3A495E), Color(0xFF232C38))
             else -> lit(Color(0xFF555558), Color(0xFF3A3A3D), Color(0xFF242426))
         }
     }

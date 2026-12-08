@@ -28,7 +28,8 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 
 - **Channel tiles take a colour that lets the logo show.** People find channels by logo, not by
   long names; keep the tiles as they are.
-- **Background (owner, 7 Dec):** grey lit from the middle (`pageBackdrop`) everywhere. No theme or "blur" backgrounds.
+- **Background (owner, 7–8 Dec):** grey lit from the middle (`pageBackdrop`) by default; Settings › Backgrounds offers the
+  drawn backdrops he picked (live preview, OK keeps). **No photos** (owner, 8 Dec: they did not suit the app).
 - **No top bar (owner, 7 Dec):** each page has a black glass side panel (`GlassPanel`) with the tabs as soft
   squares at its top; the open one stretched, in its own colour (`TabColours`) only while the focus is on the tabs;
   OK changes page; a tab in focus turns white with a dark icon and lifts (owner, 8 Dec). The panel is drawn ×1.1

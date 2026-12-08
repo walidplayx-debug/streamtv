@@ -36,7 +36,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
 ## 3. Identity and look (built, settled by the owner: do not undo)
 - **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
 - **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
-- **Background (7 Dec):** (being chosen again in the temporary Settings › Backgrounds) grey lit from the middle, `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
+- **Background (7 Dec):** grey lit from the middle by default; Settings › Backgrounds (kept, 8 Dec) offers 8 drawn backdrops (no photos), `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
 - **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, as tall as the tiles since 8 Dec (14); side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, in its `TabColours` colour (green, blue, pink, white, grey) only while the focus is on the tabs; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
@@ -109,14 +109,19 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Movies and Series:** 4 posters a row, each with its name under it and a thin watched bar; the details box under
   the list (`TitleNote`) is gone. A Home of named shelves was built and dropped the same night (owner: not nice) —
   do not bring it back unasked.
-- **TEMPORARY Settings › Backgrounds:** ten still backdrops (`Backdrops` in `Palette.kt`; SharedPreferences "backdrop"),
-  for the owner to choose on the TV. When he gives a number: make that one the `pageBackdrop`, remove the section, its
-  string and the SharedPreferences read in `MainActivity`.
+- **Settings › Backgrounds** (`Backdrops` in `Palette.kt`; SharedPreferences "backdrop"): first temporary; since 8 Dec (17)
+  it stays, see "Latest changes".
 - Note on history: three commits of that night carry a hunk of the next topic (the split by hunk went wrong); the code
   on `main` is right.
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (17) — Backgrounds settled (owner): photos and the red removed (photos "do not suit the app"; the .webp files are
+  gone), navy and coffee **waves** added (`waves` in `Backdrops`, drawn); 8 backdrops with names (Grey, Amber, Waves,
+  Spotlight, Coffee, Dusk, Clouds, Steel; 9 languages). The section stays and is **live** (owner's pick 4 of 4): a list
+  of names with a small swatch; moving over one puts it behind the whole screen, OK keeps it (ring), leaving without OK
+  brings back the kept one. A saved number past the list falls back to Grey. Owner turned down: calm plain colours,
+  blurs, dots/lines/rays, mountains/hills/dunes layers.
 - 8 Dec (16) — Settings › Parental control as shelves (owner's pick 2 of 4 pictures): Change PIN on top, then a row of
   logo tiles for Locked (OK unlocks, asks the PIN), Hidden (dim with a padlock and no names until the PIN; then OK shows
   one again, Restore all beside the heading) and Sections (pills, OK shows again). Replaces the four tabs. Not seen on the TV.
@@ -238,7 +243,6 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## 6. Problems not solved or not confirmed
 - **Big series lists may still be slow to open:** titles, shelves and genres are worked out on the main thread, and `Memo` keeps one result for Movies and Series together, so switching between them works everything out again. Not changed (the reported stall was the empty page, fixed).
-- **Backgrounds:** waiting for the owner's pick in the temporary Settings › Backgrounds (section 5c).
 - **Screen edges:** side margins are 33 dp (Android TV's safe area is 48): the owner should say if anything is cut on his TV.
 - **Redesign not yet like the mockups:** search results are one grid (mockup grouped channels / movies / series). Open region's fixed heading not tested on real data.
 - **Not confirmed on the TV:** the previous/next episode buttons, the series folders, the background name work on a big list (section 5); 534–537 (section 5b). The film bar's preview picture was removed on 4 Dec (`e55dba9`).
@@ -302,7 +306,6 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 Latest push: 8 Dec (8) in "Latest changes". Seen on the TV during the night: arranging, swap, depth (fixed after).
 Not yet seen: depth on Movies/Series, the OK ring, the empty Favourites page, Reset order's second OK. Waiting on him for:
 - how they feel; whether the wiggle, push and depth together stutter on his TV (all are short, none endless but the wiggle while arranging);
-- his pick in the temporary Settings › Backgrounds (then make it the `pageBackdrop` and remove the section);
 - the notes he kept for later; whether anything is cut at the screen's edges (side margins 33 dp).
 Ideas offered and not taken yet: back to the previous channel with one key, open the last channel on start, the
 current programme under the focused tile. The live preview in the panel was turned down.
