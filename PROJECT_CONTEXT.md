@@ -116,6 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (31) — Batch (owner said «اعمل هدول»): (1) **Series grouping:** episode markers read "S08E02", "S08 Episode 2",
+  "S02 Ep 5", "Season 3 Episode 12", "الموسم 4 الحلقة 7", "الحلقة 9" (`Shows.episodeOf`); Xtream providers that list each
+  episode as its own series ("توب شيف S08 Episode 2" in "Shows Now") become one title "stv-show:group:<name>", whose
+  page loads its members 4 at a time (`Shows.members`, `seasons()` in the view model), tested in `ShowsTest`.
+  (2) **Side lists:** the focused row's too-long name runs (`basicMarquee`, 1 s wait, slow, loops); others keep "…".
+  (3) **Film page:** never shows the film itself (same key or same name), parts then "more" as one list in `PosterGrid`
+  (whole rows, scroll bar, ▲ CH ▼; the "Other parts"/"More in" headings are gone, the line above names the focused
+  title). Not seen on the TV. 8 Dec (30) needed a build fix (Character.UnicodeScript is API 24; min is 23).
 - 8 Dec (30) — **Movies and Series by language** (owner: the provider makes lists for his audience, e.g. "Adel Imam
   films"; our fixed genres mixed Arabic and foreign titles). Side list: All / Top rated / history / favourites, then
   "BY LANGUAGE": the 10 languages with most titles (most first) + "Other"; OK on one opens it at the list's top with
@@ -381,7 +389,7 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Latest push: 8 Dec (30). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
+Latest push: 8 Dec (31). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
 the phone with Settings › Playlist › Phone): it loads, opens fast on Live TV, Series no longer freezes.
 Waiting on the owner for:
 - how 618+ behaves with the big list (Settings and Back answering while films and series load);
