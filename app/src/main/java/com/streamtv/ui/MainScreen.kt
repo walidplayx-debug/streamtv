@@ -1732,17 +1732,19 @@ private fun TitleDetails(
         }
     }
     // The film's other parts ("Rocky", "Rocky II"...), then titles of the same genre.
+    // The title itself is never among them, not even a second copy of it the provider lists elsewhere (owner, 8 Dec).
+    fun same(other: Channel) = other.key == item.key || other.name.trim().equals(item.name.trim(), ignoreCase = true)
     val parts = remember(item.key, titles) {
         val saga = MovieGenres.saga(item.name)
         if (saga == null) emptyList() else titles.filter {
-            it.key != item.key && it.name.startsWith(saga.take(4), ignoreCase = true) && MovieGenres.saga(it.name) == saga
+            !same(it) && it.name.startsWith(saga.take(4), ignoreCase = true) && MovieGenres.saga(it.name) == saga
         }.sortedBy { it.name.lowercase() }.take(24)
     }
     val more = remember(item.key, titles, parts) {
         val genre = MovieGenres.of(item)
         val skip = parts.mapTo(HashSet()) { it.key }
         titles.asSequence().filter {
-            it.key != item.key && it.key !in skip && (if (genre != null) MovieGenres.of(it) == genre else it.group == item.group)
+            !same(it) && it.key !in skip && (if (genre != null) MovieGenres.of(it) == genre else it.group == item.group)
         }.take(24).toList()
     }
     // The page eases in when a title opens.
@@ -1762,23 +1764,11 @@ private fun TitleDetails(
             PageButton("★  " + t(if (starred) "Remove from favorites" else "Add to favorites")) { onFavorite() }
         }
         Spacer(Modifier.width(28.dp))
-        val similar = if (MovieGenres.of(item) != null) t("Similar") else t("More in") + " " + t(item.group.ifBlank { "Other" })
-        LazyVerticalGrid(
-            // Five a row, so two whole rows with their names fit beside the column (owner, 8 Dec: four were cut).
-            columns = GridCells.Fixed(5),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            contentPadding = PaddingValues(start = 10.dp, top = 2.dp, end = 14.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (parts.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { GridHeading(t("Other parts")) }
-                gridItems(parts, key = { "part:" + it.key }) { other -> PosterCard(other, state.favorites.hasFavorite(other)) { onOpen(other) } }
-            }
-            if (more.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { GridHeading(similar) }
-                gridItems(more, key = { "more:" + it.key }) { other -> PosterCard(other, state.favorites.hasFavorite(other)) { onOpen(other) } }
-            }
+        // Its other parts first, the rest right after them with no gap, in the posters' own grid: whole rows only,
+        // the scroll bar and ▲ CH ▼ as on the Movies page (owner, 8 Dec: rows cut at the top, names left over them).
+        val others = remember(parts, more) { parts + more }
+        if (others.isNotEmpty()) Box(Modifier.weight(1f).fillMaxHeight()) {
+            PosterGrid(others, "page:" + item.key, state.favorites, state.positions, restoreKey = null, onRestored = {}, onOpen = onOpen)
         }
     }
 }
