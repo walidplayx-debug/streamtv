@@ -354,9 +354,12 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Latest push: 8 Dec (8) in "Latest changes". Seen on the TV during the night: arranging, swap, depth (fixed after).
-Not yet seen: depth on Movies/Series, the OK ring, the empty Favourites page, Reset order's second OK. Waiting on him for:
-- how they feel; whether the wiggle, push and depth together stutter on his TV (all are short, none endless but the wiggle while arranging);
-- the notes he kept for later; whether anything is cut at the screen's edges (side margins 33 dp).
-Ideas offered and not taken yet: back to the previous channel with one key, open the last channel on start, the
-current programme under the focused tile. The live preview in the panel was turned down.
+Latest push: 8 Dec (27). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
+the phone with Settings › Playlist › Phone): it loads, opens fast on Live TV, Series no longer freezes.
+Waiting on the owner for:
+- how 618+ behaves with the big list (Settings and Back answering while films and series load);
+- whether he wants channels told apart only by a number ordered by number ("2" before "12", e.g. شاهد وثائقية) — asked,
+  not clearly answered; not built;
+- the "fill in from the phone" idea (Xtream / M3U fields typed on the phone page, same QR) — offered, not decided;
+- Settings in one style (section 7) — postponed by him;
+- seeing on the TV: posters two whole rows + ▲ CH ▼, the import name with "Loading…", Parental shelves, backgrounds list.
