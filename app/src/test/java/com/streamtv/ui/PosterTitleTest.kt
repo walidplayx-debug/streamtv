@@ -20,6 +20,15 @@ class PosterTitleTest {
         assertEquals("Dark Part 3", posterTitle("Dark S03"))
     }
 
+    /** Owner, 8 Dec: two names, the Latin one on top, the Arabic one under it, the part as a number. */
+    @Test fun twoNamesGoOnTwoLines() {
+        assertEquals("Teşkilat 3\nالمنظمة 3", posterTitle("Teşkilat - المنظمة الجزء الثالث"))
+        assertEquals("Teşkilat 3\nالمنظمة 3", posterTitle("Teşkilat - المنظمة S03 Teşkilat"))
+        assertEquals("Teşkilat\nالمنظمة", posterTitle("Teşkilat - المنظمة"))
+        assertEquals("Daha 17\nفي السابعة عشر", posterTitle("Daha 17 - في السابعة عشر"))
+        assertEquals("Mission - Impossible", posterTitle("Mission - Impossible"))
+    }
+
     @Test fun keepsATitlesOwnName() {
         assertEquals("سبايدر مان العودة", posterTitle("سبايدر مان العودة"))
         assertEquals("Dune: Part Two", posterTitle("Dune: Part Two"))

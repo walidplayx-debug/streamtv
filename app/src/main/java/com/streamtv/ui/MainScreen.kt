@@ -1057,7 +1057,7 @@ private fun LiveContent(
                                         else -> false
                                     }
                                 },
-                            leading = { Text(if (open) (if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›" else "‹") else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = if (open) 18.sp else 15.sp) },
+                            leading = { Text(if (open) (if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›" else "‹") else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = if (open) 18.sp else 22.sp) },
                             onFocus = { focusedSection[0] = shown.indexOf(item) }
                         ) {
                             model.setOpenRegion(if (open) "" else region)
@@ -1451,7 +1451,7 @@ private fun LibraryContent(
                                         }),
                                     compact = true,
                                     leading = if (inner || row.subs.isEmpty()) null else {
-                                        { Text(if (open) "▾" else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = 15.sp) }
+                                        { Text(if (open) "▾" else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = 22.sp) }
                                     }
                                 ) {
                                     ui.search = ""
@@ -1595,7 +1595,7 @@ private fun PosterGrid(
                 // Name and group share the room before the count; a short name used to leave a gap at
                 // the row's end and pull the count inwards.
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(posterTitle(current.name), Modifier.weight(1f, fill = false), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                Text(posterTitle(current.name).replace("\n", " · "), Modifier.weight(1f, fill = false), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(12.dp))
                 val saved = positions[current.key]
@@ -1610,10 +1610,12 @@ private fun PosterGrid(
                 // Exactly two whole rows in view, names included (owner, 8 Dec: rows showed cut at the top and bottom,
                 // and the last names were cut): the posters are sized from the room, with 16 dp kept above and below
                 // for the focused poster's growth; the gaps between columns take what width is left.
-                val nameRoom = 46.dp
+                val nameRoom = if (onFocusTitle != null) 46.dp else 0.dp
                 val rowRoom = (maxHeight - 16.dp - 16.dp - 24.dp) / 2
                 val posterWidth = minOf((rowRoom - nameRoom) / 1.5f, (maxWidth - 44.dp - 90.dp) / PosterColumns)
                 val columnGap = ((maxWidth - 44.dp - posterWidth * PosterColumns) / (PosterColumns - 1)).coerceAtLeast(12.dp)
+                // Posters held back by the width leave height over: it goes between the rows, so a third never peeks.
+                val rowGap = (maxHeight - 32.dp - (posterWidth * 1.5f + nameRoom) * 2).coerceAtLeast(24.dp)
                 LazyVerticalGrid(
                     // Four posters a row, each with its name under it (owner, 7 Dec: "simple").
                     columns = GridCells.Fixed(PosterColumns),
@@ -1648,7 +1650,7 @@ private fun PosterGrid(
                     // Free room under the last row, so every row can glide up to the focus height.
                     contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 24.dp, bottom = maxHeight),
                     horizontalArrangement = Arrangement.spacedBy(columnGap),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                    verticalArrangement = Arrangement.spacedBy(rowGap)
                 ) {
                     gridItems(titles, key = { it.key }) { item ->
                         PosterCard(
@@ -2122,7 +2124,7 @@ private fun PosterFace(name: String) {
         contentAlignment = Alignment.Center
     ) {
         // Smaller on a narrow poster, and for a word too long to fit the width whole.
-        val longest = title.split(' ').maxOf { it.length }.coerceAtLeast(1)
+        val longest = title.split(' ', '\n').maxOf { it.length }.coerceAtLeast(1)
         val size = minOf(maxWidth.value / 7f, maxWidth.value * 1.7f / longest).coerceIn(10f, 20f)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, color = White, fontSize = size.sp, lineHeight = (size * 1.4f).sp, fontWeight = FontWeight.Bold,
@@ -2172,9 +2174,11 @@ private fun PosterCard(
         }
         if (showTitle) {
             Spacer(Modifier.height(7.dp))
-            Text(remember(channel.name) { posterTitle(channel.name) }, color = if (focused) White else White.copy(alpha = .78f), fontSize = 14.sp,
+            val lines = remember(channel.name) { posterTitle(channel.name).split('\n') }
+            // One name takes up to two lines; of two names each keeps its own line.
+            for (line in lines) Text(line, color = if (focused) White else White.copy(alpha = .78f), fontSize = 14.sp,
                 fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
+                maxLines = 3 - lines.size, minLines = 3 - lines.size, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
         }
     }
 }

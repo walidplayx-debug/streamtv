@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (34) — Owner's four (629+): (1) playlist episodes written "9-1-1 S02 <episode name>" (no number) go under one
+  poster per season, numbered in the provider's order (`listed` in `Series.kt`). (2) Title page's posters: two whole
+  rows, no third peeking. (3) Side lists' ▸ larger (22 sp). (4) Two names ("Teşkilat - المنظمة الجزء الثالث") under a
+  poster: Latin line, Arabic line, the part as a number (`twoNames`); other titles keep "الجزء الثاني" (asked whether
+  the number should be everywhere; not answered). Not seen on the TV.
 - 8 Dec (33) — Batch of five (owner said «بلش»): (1) coming from the panel into the posters the focus lands on the top
   row in view (`topRowInView`), so the rows no longer slide up. (2) **One poster per season** for episodes listed one
   by one (`Shows.showTitle`, "Dark S02"), also "S01 الحلقة 4"; a series the provider lists once with all its seasons
@@ -407,7 +412,7 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Latest push: 8 Dec (33). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
+Latest push: 8 Dec (34). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
 the phone with Settings › Playlist › Phone): it loads, opens fast on Live TV, Series no longer freezes.
 Waiting on the owner for:
 - how 618+ behaves with the big list (Settings and Back answering while films and series load);

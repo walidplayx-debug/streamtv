@@ -113,7 +113,32 @@ private val ordinals = listOf("الثاني", "الثالث", "الرابع", "�
  * season mark, or anything repeated after the mark; a later season reads "الجزء الثاني" / "Part 2".
  * The title's own page keeps the provider's name.
  */
-fun posterTitle(raw: String): String {
+fun posterTitle(raw: String): String = twoNames(raw) ?: oneName(raw)
+
+private val nameBreak = Regex("\\s+[-–|]\\s+")
+private val partWords = Regex("\\s*(?:الجزء|الموسم)\\s*(\\d{1,2}|الأول|الاول|" + ordinals.joinToString("|") + ")")
+
+/**
+ * "Teşkilat - المنظمة الجزء الثالث" (owner, 8 Dec): the Latin name on top, the Arabic one under it, a later
+ * part as its number after both. Null when the name is not such a pair.
+ */
+private fun twoNames(raw: String): String? {
+    val halves = plain(raw).split(arrows).flatMap { it.split(nameBreak) }
+    if (halves.size != 2) return null
+    var part = 1
+    val names = halves.map { half ->
+        val word = partWords.find(half)?.groupValues?.get(1)
+        val season = seasonCode.find(half)?.groupValues?.get(1)?.toInt()
+        val said = word?.let { it.toIntOrNull() ?: (ordinals.indexOf(it) + 2).coerceAtLeast(1) } ?: season ?: 1
+        part = maxOf(part, said)
+        oneName(partWords.replace(seasonCode.find(half)?.let { half.substring(0, it.range.first) } ?: half, ""))
+    }
+    val latin = names.firstOrNull { isLatin(it) } ?: return null
+    val arabic = names.firstOrNull { isArabic(it) } ?: return null
+    return listOf(latin, arabic).joinToString("\n") { if (part > 1 && !it.endsWith(" $part")) "$it $part" else it }
+}
+
+private fun oneName(raw: String): String {
     var name = pipeCode.replaceFirst(squareTag.replace(plain(raw), " "), "")
     var season = 1
     seasonCode.find(name)?.let { mark ->
