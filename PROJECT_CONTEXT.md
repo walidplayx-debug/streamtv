@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (23) — Batch of five from the big-data test (`stv-big-test.m3u`, ~300k entries, loaded fine via Phone in ~3 min):
+  (1) Movies/Series titles, genres, folders and top rated are worked out on `Dispatchers.Default` (`libraryOf`,
+  `Library`, kept per page in `Memo` "library:<kind>"); the page shows the panel and "Loading…" meanwhile — the Series
+  tab (267k episodes) froze the TV until Android closed the app. (2) Poster grid: exactly two whole rows in view, names
+  included (poster width from the room's height, 16 dp above and below for the focus growth, column gaps take the
+  rest); CH turns those two rows; ▲ CH ▼ beside the bar when there is more than one page. (3) A file being imported shows
+  as "name · Loading…" above the playlists (`TvState.importing`), not "Loading…" on the playing one.
 - 8 Dec (22) — **Settings › Playlist › Phone** (owner's pick B; QR his idea): `PhoneSendScreen` in `InputScreen.kt` listens
   on the home network (port 8080, else any) only while open, shows a QR code (zxing core 3.5.3) and the address; the
   phone's browser gets a one-button page, uploads the file raw (`POST /upload?name=`), the TV saves it to
@@ -263,7 +270,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - 534 — Light tile at dark share 0.25; diagnostic numbers removed; Playlist page back to top.
 
 ## 6. Problems not solved or not confirmed
-- **Big series lists may still be slow to open:** titles, shelves and genres are worked out on the main thread, and `Memo` keeps one result for Movies and Series together, so switching between them works everything out again. Not changed (the reported stall was the empty page, fixed).
+- **Very big playlists start slowly** (owner, 8 Dec, 300k entries): every start reads the whole Room cache
+  (`dao.getAll()`) before anything shows, and a `local://` file is parsed again when the cache is empty. Not changed yet.
 - **Screen edges:** side margins are 33 dp (Android TV's safe area is 48): the owner should say if anything is cut on his TV.
 - **Redesign not yet like the mockups:** search results are one grid (mockup grouped channels / movies / series). Open region's fixed heading not tested on real data.
 - **Not confirmed on the TV:** the previous/next episode buttons, the series folders, the background name work on a big list (section 5); 534–537 (section 5b). The film bar's preview picture was removed on 4 Dec (`e55dba9`).

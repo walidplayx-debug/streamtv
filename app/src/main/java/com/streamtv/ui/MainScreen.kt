@@ -2943,9 +2943,12 @@ private fun SettingsContent(
                         // No clip on the frame: a focused or pressed pill grows a little and must not be cut.
                         Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).background(Glass.copy(alpha = .72f), RoundedCornerShape(27.dp)).padding(5.dp)) {
                         Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
+                        // A file being imported (from the phone, say) shows by its own name until it joins the list
+                        // (owner, 8 Dec: "Loading…" showed on the playlist already playing).
+                        state.importing?.let { Text("$it  ·  ${t("Loading…")}", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         for (item in state.playlists.filter { details == null || it.url == details }) {
                             val active = item.url == state.playlistUrl
-                            val detail = if (!active) null else if (state.loading) t("Loading…")
+                            val detail = if (!active) null else if (state.loading && state.importing == null) t("Loading…")
                                 else "${counts[ChannelKind.Live] ?: 0} ${t("live")}  ·  ${counts[ChannelKind.Movie] ?: 0} ${t("movies")}  ·  ${counts[ChannelKind.Series] ?: 0} ${t("series")}"
                             // Back up on the first playlist, the page returns to its top: the title and
                             // "Your playlists" cannot take the focus, so they would stay scrolled away.

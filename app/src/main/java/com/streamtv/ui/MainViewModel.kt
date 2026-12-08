@@ -61,6 +61,8 @@ data class TvState(
     val playlistUrl: String = "", val playlistName: String = "", val playlists: List<PlaylistEntry> = emptyList(),
     val epgUrl: String = "", val programs: List<EpgProgram> = emptyList(), val channels: List<Channel> = emptyList(),
     val selected: Channel? = null, val loading: Boolean = false, val error: String? = null,
+    /** The name of a playlist file being imported, shown with "Loading…" until it is in the list. */
+    val importing: String? = null,
     val favorites: Set<String> = emptySet(), val tab: String = "Live TV", val playing: Boolean = false, val searchQuery: String = "",
     /** The list the playing channel was opened from; the player browses and zaps inside it. */
     val queue: List<Channel> = emptyList(),
@@ -455,8 +457,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun importPlaylist(uri: Uri, fileName: String? = null) {
         startPlaylistJob {
-            _state.value = _state.value.copy(loading = true, error = null)
             val name = fileName ?: _state.value.playlistName.trim().ifBlank { "Imported playlist ${_state.value.playlists.size + 1}" }
+            _state.value = _state.value.copy(loading = true, error = null, importing = name)
             runCatching {
                 // Reading, parsing and writing a large file must not freeze the screen: all of it
                 // happens here, off the main thread (the file used to be read on the main thread).
@@ -484,7 +486,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val updated = (_state.value.playlists.filterNot { it.url == localUrl } + PlaylistEntry(name, localUrl))
                     _state.value = _state.value.copy(
                         channels = channels, selected = channels.lastWatched(lastChannelId) ?: channels.firstOrNull(), loading = false,
-                        tab = "Live TV", playlistName = name, playlistUrl = localUrl, playlists = updated
+                        tab = "Live TV", playlistName = name, playlistUrl = localUrl, playlists = updated, importing = null
                     )
                     preferences.savePlaylists(updated.map { "${it.name}\t${it.url}" }.toSet())
                     // Remembered as the active playlist, so the app reopens on it.
@@ -494,7 +496,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 .onFailure { e ->
                     if (e is CancellationException) throw e
-                    _state.value = _state.value.copy(loading = false, error = e.message ?: "Unable to import playlist")
+                    _state.value = _state.value.copy(loading = false, importing = null, error = e.message ?: "Unable to import playlist")
                 }
         }
     }
