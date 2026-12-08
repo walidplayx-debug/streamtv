@@ -78,7 +78,8 @@ internal object TitleOrigins {
     private val words: List<Pair<String, List<String>>> = listOf(
         "Kids & anime" to listOf("أطفال", "اطفال", "kids", "children", "anime", "أنمي", "انمي", "cartoon", "كرتون", "سبيستون", "spacetoon", "crunchyroll"),
         "Shows" to listOf("برامج", "shows", "مسابقات", "قرآن", "quran", "مطبخ", "cooking", "ثقف", "educate", "وثائقي", "documentar", "reality", "الواقع",
-            "إسلامي", "اسلامي", "islamic", "مسرح", "theater", "theatre", "أغاني", "اغاني", "مباريات", "matches", "تعلم", "learn"),
+            "إسلامي", "اسلامي", "islamic", "مسرح", "theater", "theatre", "أغاني", "اغاني", "مباريات", "matches", "تعلم", "learn",
+            "بودكاست", "podcast"),
         "Dubbed" to listOf("مدبلج", "dubbed", "dub"),
         "Turkish" to listOf("ترك", "turkish", "turk", "türk", "tr"),
         "Asian" to listOf("آسيو", "اسيو", "asian", "korea", "كوري", "صين", "chinese", "japan", "ياباني", "هند", "indian", "thai"),

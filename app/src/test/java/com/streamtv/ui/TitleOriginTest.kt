@@ -21,6 +21,11 @@ class TitleOriginTest {
         assertEquals("Shows", origin("x", "برامج و مسابقات تلفزيونية "))
     }
 
+    @Test fun podcastsAreShows() {
+        assertEquals("Shows", origin("x", "Podcasts – بودكاست"))
+        assertEquals("Shows", origin("x", "بودكاست عربي"))
+    }
+
     @Test fun kidsAndShowsComeBeforeTheCountry() {
         assertEquals("Kids & anime", origin("x", "شاهد أطفال – SH Kids"))
         assertEquals("Shows", origin("x", "مطبخ رمضان 2026 – Cooking 26"))
