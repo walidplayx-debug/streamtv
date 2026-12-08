@@ -28,12 +28,13 @@ data class ShowDetails(val seasons: List<Season>, val info: TitleInfo?)
 
 object Shows {
     // The ways providers write an episode, the usual first: "S01E02", "S01 E02", "S08 Episode 2", "S02 Ep 5",
-    // "Season 3 Episode 12", "الموسم 4 الحلقة 7", "الحلقة 9" (season 1). Each gives the season and the episode.
+    // "Season 3 Episode 12", "الموسم 4 الحلقة 7", "S01 الحلقة 4", "الحلقة 9" (season 1). Each gives the season and the episode.
     private val markers = listOf(
         Regex("""\bS(\d{1,2})\s?E(\d{1,3})\b""", RegexOption.IGNORE_CASE),
         Regex("""\bS(\d{1,2})\s*(?:Episode|Ep\.?)\s*(\d{1,3})\b""", RegexOption.IGNORE_CASE),
         Regex("""\bSeason\s*(\d{1,2})\s*(?:Episode|Ep\.?)\s*(\d{1,3})\b""", RegexOption.IGNORE_CASE),
         Regex("""الموسم\s*(\d{1,2})\s*الحلقة\s*(\d{1,3})"""),
+        Regex("""\bS(\d{1,2})\s*الحلقة\s*(\d{1,3})""", RegexOption.IGNORE_CASE),
         Regex("""()الحلقة\s*(\d{1,3})""")
     )
     private fun marker(name: String): MatchResult? = markers.firstNotNullOfOrNull { it.find(name) }
@@ -53,8 +54,20 @@ object Shows {
         return episode.substring(0, match.range.first).trim().trimEnd('-', '|', ':', '.', '_', ' ').trim().takeIf { it.isNotEmpty() }
     }
 
+    private val seasonAtEnd = Regex("""\s+S\d{1,2}$""", RegexOption.IGNORE_CASE)
+
     /**
-     * The Series page's titles: the playlist's shows (from the API), then one title per show for
+     * The title an episode is gathered under: one per season (owner, 8 Dec), a later season marked after
+     * the show's name ("Dark S02"); null for a name without an episode marker.
+     */
+    fun showTitle(episode: String): String? {
+        val name = showName(episode)?.replace(seasonAtEnd, "") ?: return null
+        val season = episodeOf(episode)?.first ?: 1
+        return if (season > 1) "%s S%02d".format(java.util.Locale.US, name, season) else name
+    }
+
+    /**
+     * The Series page's titles: the playlist's shows (from the API), then one title per season for
      * episodes listed one by one. An episode whose name gives no show stays a title of its own.
      */
     fun of(channels: List<Channel>): List<Channel> {
@@ -66,12 +79,12 @@ object Shows {
         for (c in channels) {
             if (c.kind() != ChannelKind.Series) continue
             if (c.isShow()) {
-                val joined = showName(c.name)?.takeIf { xtreamId(c) != null }
+                val joined = showTitle(c.name)?.takeIf { xtreamId(c) != null }
                 if (joined != null) parts.getOrPut(joined.lowercase()) { ArrayList() } += c
                 else if (seen.add(c.key)) result += c
                 continue
             }
-            val name = showName(c.name)
+            val name = showTitle(c.name)
             if (name == null) { result += c; continue }
             byShow.getOrPut(name.lowercase()) {
                 Channel("show:m3u:$name", name, "${ShowScheme}m3u:$name", c.logo, c.group, onDemand = true)
@@ -80,7 +93,7 @@ object Shows {
         for (list in parts.values) {
             val first = list.first()
             if (list.size < 2) { if (seen.add(first.key)) result += first; continue }
-            val name = showName(first.name)!!
+            val name = showTitle(first.name)!!
             result += Channel("show:group:$name", name, "${ShowScheme}group:$name", first.logo, first.group, onDemand = true, rating = first.rating, year = first.year)
         }
         result += byShow.values
@@ -90,7 +103,7 @@ object Shows {
     /** The series that make one title of [show] (one per episode, see [of]); empty for any other title. */
     fun members(show: Channel, channels: List<Channel>): List<Channel> {
         val name = show.url.removePrefix(ShowScheme).takeIf { it.startsWith("group:") }?.removePrefix("group:")?.lowercase() ?: return emptyList()
-        return channels.filter { it.isShow() && xtreamId(it) != null && showName(it.name)?.lowercase() == name }
+        return channels.filter { it.isShow() && xtreamId(it) != null && showTitle(it.name)?.lowercase() == name }
     }
 
     /** The seasons of a show gathered from a playlist's own episode entries. */
@@ -99,7 +112,7 @@ object Shows {
         val episodes = ArrayList<Episode>()
         for (c in channels) {
             if (c.isShow() || c.kind() != ChannelKind.Series) continue
-            if (showName(c.name)?.lowercase() != name) continue
+            if (showTitle(c.name)?.lowercase() != name) continue
             val match = marker(c.name) ?: continue
             val season = match.groupValues[1].toIntOrNull() ?: 1
             val number = match.groupValues[2].toIntOrNull() ?: 0
@@ -123,7 +136,7 @@ object Shows {
     }
 
     fun playable(show: Channel, episode: Episode): Channel {
-        val label = "%s S%02dE%02d".format(java.util.Locale.US, show.name, episode.season, episode.number) +
+        val label = "%s S%02dE%02d".format(java.util.Locale.US, show.name.replace(seasonAtEnd, ""), episode.season, episode.number) +
             (episode.title.takeIf { it.isNotBlank() && !it.equals(show.name, true) }?.let { " - $it" } ?: "")
         return Channel("ep:${episode.id}", label, episode.url, episode.image ?: show.logo, show.group, onDemand = true)
     }

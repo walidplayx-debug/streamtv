@@ -15,10 +15,13 @@ class ShowsTest {
     @Test fun gathersEpisodesUnderOneTitle() {
         val list = listOf(ep("Dark S01E01", 1), ep("Dark S01E02", 2), ep("Dark S02E01", 3), ep("Lost S01E01", 4))
         val shows = Shows.of(list)
-        assertEquals(listOf("Dark", "Lost"), shows.map { it.name })
+        // One title per season (owner, 8 Dec).
+        assertEquals(listOf("Dark", "Dark S02", "Lost"), shows.map { it.name })
         assertTrue(shows.all { it.isShow() && it.kind() == ChannelKind.Series })
         val seasons = Shows.seasonsFromPlaylist(shows.first(), list)
-        assertEquals(listOf(1, 2), seasons.map { it.number })
+        assertEquals(listOf(1), seasons.map { it.number })
+        assertEquals(listOf(2), Shows.seasonsFromPlaylist(shows[1], list).map { it.number })
+        assertEquals("Dark S02E01", Shows.playable(shows[1], Shows.seasonsFromPlaylist(shows[1], list).first().episodes.first()).name)
         assertEquals(listOf(1, 2), seasons.first().episodes.map { it.number })
     }
 
@@ -55,6 +58,14 @@ class ShowsTest {
         assertNull(Shows.episodeOf("Top Chef S08"))
     }
 
+    /** Owner's video, 8 Dec: "بدم بارد 2025 S01 الحلقة 4", a poster each. */
+    @Test fun seasonWrittenBeforeAnArabicEpisode() {
+        assertEquals(1 to 4, Shows.episodeOf("بدم بارد 2025 S01 الحلقة 4"))
+        assertEquals(2 to 4, Shows.episodeOf("بدم بارد S02 الحلقة 4"))
+        assertEquals("بدم بارد 2025", Shows.showTitle("بدم بارد 2025 S01 الحلقة 4"))
+        assertEquals("بدم بارد S02", Shows.showTitle("بدم بارد S02 الحلقة 4"))
+    }
+
     @Test fun apiShowsListedOnePerEpisodeBecomeOneTitle() {
         val parts = listOf(
             Shows.xtream("1", "توب شيف S08 Episode 1", "p.jpg", "Shows Now"),
@@ -62,8 +73,8 @@ class ShowsTest {
             Shows.xtream("3", "Caminandes", null, "Animation")
         )
         val shows = Shows.of(parts)
-        assertEquals(listOf("Caminandes", "توب شيف"), shows.map { it.name }.sorted())
-        val joined = shows.first { it.name == "توب شيف" }
+        assertEquals(listOf("Caminandes", "توب شيف S08"), shows.map { it.name }.sorted())
+        val joined = shows.first { it.name == "توب شيف S08" }
         assertEquals(listOf("1", "2"), Shows.members(joined, parts).map { Shows.xtreamId(it) })
     }
 }
