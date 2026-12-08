@@ -117,6 +117,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (16) — Settings › Parental control as shelves (owner's pick 2 of 4 pictures): Change PIN on top, then a row of
+  logo tiles for Locked (OK unlocks, asks the PIN), Hidden (dim with a padlock and no names until the PIN; then OK shows
+  one again, Restore all beside the heading) and Sections (pills, OK shows again). Replaces the four tabs. Not seen on the TV.
 - 8 Dec (14) — Panel as tall as the tiles (owner's photo): the glass runs from the first row's top to the last row's
   bottom, same width (`GlassPanel` lays out 20% taller, still ×0.88); the extra height shows about one more list row.
   Note 1 of the new batch of five.
