@@ -1,20 +1,6 @@
 package com.streamtv.ui
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.streamtv.data.Channel
-
-/**
- * TEMPORARY (owner, 8 Dec): Settings › Playlist › Channel names "As sent" shows the tiles' names and the provider's
- * category names exactly as the provider sends them, to compare with the tidied ones. The order stays the provider's.
- */
-object RawNames {
-    var on by mutableStateOf(false)
-    private fun prefs(context: android.content.Context) = context.getSharedPreferences("raw_names", android.content.Context.MODE_PRIVATE)
-    fun load(context: android.content.Context) { on = prefs(context).getBoolean("on", false) }
-    fun set(context: android.content.Context, value: Boolean) { on = value; prefs(context).edit().putBoolean("on", value).apply() }
-}
 
 /*
  * Providers, Xtream ones above all, dress their names up: "VIP ⚡ Cinema Star's",

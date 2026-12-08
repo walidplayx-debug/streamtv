@@ -771,13 +771,10 @@ private fun LiveContent(
     // The user's own order first (what they moved), then the rest in the default order; hidden ones left out.
     val savedOrder = state.sectionOrder[mode.key].orEmpty()
     val hidden = state.sectionHidden[mode.key].orEmpty()
-    // Channel names "As sent" (temporary): the provider's categories under their own names, nothing folded.
-    val rawTitles = RawNames.on && mode == GroupMode.Provider
-    val arranged = remember(defaultSections, savedOrder, hidden, rawTitles) {
+    val arranged = remember(defaultSections, savedOrder, hidden) {
         val byToken = defaultSections.associateBy { it.token }
         val first = savedOrder.mapNotNull { byToken[it] }
         (first + defaultSections.filter { it.token !in savedOrder }).filter { it.token !in hidden }
-            .map { if (rawTitles) ChannelSection(it.token, it.token, it.channels, it.flag, it.country) else it }
     }
     // Moving an entry: the list being rearranged, and which entry is lifted.
     var draft by remember { mutableStateOf<List<ChannelSection>?>(null) }
@@ -795,7 +792,7 @@ private fun LiveContent(
         GroupMode.Country -> byRegion(draft ?: arranged)
         GroupMode.Language -> foldLanguages(draft ?: arranged)
         // A provider's categories stay in its order; a country's that follow one another fold under its name.
-        GroupMode.Provider -> if (rawTitles) null else byCountryRuns(draft ?: arranged, state.language)
+        GroupMode.Provider -> byCountryRuns(draft ?: arranged, state.language)
         else -> null
     }
     val sections = draft ?: grouped?.first ?: arranged
@@ -2347,10 +2344,9 @@ private fun ChannelGrid(
             TileNameCache.save(java.io.File(context.cacheDir, "tile-names"), print, entry)
         }
     }
-    // Channel names "As sent" (temporary): the provider's own names, no labels or badges.
-    val names = if (RawNames.on) emptyMap() else clean.first
-    val marks = if (RawNames.on) emptyMap() else clean.second
-    val qualities = if (RawNames.on) emptyMap() else clean.third
+    val names = clean.first
+    val marks = clean.second
+    val qualities = clean.third
     // CH+ / CH− (or Page up / down) jump four rows at a time (16 channels with four across). A held
     // key repeats at a calm, fixed pace, so it speeds through the list without piling up work.
     val tileFocus = remember { HashMap<String, FocusRequester>() }
@@ -3034,16 +3030,6 @@ private fun SettingsContent(
                             .focusProperties { canFocus = groupFocused || resetFocused }
                             .onFocusChanged { resetFocused = it.isFocused; if (!it.isFocused) resetArmed = false }) {
                             if (resetArmed) { resetArmed = false; model.resetSections() } else resetArmed = true
-                        }
-                    }
-                    // TEMPORARY (owner, 8 Dec): the provider's names as sent, to compare with the tidied ones.
-                    Spacer(Modifier.height(16.dp))
-                    Text(t("Channel names"), Modifier.padding(horizontal = 14.dp), color = White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(8.dp))
-                    ChoiceFrame {
-                        Row(Modifier.fillMaxWidth()) {
-                            ChoiceBox(t("Tidy"), !RawNames.on, Modifier.weight(1f)) { RawNames.set(context, false) }
-                            ChoiceBox(t("As sent"), RawNames.on, Modifier.weight(1f)) { RawNames.set(context, true) }
                         }
                     }
                     Spacer(Modifier.height(24.dp))

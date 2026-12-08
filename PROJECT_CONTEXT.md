@@ -116,11 +116,15 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (27) — The temporary Channel names Tidy / As sent switch (25) removed, the owner having compared ("our app keeps
+  its quality, it does not bend to the providers' mess"). TitleOrigins: podcasts go to the Series "Shows" folder.
+  Checked on his test file: recorded programmes (برامج، مسابقات، Shows) are `/series/` entries, so they are in Series
+  under "Shows"; "Watch program" 24/7 streams stay in Live TV.
 - 8 Dec (26) — Owner: with the big list, Settings and Back stopped answering after the fast start. `Channel.kind()` is now
   worked out once per channel (`kindCache`, carried over by the logo/name copies; `Channel` marked `@Immutable` so
   Compose still skips) and warmed up off the screen's thread where lists are read (start, file import, local file):
   300 000 `kind()` calls on the screen's thread (Live list, Settings counts) froze it when the full list arrived.
-- 8 Dec (25) — TEMPORARY **Settings › Playlist › Channel names: Tidy / As sent** (`RawNames` in `ProviderNames.kt`,
+- 8 Dec (25) — (removed in 27) TEMPORARY **Settings › Playlist › Channel names: Tidy / As sent** (`RawNames` in `ProviderNames.kt`,
   SharedPreferences "raw_names"): "As sent" shows tiles with the provider's own names (no tidying, labels or quality
   badges) and, grouped by provider, its categories under their own names, unfolded; order unchanged. The player's bar
   still tidies. For the owner to compare; remove (or keep) when he decides.
@@ -293,6 +297,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
+- **Channel list panel + live preview** for providers whose channels share one picture (owner's sketch, 8 Dec: a list
+  sliding out from behind the panel, a preview on the right): turned down by him the same night — with Tidy names the
+  tiles' labels tell such channels apart (beIN HD1…HD9, Alwan 1…10). Do not bring back unasked.
 - **Settings in one style** (owner, 8 Dec: "each section has its own design"; postponed by him to later): A = every page
   a title + grey value line, then one glass frame of the same width holding the page's own control (wheel, shelves,
   timeline stay) — recommended; B = rows with rings everywhere (wheel and timeline go). Pictures were sent; pick pending.
