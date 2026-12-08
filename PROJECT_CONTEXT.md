@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (25) — TEMPORARY **Settings › Playlist › Channel names: Tidy / As sent** (`RawNames` in `ProviderNames.kt`,
+  SharedPreferences "raw_names"): "As sent" shows tiles with the provider's own names (no tidying, labels or quality
+  badges) and, grouped by provider, its categories under their own names, unfolded; order unchanged. The player's bar
+  still tidies. For the owner to compare; remove (or keep) when he decides.
 - 8 Dec (24) — **Fast start** (owner: "necessary"): the cached playlist's live channels are read first (`ChannelDao.getLive`,
   the `kind` tests in SQL) and shown; the whole list is read after in the background and replaces it if nothing else did
   (`restLoading` in `TvState`; Movies/Series show "Loading…" meanwhile instead of "nothing here"). A playlist with no live

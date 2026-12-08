@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         com.streamtv.ui.Backdrops.chosen = getSharedPreferences("backdrop", MODE_PRIVATE).getInt("chosen", 0).takeIf { it < com.streamtv.ui.Backdrops.count } ?: 0
         // Opened from another app's "Open with" on an M3U file: added as a new playlist (once, not again on a restore).
         if (savedInstanceState == null) openFile(intent)
+        com.streamtv.ui.RawNames.load(this)
         setContent {
             StreamTheme {
                 // Layout direction follows the language chosen in the app, not the TV's system language.
