@@ -474,7 +474,18 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             return
         }
         "phone" -> {
-            PhoneSendScreen(onFile = { file, name -> model.importPlaylist(android.net.Uri.fromFile(file), name); entry = "" }, onCancel = { entry = "" })
+            PhoneSendScreen(
+                onFile = { file, name -> model.importPlaylist(android.net.Uri.fromFile(file), name); entry = "" },
+                // An M3U link or an Xtream login typed on the phone: added like one typed here.
+                onLink = { name, url ->
+                    model.setPlaylistName(name)
+                    model.setUrl(url)
+                    model.savePlaylistEntry()
+                    model.loadPlaylist(openLive = true)
+                    entry = ""
+                },
+                onCancel = { entry = "" }
+            )
             return
         }
         "epg" -> {

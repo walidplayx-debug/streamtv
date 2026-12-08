@@ -254,25 +254,18 @@ private fun localAddress(): String? = runCatching {
 }.getOrNull()
 
 /**
- * Send a playlist file from a phone (owner, 8 Dec: TVs often have no file picker). While this screen is open the app
- * answers on the home network: the phone's browser opens the address shown, picks a file, and it is sent straight
- * here; [onFile] then gets it, with its name. Nothing listens once the screen is closed.
+ * Send a playlist from a phone (owner, 8 Dec: TVs often have no file picker). While this screen is open the app
+ * answers on the home network: the phone's browser opens the address shown and sends a file, an M3U link or an
+ * Xtream login; [onFile] or [onLink] then gets it, with its name. Nothing listens once the screen is closed.
  */
 @Composable
-fun PhoneSendScreen(onFile: (file: java.io.File, name: String) -> Unit, onCancel: () -> Unit) {
+fun PhoneSendScreen(onFile: (file: java.io.File, name: String) -> Unit, onLink: (name: String, url: String) -> Unit, onCancel: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var address by remember { mutableStateOf<String?>(null) }
-    var status by remember { mutableStateOf("Waiting for the file…") }
+    var status by remember { mutableStateOf("Waiting for the phone…") }
     var received by remember { mutableStateOf(0L) }
     val cancel = remember { FocusRequester() }
     val server = remember { arrayOfNulls<java.net.ServerSocket>(1) }
-    // The page the phone opens: in the app's language, one button, a progress line.
-    val page = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>STV</title><body style="font:18px sans-serif;background:#111;color:#eee;padding:24px">
-<h2>${t("Send a playlist to STV")}</h2><input type=file id=f style="font-size:18px"><p><button onclick="s()" style="font-size:20px;padding:12px 28px">${t("Send")}</button></p><p id=m></p>
-<script>function s(){var f=document.getElementById('f').files[0];if(!f)return;var x=new XMLHttpRequest();
-x.open('POST','/upload?name='+encodeURIComponent(f.name));x.upload.onprogress=function(e){m.textContent=Math.round(e.loaded*100/e.total)+'%'};
-x.onload=function(){m.textContent='✓'};x.onerror=function(){m.textContent='✗'};x.send(f)}</script>"""
     BackHandler { onCancel() }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { runCatching { server[0]?.close() } } }
     LaunchedEffect(Unit) {
@@ -288,12 +281,12 @@ x.onload=function(){m.textContent='✓'};x.onerror=function(){m.textContent='✗
             // One request at a time: the page, then the file.
             while (!socket.isClosed) {
                 val client = runCatching { socket.accept() }.getOrNull() ?: break
-                val got = runCatching { client.use { serve(it, page, java.io.File(context.cacheDir, "phone-upload.m3u")) { bytes -> received = bytes; status = "Receiving…" } } }.getOrNull()
+                val got = runCatching { client.use { serve(it, java.io.File(context.cacheDir, "phone-upload.m3u")) { bytes -> received = bytes; status = "Receiving…" } } }.getOrNull()
                 if (got != null) { runCatching { socket.close() }; return@withContext got }
             }
             null
         }
-        if (done != null) onFile(done.second, done.first)
+        if (done != null) done.url?.let { onLink(done.name, it) } ?: done.file?.let { onFile(it, done.name) }
     }
     Box(Modifier.fillMaxSize().background(EntryInk), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.padding(top = 40.dp).width(506.dp)) {
@@ -305,7 +298,7 @@ x.onload=function(){m.textContent='✓'};x.onerror=function(){m.textContent='✗
                     address?.let { QrCode(it, Modifier.width(176.dp).height(176.dp)) }
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(t("Scan the code with a phone on the same Wi-Fi, or open this address, then choose the playlist file."), color = EntryWhite.copy(alpha = .7f), fontSize = 15.sp)
+                    Text(t("Scan the code with a phone on the same Wi-Fi, or open this address, then send a file, an M3U link or an Xtream login."), color = EntryWhite.copy(alpha = .7f), fontSize = 15.sp)
                     Spacer(Modifier.height(10.dp))
                     Text(address ?: "…", color = EntryWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Spacer(Modifier.height(10.dp))
@@ -330,11 +323,49 @@ private fun QrCode(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** What the phone sent: a playlist [file], or a playlist address ([url]: an M3U link, or an Xtream login made into one). */
+private class PhoneSent(val name: String, val file: java.io.File? = null, val url: String? = null)
+
 /**
- * Answers one phone request: the page for a GET, or a POST /upload?name=… whose body (the file itself) is written to
- * [into]; then returns the file's name and the file. [progress] hears the bytes written so far.
+ * The page the phone opens, in the phone's own language when the app has it (else English): three choices, File,
+ * M3U link and Xtream, each with its fields and one Send button.
  */
-private fun serve(client: java.net.Socket, page: String, into: java.io.File, progress: (Long) -> Unit): Pair<String, java.io.File>? {
+private fun phonePage(language: String): String {
+    fun tr(text: String) = translate(language, text).replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
+    val dir = if (language == "ar") "rtl" else "ltr"
+    return """<!doctype html><html lang=$language dir=$dir><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>STV</title><style>
+body{font:17px system-ui,sans-serif;background:#1c1c1f;color:#eee;margin:0;padding:24px;max-width:480px}
+h2{font-weight:600;margin:0 0 18px}.tabs{display:flex;gap:6px;background:#2a2a2e;border-radius:24px;padding:4px;margin-bottom:18px}
+.tabs button{flex:1;border:0;border-radius:20px;padding:10px 4px;background:none;color:#bbb;font:inherit}
+.tabs button.on{background:#21B482;color:#fff;font-weight:600}
+input{box-sizing:border-box;width:100%;margin:0 0 12px;padding:12px;border-radius:12px;border:1px solid #444;background:#111;color:#eee;font:inherit}
+input:focus{outline:none;border-color:#21B482}.go{width:100%;padding:14px;border:0;border-radius:12px;background:#21B482;color:#fff;font:600 18px system-ui,sans-serif}
+.p{display:none}.p.on{display:block}#m{margin-top:14px;color:#21B482;min-height:1.2em}
+</style><body><h2>${tr("Send a playlist to STV")}</h2>
+<div class=tabs><button id=b0 class=on onclick="k(0)">${tr("File")}</button><button id=b1 onclick="k(1)">${tr("M3U link")}</button><button id=b2 onclick="k(2)">Xtream</button></div>
+<div id=p0 class="p on"><input type=file id=f></div>
+<div id=p1 class=p><input id=u type=url dir=ltr placeholder="${tr("Playlist address  https://…")}"><input id=n1 placeholder="${tr("Name (optional)")}"></div>
+<div id=p2 class=p><input id=sv type=url dir=ltr placeholder="${tr("Server  http://example.com:8080")}"><input id=us dir=ltr autocapitalize=off placeholder="${tr("Username")}"><input id=pw dir=ltr autocapitalize=off placeholder="${tr("Password")}"><input id=n2 placeholder="${tr("Name (optional)")}"></div>
+<button class=go onclick="s()">${tr("Send")}</button><p id=m></p>
+<script>var c=0;function g(i){return document.getElementById(i)}
+function k(i){c=i;for(var j=0;j<3;j++){g('b'+j).className=j==i?'on':'';g('p'+j).className=j==i?'p on':'p'}g('m').textContent=''}
+function done(x){x.onload=function(){g('m').textContent='✓'};x.onerror=function(){g('m').textContent='✗'}}
+function s(){var m=g('m'),x=new XMLHttpRequest();
+if(c==0){var f=g('f').files[0];if(!f)return;x.open('POST','/upload?name='+encodeURIComponent(f.name));
+x.upload.onprogress=function(e){m.textContent=Math.round(e.loaded*100/e.total)+'%'};done(x);x.send(f);return}
+var b;if(c==1){var u=g('u').value.trim();if(!/^https?:\/\//i.test(u)){m.textContent="${tr("Enter a valid http(s) playlist URL")}";return}
+b='url='+encodeURIComponent(u)+'&name='+encodeURIComponent(g('n1').value.trim())}
+else{if(!g('sv').value.trim()||!g('us').value.trim()||!g('pw').value.trim()){m.textContent="${tr("Fill in the server, username and password")}";return}
+b='server='+encodeURIComponent(g('sv').value)+'&user='+encodeURIComponent(g('us').value)+'&pass='+encodeURIComponent(g('pw').value)+'&name='+encodeURIComponent(g('n2').value.trim())}
+x.open('POST','/link');x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');done(x);x.send(b)}</script>"""
+}
+
+/**
+ * Answers one phone request: the page for a GET (in the phone's language); a POST /upload?name=… whose body (the file
+ * itself) is written to [into]; or a POST /link with an M3U link or an Xtream login. [progress] hears the bytes written.
+ */
+private fun serve(client: java.net.Socket, into: java.io.File, progress: (Long) -> Unit): PhoneSent? {
     val input = java.io.BufferedInputStream(client.getInputStream())
     // The request line and headers, up to the empty line; the body follows in the same stream.
     val head = StringBuilder()
@@ -347,8 +378,24 @@ private fun serve(client: java.net.Socket, page: String, into: java.io.File, pro
         output.write("HTTP/1.1 200 OK\r\nContent-Type: $type; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
         output.write(bytes); output.flush()
     }
-    if (!lines.first().startsWith("POST") || !target.startsWith("/upload")) { reply(page, "text/html"); return null }
+    // "ar-SA,ar;q=0.9,en;q=0.8" -> "ar", when the app has that language.
+    val language = lines.firstOrNull { it.startsWith("accept-language:", true) }?.substringAfter(':')?.trim()?.take(2)?.lowercase()
+        ?.takeIf { code -> AppLanguages.any { it.first == code } } ?: "en"
+    val post = lines.first().startsWith("POST")
+    if (!post || !(target.startsWith("/upload") || target.startsWith("/link"))) { reply(phonePage(language), "text/html"); return null }
     val length = lines.firstOrNull { it.startsWith("content-length:", true) }?.substringAfter(':')?.trim()?.toLongOrNull() ?: return null
+    if (target.startsWith("/link")) {
+        if (length > 16_384) return null
+        val body = ByteArray(length.toInt())
+        var read = 0
+        while (read < body.size) { val n = input.read(body, read, body.size - read); if (n < 0) return null; read += n }
+        val form = String(body).split('&').associate { java.net.URLDecoder.decode(it.substringBefore('='), "UTF-8") to java.net.URLDecoder.decode(it.substringAfter('=', ""), "UTF-8") }
+        val name = form["name"].orEmpty()
+        val sent = form["url"]?.trim()?.let { PhoneSent(name, url = it) }
+            ?: PhoneSent(name.ifBlank { "Xtream" }, url = xtreamPlaylistUrl(form["server"].orEmpty(), form["user"].orEmpty(), form["pass"].orEmpty()))
+        reply("OK")
+        return sent
+    }
     val name = java.net.URLDecoder.decode(target.substringAfter("name=", "playlist"), "UTF-8")
     var left = length
     val buffer = ByteArray(64 * 1024)
@@ -361,7 +408,7 @@ private fun serve(client: java.net.Socket, page: String, into: java.io.File, pro
         }
     }
     reply("OK")
-    return name.substringAfterLast('/').substringBeforeLast('.').ifBlank { "Playlist" } to into
+    return PhoneSent(name.substringAfterLast('/').substringBeforeLast('.').ifBlank { "Playlist" }, file = into)
 }
 
 /** One field in the top half of the screen: a channel name, or a 4-digit PIN when [pin] is true. */
