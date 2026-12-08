@@ -473,6 +473,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             )
             return
         }
+        "phone" -> {
+            PhoneSendScreen(onFile = { file, name -> model.importPlaylist(android.net.Uri.fromFile(file), name); entry = "" }, onCancel = { entry = "" })
+            return
+        }
         "epg" -> {
             TextEntryScreen(
                 title = "TV guide address (XMLTV)", urlHint = "https://…", initialUrl = state.epgUrl,
@@ -2956,6 +2960,8 @@ private fun SettingsContent(
                                 model.setError("No file picker is available on this TV. Use M3U link or Xtream login instead.")
                             }
                         }
+                        // Sent from a phone's browser over the home network (owner, 8 Dec: his TV has no file picker).
+                        FocusPill("Phone", false, Modifier.weight(1f)) { if (!state.loading) onEntry("phone") }
                         if (state.playlistUrl.startsWith("http")) {
                             FocusPill("Reload", false, Modifier.weight(1f)) { if (!state.loading) model.loadPlaylist() }
                         }

@@ -75,6 +75,8 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // The QR code of the "send from your phone" address (owner, 8 Dec: easier than typing it).
+    implementation("com.google.zxing:core:3.5.3")
     implementation("io.coil-kt:coil-compose:2.7.0")
     // SVG logos (many channels' own sites give theirs only as SVG), drawn as pictures.
     implementation("io.coil-kt:coil-svg:2.7.0")

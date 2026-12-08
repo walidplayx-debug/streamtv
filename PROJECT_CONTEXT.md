@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (22) — **Settings › Playlist › Phone** (owner's pick B; QR his idea): `PhoneSendScreen` in `InputScreen.kt` listens
+  on the home network (port 8080, else any) only while open, shows a QR code (zxing core 3.5.3) and the address; the
+  phone's browser gets a one-button page, uploads the file raw (`POST /upload?name=`), the TV saves it to
+  cacheDir/phone-upload.m3u and imports it (`importPlaylist(uri, name)`). Strings in 9 languages. "Open with" (20–21)
+  did not show STV in BrowseHere's list on his TV. Not yet seen on the TV.
 - 8 Dec (21) — "Open with": BrowseHere still did not offer STV on 611. Wider filters: more mpegurl spellings,
   `application/octet-stream` and `text/plain` (download apps' types for an untyped file), and `.m3u` path patterns for
   paths with dots in folder names (Android's pattern stops at the first dot). Not yet confirmed on the TV.

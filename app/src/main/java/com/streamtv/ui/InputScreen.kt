@@ -247,6 +247,123 @@ fun XtreamEntryScreen(onSave: (name: String, url: String) -> Unit, onCancel: () 
     }
 }
 
+/** The TV's address on the home network (Wi-Fi or cable), for a phone to reach it; null without a network. */
+private fun localAddress(): String? = runCatching {
+    java.net.NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().flatMap { it.inetAddresses.toList() }
+        .firstOrNull { !it.isLoopbackAddress && it is java.net.Inet4Address && it.isSiteLocalAddress }?.hostAddress
+}.getOrNull()
+
+/**
+ * Send a playlist file from a phone (owner, 8 Dec: TVs often have no file picker). While this screen is open the app
+ * answers on the home network: the phone's browser opens the address shown, picks a file, and it is sent straight
+ * here; [onFile] then gets it, with its name. Nothing listens once the screen is closed.
+ */
+@Composable
+fun PhoneSendScreen(onFile: (file: java.io.File, name: String) -> Unit, onCancel: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var address by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf("Waiting for the file…") }
+    var received by remember { mutableStateOf(0L) }
+    val cancel = remember { FocusRequester() }
+    val server = remember { arrayOfNulls<java.net.ServerSocket>(1) }
+    // The page the phone opens: in the app's language, one button, a progress line.
+    val page = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>STV</title><body style="font:18px sans-serif;background:#111;color:#eee;padding:24px">
+<h2>${t("Send a playlist to STV")}</h2><input type=file id=f style="font-size:18px"><p><button onclick="s()" style="font-size:20px;padding:12px 28px">${t("Send")}</button></p><p id=m></p>
+<script>function s(){var f=document.getElementById('f').files[0];if(!f)return;var x=new XMLHttpRequest();
+x.open('POST','/upload?name='+encodeURIComponent(f.name));x.upload.onprogress=function(e){m.textContent=Math.round(e.loaded*100/e.total)+'%'};
+x.onload=function(){m.textContent='✓'};x.onerror=function(){m.textContent='✗'};x.send(f)}</script>"""
+    BackHandler { onCancel() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { runCatching { server[0]?.close() } } }
+    LaunchedEffect(Unit) {
+        repeat(20) { if (runCatching { cancel.requestFocus() }.isSuccess) return@LaunchedEffect; withFrameNanos { } }
+    }
+    LaunchedEffect(Unit) {
+        val ip = localAddress() ?: run { status = "No network connection"; return@LaunchedEffect }
+        val done = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val socket = runCatching { java.net.ServerSocket(8080) }.getOrNull() ?: runCatching { java.net.ServerSocket(0) }.getOrNull()
+                ?: return@withContext null
+            server[0] = socket
+            address = "http://$ip" + (if (socket.localPort == 80) "" else ":${socket.localPort}")
+            // One request at a time: the page, then the file.
+            while (!socket.isClosed) {
+                val client = runCatching { socket.accept() }.getOrNull() ?: break
+                val got = runCatching { client.use { serve(it, page, java.io.File(context.cacheDir, "phone-upload.m3u")) { bytes -> received = bytes; status = "Receiving…" } } }.getOrNull()
+                if (got != null) { runCatching { socket.close() }; return@withContext got }
+            }
+            null
+        }
+        if (done != null) onFile(done.second, done.first)
+    }
+    Box(Modifier.fillMaxSize().background(EntryInk), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.padding(top = 40.dp).width(506.dp)) {
+            EntryTitle(t("Send from your phone"), "")
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                // The phone's camera opens the address from the code; the address is written beside it too.
+                Box(Modifier.width(200.dp).height(200.dp).clip(RoundedCornerShape(12.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                    address?.let { QrCode(it, Modifier.width(176.dp).height(176.dp)) }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(t("Scan the code with a phone on the same Wi-Fi, or open this address, then choose the playlist file."), color = EntryWhite.copy(alpha = .7f), fontSize = 15.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Text(address ?: "…", color = EntryWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Spacer(Modifier.height(10.dp))
+                    Text(t(status) + if (received > 0) "  ${received / 1_000_000} MB" else "", color = ActivePalette.current.number, fontSize = 15.sp, maxLines = 1)
+                    Spacer(Modifier.height(14.dp))
+                    EntryButton("Cancel", soft = true, modifier = Modifier.width(160.dp).focusRequester(cancel)) { onCancel() }
+                }
+            }
+        }
+    }
+}
+
+/** A QR code of [text], drawn as dark squares (black on the white box around it). */
+@Composable
+private fun QrCode(text: String, modifier: Modifier = Modifier) {
+    val matrix = remember(text) { com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0) }
+    androidx.compose.foundation.Canvas(modifier) {
+        val cell = size.minDimension / matrix.width
+        for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
+            if (matrix[x, y]) drawRect(Color.Black, androidx.compose.ui.geometry.Offset(x * cell, y * cell), androidx.compose.ui.geometry.Size(cell + .5f, cell + .5f))
+        }
+    }
+}
+
+/**
+ * Answers one phone request: the page for a GET, or a POST /upload?name=… whose body (the file itself) is written to
+ * [into]; then returns the file's name and the file. [progress] hears the bytes written so far.
+ */
+private fun serve(client: java.net.Socket, page: String, into: java.io.File, progress: (Long) -> Unit): Pair<String, java.io.File>? {
+    val input = java.io.BufferedInputStream(client.getInputStream())
+    // The request line and headers, up to the empty line; the body follows in the same stream.
+    val head = StringBuilder()
+    while (!head.endsWith("\r\n\r\n")) { val b = input.read(); if (b < 0) return null; head.append(b.toChar()) }
+    val lines = head.lines()
+    val target = lines.first().split(' ').getOrNull(1) ?: "/"
+    val output = client.getOutputStream()
+    fun reply(body: String, type: String = "text/plain") {
+        val bytes = body.toByteArray()
+        output.write("HTTP/1.1 200 OK\r\nContent-Type: $type; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+        output.write(bytes); output.flush()
+    }
+    if (!lines.first().startsWith("POST") || !target.startsWith("/upload")) { reply(page, "text/html"); return null }
+    val length = lines.firstOrNull { it.startsWith("content-length:", true) }?.substringAfter(':')?.trim()?.toLongOrNull() ?: return null
+    val name = java.net.URLDecoder.decode(target.substringAfter("name=", "playlist"), "UTF-8")
+    var left = length
+    val buffer = ByteArray(64 * 1024)
+    into.outputStream().use { file ->
+        while (left > 0) {
+            val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+            if (n < 0) return null
+            file.write(buffer, 0, n); left -= n
+            if ((length - left) % (1 shl 20) < n) progress(length - left)
+        }
+    }
+    reply("OK")
+    return name.substringAfterLast('/').substringBeforeLast('.').ifBlank { "Playlist" } to into
+}
+
 /** One field in the top half of the screen: a channel name, or a 4-digit PIN when [pin] is true. */
 @Composable
 fun SingleFieldScreen(
