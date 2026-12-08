@@ -68,6 +68,8 @@ fun ChannelLogo(
      * so the face has room for one line only: the shared name, without the category above it.
      */
     compact: Boolean = false,
+    /** When given, drawn instead of the initials while there is no picture (a film's or series' poster). */
+    face: (@Composable () -> Unit)? = null,
     /**
      * When given, the logo is judged once as it loads, and this is told whether it is dark or
      * see-through enough to need a light tile behind it (false while loading or without a logo).
@@ -85,7 +87,9 @@ fun ChannelLogo(
     }
     Box(modifier.clip(RoundedCornerShape(corner)), contentAlignment = Alignment.Center) {
         if (!hasLogo || !loaded) {
-            if (group != null) {
+            if (face != null) {
+                face()
+            } else if (group != null) {
                 CategoryFace(name, group, compact)
             } else {
                 Box(Modifier.fillMaxSize().background(placeholder), contentAlignment = Alignment.Center) {

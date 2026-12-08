@@ -1536,6 +1536,7 @@ private fun backToList(event: androidx.compose.ui.input.key.KeyEvent, armed: Boo
 /** Posters a row in the Movies and Series grids: four, larger (owner, 7 Dec), with room between them. */
 private const val PosterColumns = 4
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun PosterGrid(
     titles: List<Channel>, listKey: String, favorites: Set<String>, positions: Map<String, Pair<Long, Long>>,
@@ -1558,6 +1559,15 @@ private fun PosterGrid(
         RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
         var focusedKey by remember { mutableStateOf<String?>(null) }
         GlideToFocus(gridState, focusedKey)
+        // Coming in sideways from the panel, the focus lands on the top row in view, on the panel's side: the
+        // glide keeps the focused row at the top, so landing on the row below slid the posters up (owner, 8 Dec).
+        val posterFocus = remember { HashMap<String, FocusRequester>() }
+        fun topRowInView(): FocusRequester {
+            val shown = gridState.layoutInfo.visibleItemsInfo.filter { it.offset.y >= 0 }
+            val top = shown.filter { it.row == shown.first().row }
+            val target = if (panelOnRight) top.lastOrNull() else top.firstOrNull()
+            return posterFocus[target?.key as? String] ?: FocusRequester.Default
+        }
         // CH+ / CH- (and Page Down / Up) turn a whole page: the two rows in view on (owner, 8 Dec: page by page), same column,
         // so a library of a thousand titles is crossed in a few presses. The same keys and the same
         // direction as the channel grid, at the same calm pace when held.
@@ -1585,7 +1595,7 @@ private fun PosterGrid(
                 // Name and group share the room before the count; a short name used to leave a gap at
                 // the row's end and pull the count inwards.
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(current.name, Modifier.weight(1f, fill = false), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                Text(posterTitle(current.name), Modifier.weight(1f, fill = false), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(12.dp))
                 val saved = positions[current.key]
@@ -1608,7 +1618,12 @@ private fun PosterGrid(
                     // Four posters a row, each with its name under it (owner, 7 Dec: "simple").
                     columns = GridCells.Fixed(PosterColumns),
                     state = gridState,
-                    modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+                    modifier = Modifier.fillMaxSize().focusProperties {
+                        enter = { direction ->
+                            if (direction == FocusDirection.Left || direction == FocusDirection.Right) topRowInView()
+                            else focusedKey?.let { posterFocus[it] } ?: FocusRequester.Default
+                        }
+                    }.focusGroup().onPreviewKeyEvent { event ->
                         if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
                         // Toward the panel from the posters' edge: back to the chosen section, like Back, not up to the
                         // tabs (owner, 8 Dec).
@@ -1638,11 +1653,11 @@ private fun PosterGrid(
                     gridItems(titles, key = { it.key }) { item ->
                         PosterCard(
                             item, favorites.hasFavorite(item),
-                            when (item.key) {
+                            Modifier.focusRequester(posterFocus.getOrPut(item.key) { FocusRequester() }).then(when (item.key) {
                                 pageTarget -> Modifier.focusRequester(pageFocus)
                                 restoreKey -> Modifier.focusRequester(restoreFocus)
                                 else -> Modifier
-                            },
+                            }),
                             // Its name under it, and how far it was watched as a thin bar along its foot.
                             { focusedKey = item.key }, showTitle = onFocusTitle != null,
                             progress = positions[item.key]?.takeIf { onFocusTitle != null && it.second > 0 }?.let { (it.first.toFloat() / it.second).coerceIn(0f, 1f) }
@@ -1791,7 +1806,7 @@ private fun TitleColumn(item: Channel, pills: List<String>, plot: String?, actio
             ) {
                 ChannelLogo(
                     item.name, item.logo, Modifier.fillMaxSize(), fontSize = 18.sp, corner = 10.dp,
-                    placeholder = Brush.linearGradient(channelGradient(item.name)), contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop, face = { PosterFace(item.name) }
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -1936,29 +1951,100 @@ private fun SeriesDetails(
                 else -> {
                     GridHeading("${t("Season")} ${season.number}  ·  ${season.episodes.size}")
                     key(seasonIndex) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(3),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 10.dp, top = 10.dp, end = 14.dp, bottom = 28.dp),
-                            horizontalArrangement = Arrangement.spacedBy(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(18.dp)
-                        ) {
-                            gridItems(season.episodes, key = { it.id }) { episode ->
-                                val playable = Shows.playable(show, episode)
-                                val saved = state.positions[playable.key]
-                                EpisodeCard(
-                                    episode, show.logo,
-                                    saved?.let { (it.first.toFloat() / it.second.coerceAtLeast(1L)).coerceIn(0f, 1f) },
-                                    Modifier.fillMaxWidth()
-                                ) {
-                                    val start = saved?.takeIf { it.first < it.second * 0.95 }?.first ?: 0L
-                                    onPlay(playable, start, episodes())
-                                }
+                        EpisodeGrid(season.episodes) { episode, modifier, onFocus ->
+                            val playable = Shows.playable(show, episode)
+                            val saved = state.positions[playable.key]
+                            EpisodeCard(
+                                episode, show.logo,
+                                saved?.let { (it.first.toFloat() / it.second.coerceAtLeast(1L)).coerceIn(0f, 1f) },
+                                modifier, onFocus
+                            ) {
+                                val start = saved?.takeIf { it.first < it.second * 0.95 }?.first ?: 0L
+                                onPlay(playable, start, episodes())
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** Episodes a row, and whole rows in view. */
+private const val EpisodeColumns = 3
+private const val EpisodeRows = 3
+
+/**
+ * A season's episodes: whole rows only, names included, with the scroll bar and ▲ CH ▼ as on the posters
+ * (owner, 8 Dec: nothing said there were more below, and the last names were cut). CH turns a page.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun EpisodeGrid(episodes: List<Episode>, card: @Composable (Episode, Modifier, () -> Unit) -> Unit) {
+    val gridState = rememberLazyGridState()
+    var focusedId by remember { mutableStateOf<String?>(null) }
+    GlideToFocus(gridState, focusedId)
+    val requesters = remember { HashMap<String, FocusRequester>() }
+    val scope = rememberCoroutineScope()
+    val lastPage = remember { longArrayOf(0L) }
+    fun page(direction: Int) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastPage[0] < 140L) return
+        lastPage[0] = now
+        val from = episodes.indexOfFirst { it.id == focusedId }.coerceAtLeast(0)
+        val to = (from + direction * EpisodeColumns * EpisodeRows).coerceIn(0, episodes.lastIndex)
+        if (to == from) return
+        scope.launch {
+            if (episodes.size > EpisodeColumns * EpisodeRows)
+                gridState.scrollToItem(minOf(to - to % EpisodeColumns - EpisodeColumns, lastTopIndex(gridState, EpisodeColumns)).coerceAtLeast(0))
+            withFrameNanos { }
+            runCatching { requesters[episodes[to].id]?.requestFocus() }
+        }
+    }
+    // Coming in from the series' column: the row the glide keeps, so nothing slides.
+    fun inView(): FocusRequester {
+        val shown = gridState.layoutInfo.visibleItemsInfo.filter { it.offset.y >= 0 }
+        val row = if (gridState.firstVisibleItemIndex > 0) shown.map { it.row }.distinct().getOrNull(1) else shown.firstOrNull()?.row
+        return requesters[shown.firstOrNull { it.row == row }?.key as? String] ?: FocusRequester.Default
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The cards are sized from the room so the rows fit it exactly; the name's line is 24 dp, 8 dp under the picture.
+        val room = maxHeight
+        val edge = 10.dp
+        val nameRoom = 32.dp
+        val cardWidth = minOf(((room - edge * 2 - 16.dp * (EpisodeRows - 1)) / EpisodeRows - nameRoom) * (16f / 9f),
+            (maxWidth - 10.dp - 34.dp - 20.dp * (EpisodeColumns - 1)) / EpisodeColumns)
+        val rowGap = ((room - edge * 2 - (cardWidth * (9f / 16f) + nameRoom) * EpisodeRows) / (EpisodeRows - 1)).coerceAtLeast(16.dp)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(EpisodeColumns),
+            state = gridState,
+            modifier = Modifier.fillMaxSize().focusProperties {
+                enter = { direction ->
+                    if (direction == FocusDirection.Left || direction == FocusDirection.Right) inView()
+                    else focusedId?.let { requesters[it] } ?: FocusRequester.Default
+                }
+            }.focusGroup().onPreviewKeyEvent { event ->
+                val direction = when (event.key) {
+                    Key.ChannelDown, Key.PageDown -> 1
+                    Key.ChannelUp, Key.PageUp -> -1
+                    else -> return@onPreviewKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown) page(direction)
+                true
+            },
+            contentPadding = PaddingValues(start = 10.dp, top = edge, end = 34.dp, bottom = room),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(rowGap)
+        ) {
+            gridItems(episodes, key = { it.id }) { episode ->
+                Box(contentAlignment = Alignment.TopCenter) {
+                    card(episode, Modifier.width(cardWidth).focusRequester(requesters.getOrPut(episode.id) { FocusRequester() })) { focusedId = episode.id }
+                }
+            }
+        }
+        if (episodes.size > EpisodeColumns * EpisodeRows) {
+            ScrollIndicator(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp, horizontal = 12.dp))
+            ChannelKeyHint(Modifier.align(Alignment.CenterEnd).offset(x = 14.dp))
         }
     }
 }
@@ -2013,12 +2099,37 @@ private fun EpisodeCard(episode: Episode, fallback: String?, progress: Float?, m
         }
         Spacer(Modifier.height(8.dp))
         val title = episode.title.ifBlank { "${t("Episode")} ${episode.number}" }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically) {
             // The name keeps its own direction, so a Latin one reads "1 · Name", number first.
             Text("${episode.number} · $title", color = if (focused) White else White.copy(alpha = .9f), fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
             if (episode.seconds > 0) Text("  " + formatTime(episode.seconds * 1000L), color = Muted, fontSize = 12.sp, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * A film or series without a picture (owner, 8 Dec): a colour of its own, its name in the middle, one line
+ * under the other when long, and a small line under it.
+ */
+@Composable
+private fun PosterFace(name: String) {
+    val title = remember(name) { posterTitle(name) }
+    val colours = ActivePalette.current.posters
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(colours[title.hashCode().ushr(1) % colours.size])).padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // Smaller on a narrow poster, and for a word too long to fit the width whole.
+        val longest = title.split(' ').maxOf { it.length }.coerceAtLeast(1)
+        val size = minOf(maxWidth.value / 7f, maxWidth.value * 1.7f / longest).coerceIn(10f, 20f)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, color = White, fontSize = size.sp, lineHeight = (size * 1.4f).sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis,
+                style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.width(28.dp).height(2.dp).background(White.copy(alpha = .55f)))
         }
     }
 }
@@ -2050,7 +2161,7 @@ private fun PosterCard(
         ) {
             ChannelLogo(
                 channel.name, channel.logo, Modifier.fillMaxSize(), fontSize = 26.sp, corner = 12.dp,
-                placeholder = Brush.linearGradient(channelGradient(channel.name)), contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop, face = { PosterFace(channel.name) }
             )
             if (favorite) Text("★", Modifier.align(Alignment.TopEnd).padding(6.dp), color = White, fontSize = 15.sp)
             if (progress != null) {
@@ -2061,7 +2172,7 @@ private fun PosterCard(
         }
         if (showTitle) {
             Spacer(Modifier.height(7.dp))
-            Text(channel.name, color = if (focused) White else White.copy(alpha = .78f), fontSize = 14.sp,
+            Text(remember(channel.name) { posterTitle(channel.name) }, color = if (focused) White else White.copy(alpha = .78f), fontSize = 14.sp,
                 fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
         }

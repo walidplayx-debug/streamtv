@@ -99,6 +99,41 @@ fun tidyName(raw: String, appLanguage: String, pickSide: Boolean = true): String
     return name.ifBlank { raw.trim() }
 }
 
+private val squareTag = Regex("\\[[^\\]]*]")
+private val pipeCode = Regex("^\\s*[A-Z]{2,4}\\s*\\|\\s*")
+private val bracketYear = Regex("\\(\\s*(?:19|20)\\d\\d\\s*\\)")
+/** A bare year at the end, up to 2030: "Blade Runner 2049" and "Wonder Woman 1984" are names. */
+private val endYear = Regex("\\s+20(?:[0-2]\\d|30)$")
+/** "S01", "S02E05": two digits or an episode, so "Samsung S9" stays. */
+private val seasonCode = Regex("(?i)(?<![\\p{L}\\p{N}])S(\\d{2}|\\d(?=\\s?E\\d))(?!\\d)")
+private val ordinals = listOf("الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر")
+
+/**
+ * A film's or series' name under its poster (owner, 8 Dec): without the provider's code, tags, year and
+ * season mark, or anything repeated after the mark; a later season reads "الجزء الثاني" / "Part 2".
+ * The title's own page keeps the provider's name.
+ */
+fun posterTitle(raw: String): String {
+    var name = pipeCode.replaceFirst(squareTag.replace(plain(raw), " "), "")
+    var season = 1
+    seasonCode.find(name)?.let { mark ->
+        val before = name.substring(0, mark.range.first)
+        if (before.any { it.isLetterOrDigit() }) {
+            season = mark.groupValues[1].toInt()
+            name = before
+        }
+    }
+    fun tidy(text: String) = text.replace(Regex("\\s+"), " ").trim { it in Edge }
+    name = tidy(bracketYear.replace(name, " "))
+    name = tidy(endYear.replace(name, ""))
+    if (season > 1 && "جزء" !in name && !name.contains("part ", ignoreCase = true)) {
+        // "فلوجة 2" of season 2: the number says the same as the part.
+        name = tidy(name.replace(Regex("(?<!\\d)$season$"), ""))
+        name += if (arabicLetter.containsMatchIn(name)) " الجزء " + (ordinals.getOrNull(season - 2) ?: season.toString()) else " Part $season"
+    }
+    return name.ifBlank { raw.trim() }
+}
+
 /**
  * Section titles for the side list, each in the app's language when the provider gives two; when
  * two sections would then read the same ("بي ان سبورت ➤ beIN SD", "بي ان سبورت ➤ beIN HD" in

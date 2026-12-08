@@ -53,6 +53,15 @@ data class StvPalette(
         listOf(Color(0xFF34343A), Color(0xFF25252B), Color(0xFF151519)),
         listOf(Color(0xFF303A39), Color(0xFF222B2A), Color(0xFF141A19))
     ),
+    /** Posters of films and series without a picture, picked by the title's name, top to bottom. */
+    val posters: List<List<Color>> = listOf(
+        listOf(Color(0xFF7A2E3A), Color(0xFF1A121A)),
+        listOf(Color(0xFF1F5C52), Color(0xFF11161E)),
+        listOf(Color(0xFF7A5320), Color(0xFF1B1519)),
+        listOf(Color(0xFF43356E), Color(0xFF14121F)),
+        listOf(Color(0xFF24527A), Color(0xFF10141F)),
+        listOf(Color(0xFF5E2D68), Color(0xFF17111D))
+    ),
     /** The light pill behind the focused row in pop-ups and players, and the text on it. */
     val lit: Color = Color(0xF2F2F2F7),
     val onLit: Color = Color(0xFF1C1C1E),

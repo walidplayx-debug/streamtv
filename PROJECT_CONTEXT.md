@@ -116,6 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (33) — Batch of five (owner said «بلش»): (1) coming from the panel into the posters the focus lands on the top
+  row in view (`topRowInView`), so the rows no longer slide up. (2) **One poster per season** for episodes listed one
+  by one (`Shows.showTitle`, "Dark S02"), also "S01 الحلقة 4"; a series the provider lists once with all its seasons
+  stays one poster (its seasons are only known when opened). (3) No picture: `PosterFace`, a colour per title
+  (`StvPalette.posters`), the name in the middle over several lines, a small line under it (his pick, from a provider's
+  own pictures). (4) **Under posters** the clean name (`posterTitle`, tested in `PosterTitleTest`): no code, [tags], year,
+  season mark or what repeats after it; later seasons "الجزء الثاني" / "Part 2"; the title's page keeps the provider's
+  name. (5) Episodes: three whole rows, scroll bar, ▲ CH ▼, CH turns a page (`EpisodeGrid`). Not seen on the TV.
 - 8 Dec (32) — Batch of seven (owner): (1–3) **Search** works off the screen's thread, 300 ms after typing pauses, a new
   letter cancelling the last search (keys stuck); results in one grid of 20 parts (`SearchResults`): "Live TV" tiles
   (span 5), "Movies" and "Series" posters of a middle size (span 4, five a row); series as one title each
@@ -399,7 +407,7 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Latest push: 8 Dec (32). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
+Latest push: 8 Dec (33). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
 the phone with Settings › Playlist › Phone): it loads, opens fast on Live TV, Series no longer freezes.
 Waiting on the owner for:
 - how 618+ behaves with the big list (Settings and Back answering while films and series load);
