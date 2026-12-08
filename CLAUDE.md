@@ -43,7 +43,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **The glass panel and its tab squares stay as they are**; error and option cards keep their
   style. When asked to change these, change size or spacing, not the style.
 - **One block for every page (owner, 7 Dec):** as tall as 5 rows of tiles (20 in view, none cut),
-  centred; the panel reaches 5% past it above and below. Short Settings pages sit in the middle of the page.
+  centred; the panel is exactly as tall as the tiles, first row's top to last row's bottom (owner, 8 Dec). Short Settings pages sit in the middle of the page.
 - **Grids:** a list of 20 or fewer never moves; a longer one never scrolls past its last row.
   Movies/Series: 4 posters a row with names under them (named shelves were tried and dropped).
 - **Tips never cover content:** above the player's channel bar, under the channel grid.

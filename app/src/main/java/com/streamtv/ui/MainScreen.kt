@@ -570,7 +570,7 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
     var focusedIn by remember { mutableStateOf(false) }
     val faint by animateFloatAsState(if (focusedIn) 0f else 1f, tween(240), label = "panelFaint")
     // The whole panel 10% larger in every direction, the same shape (owner, 7 Dec: "like a zoom"): its
-    // sizes and words are drawn at 1.1 of the screen's scale, and it reaches 5% past the tiles above and below.
+    // sizes and words are drawn at 1.1 of the screen's scale.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density * 1.1f, density.fontScale)) {
     val shape = RoundedCornerShape(22.dp)
@@ -578,7 +578,9 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
         // Level with the first row of tiles or posters (their grids keep 12 dp above it for the focus growth).
         // No shadow: through the see-through glass it showed as a pale block.
         modifier.layout { measurable, constraints ->
-            val extra = (constraints.maxHeight * .1f).toInt()
+            // Taller so that, at ×0.88, the glass runs from the first row's top to the last row's bottom (owner, 8 Dec:
+            // as tall as the tiles, same width; the room goes to the list): 444 dp page, tiles ×1.06 ≈ -1…449 dp.
+            val extra = (constraints.maxHeight * .2f).toInt()
             val panel = measurable.measure(constraints.copy(minHeight = constraints.maxHeight + extra, maxHeight = constraints.maxHeight + extra))
             layout(panel.width, constraints.maxHeight) { panel.place(0, -extra / 2) }
         }
