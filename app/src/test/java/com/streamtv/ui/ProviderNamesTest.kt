@@ -147,4 +147,17 @@ class ProviderNamesTest {
         assertEquals(true, stopped.exceptionOrNull() is java.util.concurrent.CancellationException)
         assertEquals(2, groups)
     }
+
+    /** Owner, 8 Dec: "BEIN SPORTS HD" reads "Bein Sports HD"; quality marks and short names stay in capitals. */
+    @Test fun listNamesInCapitalsGetOnlyTheirFirstLetterLarge() {
+        assertEquals("Bein Sports HD", sectionCase("BEIN SPORTS HD"))
+        assertEquals("Bein Entertainment", sectionCase("BEIN ENTERTAINMENT"))
+        assertEquals("Bein Sports 4k", sectionCase("BEIN SPORTS 4k"))
+        assertEquals("Bein Sports FHD", sectionCase("BEIN SPORTS FHD"))
+        assertEquals("EL 8 Sports", sectionCase("EL 8 SPORTS"))
+        assertEquals("MBC", sectionCase("MBC"))
+        assertEquals("Al Kass Sport", sectionCase("Al KASS SPORT"))
+        assertEquals("مسلسلات مصرية", sectionCase("مسلسلات مصرية"))
+        assertEquals("Shahid Original", sectionCase("Shahid Original"))
+    }
 }
