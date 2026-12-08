@@ -1105,7 +1105,6 @@ private fun LiveContent(
                                 else -> false
                             }
                         },
-                        // An entry of no region among the regions ("Others") lines up with their names: an unseen triangle in front.
                         // No room kept for an unseen ▸: the names line up with "All channels" above (owner, 8 Dec).
                         leading = flagLead,
                         onFocus = {
@@ -2338,11 +2337,16 @@ private fun ChannelGrid(
     var clean by remember(print) { mutableStateOf(asMaps(TileNameCache.peek(print))) }
     LaunchedEffect(print) {
         if (TileNameCache.peek(print) != null) return@LaunchedEffect
+        // A list only passed through (another section chosen at once) starts nothing; one left half-way stops its
+        // work at the next group (owner, 8 Dec: the work of a list left behind kept the app from answering).
+        kotlinx.coroutines.delay(200)
         val list = channels
         val entry = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val found = tileNames(list, language)
+            val found = tileNames(list, language) { ensureActive() }
+            ensureActive()
             val named = list.map { it.copy(name = found[it.key] ?: it.name) }
             val labels = distinguishingLabels(named)
+            ensureActive()
             val badges = qualityBadges(named)
             TileNameCache.Entry(
                 Array(list.size) { found[list[it].key] ?: "" },

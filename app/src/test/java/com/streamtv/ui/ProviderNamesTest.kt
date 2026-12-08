@@ -138,4 +138,13 @@ class ProviderNamesTest {
         val quran = listOf("Saudi Quran HD", "MISR Quran Kareem HD", "Sunnah HD").map { channel(it, "إسلامي ➤ Islamic") }
         assertEquals("Saudi Quran HD", tileNames(quran, "en")[quran[0].key])
     }
+
+    /** A list left half-way stops at its next group instead of running to the end (owner, 8 Dec). */
+    @Test fun nameWorkStopsWhenNoLongerWanted() {
+        val list = (1..30).map { channel("Channel $it", "Group ${it % 3}") }
+        var groups = 0
+        val stopped = runCatching { tileNames(list, "en") { if (++groups == 2) throw java.util.concurrent.CancellationException() } }
+        assertEquals(true, stopped.exceptionOrNull() is java.util.concurrent.CancellationException)
+        assertEquals(2, groups)
+    }
 }

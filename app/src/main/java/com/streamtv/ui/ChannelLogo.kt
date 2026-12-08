@@ -279,9 +279,10 @@ fun distinguishingLabels(channels: List<com.streamtv.data.Channel>): Map<String,
     // Every picture size, with or without "p" (576p, 240p were missing: "576p" showed beside the SD tag).
     val size = Regex("(240|360|480|540|576|720|1080|1440|2160)p?")
     // Words in round brackets count like the others ("France" in "arte (France)"); tags in square
-    // ones ("[Geo-blocked]") and picture sizes never show.
-    fun words(name: String) = name.replace(Regex("""\[[^\]]*]"""), " ").replace(Regex("[()]"), " ")
-        .split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in quality && !size.matches(it.lowercase()) }
+    // ones ("[Geo-blocked]") and picture sizes never show. (Patterns made once, not once per name.)
+    val tag = Regex("""\[[^\]]*]"""); val round = Regex("[()]"); val space = Regex("\\s+")
+    fun words(name: String) = name.replace(tag, " ").replace(round, " ")
+        .split(space).filter { it.isNotBlank() && it.lowercase() !in quality && !size.matches(it.lowercase()) }
     val out = HashMap<String, String>()
     channels.filter { !it.logo.isNullOrBlank() }.groupBy { it.logo!! }.values.filter { it.size > 1 }.forEach { group ->
         val all = group.map { words(it.name) }
@@ -359,8 +360,9 @@ fun qualityTag(name: String): String {
  */
 fun qualityBadges(channels: List<com.streamtv.data.Channel>): Map<String, String> {
     val marks = Regex("\\b(\\d{3,4}p|4K|8K|UHD|FHD|HD|SD|HEVC|H26[45])\\b", RegexOption.IGNORE_CASE)
-    fun version(name: String) = marks.replace(name.replace(Regex("""\[[^\]]*]"""), " ").replace(Regex("[()]"), " "), " ")
-        .lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }.joinToString(" ")
+    val tag = Regex("""\[[^\]]*]"""); val round = Regex("[()]"); val space = Regex("\\s+")
+    fun version(name: String) = marks.replace(name.replace(tag, " ").replace(round, " "), " ")
+        .lowercase().split(space).filter { it.isNotBlank() }.joinToString(" ")
     val out = HashMap<String, String>()
     for (group in channels.groupBy { version(it.name) }.values) {
         if (group.size < 2) continue

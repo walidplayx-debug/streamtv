@@ -124,10 +124,12 @@ private val qualityWords = setOf("hd", "fhd", "uhd", "sd", "4k", "8k", "hdr", "h
  * "Quran", "Qu: سعد الغامدي" reads "سعد الغامدي". A name keeps enough to tell what it is: "Alwan
  * Sport 1" next to "Alwan Sport 2" reads "Sport 1", never a bare "1". Returns channel key -> name.
  */
-fun tileNames(channels: List<Channel>, appLanguage: String): Map<String, String> {
+fun tileNames(channels: List<Channel>, appLanguage: String, checkpoint: () -> Unit = {}): Map<String, String> {
     val out = HashMap<String, String>()
     val countries = categoryCountries(channels.mapTo(HashSet()) { it.group })
     for (group in channels.groupBy { it.group }.values) {
+        // [checkpoint] throws once the list is no longer wanted (another section opened), so the work stops there.
+        checkpoint()
         // The category's own country in front of a name ("Tunisia NAT 2" in "تونس ➤ Tunisia") goes:
         // the category says it. Another country stays ("Saudi Quran" among the Quran channels).
         val country = countries[group.first().group]?.singleOrNull()
