@@ -59,6 +59,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -3553,6 +3554,7 @@ private fun SettingItem(title: String, value: String, action: String? = null, mo
 @Composable
 private fun SettingsRow(title: String, subtitle: String) = SettingItem(title, subtitle)
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun FocusRow(
     title: String, trailing: String, selected: Boolean, modifier: Modifier = Modifier,
@@ -3580,7 +3582,11 @@ private fun FocusRow(
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
         .padding(horizontal = 16.dp, vertical = if (compact) 6.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
-        Text(t(title), Modifier.weight(1f, fill = !alert), color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // A name too long for the row, while focused, runs slowly so it can be read whole, as on Apple TV (owner, 8 Dec);
+        // only the focused row moves, and only when its name does not fit. The others keep their "…".
+        Text(t(title), Modifier.weight(1f, fill = !alert).then(if (focused) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, delayMillis = 1200, velocity = 36.dp) else Modifier),
+            color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1, softWrap = false, overflow = if (focused) TextOverflow.Clip else TextOverflow.Ellipsis)
         // The update dot sits right beside the word, as on the Settings tab.
         if (alert) { Spacer(Modifier.width(8.dp)); AlertBadge(); Spacer(Modifier.weight(1f)) } else if (chip) {
             if (trailing.isNotBlank()) Text(
