@@ -3664,29 +3664,28 @@ fun StartCover(state: TvState) {
     LaunchedEffect(Unit) { delay(8000); waited = true }
     val starting = !state.ready ||
         (state.playlistUrl.isNotBlank() && state.channels.isEmpty() && state.error == null && !waited)
+    // A thin line fills under the wordmark while the app loads (owner, 8 Dec, instead of the dots): quickly at first,
+    // then slower, never quite full until the list is ready; then it fills and the cover fades.
+    val fill = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { fill.animateTo(.9f, tween(7000, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
     LaunchedEffect(starting) {
-        // A short minimum, so a fast start does not just blink.
-        if (!starting) { delay(250); done = true }
+        if (!starting) { fill.animateTo(1f, tween(250)); done = true }
     }
     Hints.paused = !done
     AnimatedVisibility(visible = !done, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
-        Box(Modifier.fillMaxSize().pageBackdrop(), contentAlignment = Alignment.Center) {
-            // The wordmark stays still; under it three small dots light up one after another while
-            // the app loads (drawn in the draw phase only, so nothing else is rebuilt).
+        // Always the darker grey (owner, 8 Dec): the backdrop chosen for the pages does not reach the opening.
+        Box(Modifier.fillMaxSize().drawBehind { Backdrops.drawOpening(this) }, contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(66.dp))
-                Spacer(Modifier.height(28.dp))
-                val phase by rememberInfiniteTransition(label = "loading").animateFloat(
-                    0f, 3f, infiniteRepeatable(tween(1350, easing = LinearEasing)), label = "loadingDots"
-                )
-                val dot = ActivePalette.current.number
-                Canvas(Modifier.width(44.dp).height(8.dp)) {
-                    // One dot lit at a time, left to right in turn; the others stay dim.
-                    for (i in 0..2) {
-                        val glow = (1f - kotlin.math.abs(phase - i - .5f) * 2f).coerceIn(0f, 1f)
-                        drawCircle(dot.copy(alpha = .25f + .75f * glow), radius = size.height / 2f,
-                            center = Offset(size.width * (i + .5f) / 3f, size.height / 2f))
-                    }
+                Spacer(Modifier.height(24.dp))
+                val ink = ActivePalette.current.number
+                // Read in the draw phase only, so nothing else is rebuilt while it fills; it starts where reading starts.
+                Canvas(Modifier.width(136.dp).height(3.dp)) {
+                    val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+                    val y = size.height / 2f
+                    val reach = size.width * fill.value
+                    drawLine(Color.White.copy(alpha = .12f), Offset(0f, y), Offset(size.width, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
+                    if (reach > 0f) drawLine(ink, Offset(if (rtl) size.width else 0f, y), Offset(if (rtl) size.width - reach else reach, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
                 }
             }
         }

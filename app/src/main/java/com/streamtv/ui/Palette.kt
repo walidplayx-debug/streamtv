@@ -164,6 +164,9 @@ object Backdrops {
         listOf(colour, colour.copy(alpha = 0f)), center = Offset(size.width * x, size.height * y), radius = size.width * r
     ))
 
+    /** The opening screen's own backdrop: always the grey, darker (owner, 8 Dec), whatever is chosen for the pages. */
+    fun drawOpening(scope: DrawScope) = with(scope) { lit(Color(0xFF3A3A3D), Color(0xFF262629), Color(0xFF141416)) }
+
     fun draw(scope: DrawScope, which: Int) = with(scope) {
         when (which) {
             // Charcoal with a warm amber glow in a corner.
