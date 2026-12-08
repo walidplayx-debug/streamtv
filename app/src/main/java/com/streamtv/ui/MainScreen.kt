@@ -1191,6 +1191,40 @@ private class LibraryUi {
 /** One folder of the Series side list (Arabic, Comedy…): its titles, and the entries it opens on. */
 private class Shelf(val key: String, val title: String, val titles: List<Channel>, val subs: List<Shelf> = emptyList())
 
+/** What the Movies or Series page shows, worked out in one go away from the screen's thread. */
+private class Library(val titles: List<Channel>, val genres: Map<String, List<Channel>>, val shelves: List<Shelf>, val topRated: List<Channel>)
+
+private fun libraryOf(kind: ChannelKind, channels: List<Channel>, language: String): Library {
+    // Series: one title per show (its episodes are on its page), not one per episode.
+    val titles = if (kind == ChannelKind.Series) Shows.of(channels) else channels.filter { it.kind() == kind }
+    // Ten fixed genres (Action, Comedy, Drama...), the same for every provider. A provider whose
+    // category names say nothing of genre keeps its own categories, as before.
+    val fixed = MovieGenres.group(titles)
+    val genres = if (fixed.size >= 2) fixed else titles.groupBy { it.group.ifBlank { "Other" } }
+    // Series: folders by origin (Arabic, Turkish, Foreign…), each opening on the provider's own
+    // categories in it, then the genres, each opening on its origins. Films keep the plain genres.
+    val shelves = if (kind != ChannelKind.Series) emptyList() else {
+        val origins = TitleOrigins.group(titles)
+        if (origins.size < 2) emptyList() else {
+            val byOrigin = origins.map { (origin, list) ->
+                // Biggest category first; a single one would only repeat its folder.
+                val categories = list.groupBy { it.group }.entries.sortedByDescending { it.value.size }
+                Shelf("o:$origin", origin, list, if (categories.size < 2) emptyList() else categories.map { (group, inIt) ->
+                    Shelf("o:$origin/$group", tidyName(group, language).ifBlank { group }, inIt)
+                })
+            }
+            val byGenre = if (fixed.size < 2) emptyList() else fixed.map { (genre, list) ->
+                val split = TitleOrigins.group(list)
+                Shelf("g:$genre", genre, list, if (split.size < 2) emptyList() else split.map { (origin, inIt) -> Shelf("g:$genre/$origin", origin, inIt) })
+            }
+            byOrigin + byGenre
+        }
+    }
+    // The provider's own ratings: its 100 best rated titles, when it rates them.
+    val topRated = titles.filter { it.rating > 0f }.sortedByDescending { it.rating }.take(100)
+    return Library(titles, genres, shelves, topRated)
+}
+
 /**
  * Movies or Series: a menu that always stays on the side (search, watch history, favourites and the
  * genres) and the posters beside it. OK on a poster opens the title's page, not the player.
@@ -1202,12 +1236,29 @@ private fun LibraryContent(
     /** The menu looks like the Live TV list (plain rows, no glass card). */
     liveMenu: Boolean = false
 ) {
-    // Series: one title per show (its episodes are on its page), not one per episode.
-    val titles = remember(state.channels, kind) {
-        Memo.of("titles", state.channels, kind) {
-            if (kind == ChannelKind.Series) Shows.of(state.channels) else state.channels.filter { it.kind() == kind }
-        }
+    // Titles, genres, folders and the best rated, worked out away from the screen's thread (owner, 8 Dec: a playlist
+    // of 267 000 episodes froze the TV on the Series tab until it closed the app). Kept per page, so going back and
+    // forth between Movies and Series does not work them out again.
+    val language = LocalAppLanguage.current
+    val library by produceState(Memo.peek<Library>("library:$kind", state.channels, language), state.channels, kind, language) {
+        val ready = Memo.peek<Library>("library:$kind", state.channels, language)
+        if (ready != null) { value = ready; return@produceState }
+        value = null
+        val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { libraryOf(kind, state.channels, language) }
+        Memo.put("library:$kind", state.channels, language, value = made)
+        value = made
     }
+    val lib = library ?: run {
+        // Meanwhile the panel and its tabs stay, with a word where the posters will be.
+        CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxSize()) {
+                GlassPanel(Modifier.width(300.dp).fillMaxHeight()) { }
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { Text(t("Loading…"), color = Muted, fontSize = 16.sp) }
+            }
+        }
+        return
+    }
+    val titles = lib.titles
     val name = if (kind == ChannelKind.Movie) "movies" else "series"
     if (titles.isEmpty()) {
         val playlist = state.playlists.firstOrNull { it.url == state.playlistUrl }?.name.orEmpty()
@@ -1252,42 +1303,10 @@ private fun LibraryContent(
     // History and favourites of this page only: channels keep theirs apart.
     val history = remember(byKey, state.recentVod) { state.recentVod.mapNotNull { byKey[it] } }
     val favorites = remember(titles, state.favorites) { titles.filter { state.favorites.hasFavorite(it) } }
-    // Ten fixed genres (Action, Comedy, Drama...), the same for every provider. A provider whose
-    // category names say nothing of genre keeps its own categories, as before.
-    val genres: Map<String, List<Channel>> = remember(titles) {
-        Memo.of<Map<String, List<Channel>>>("genres", titles) {
-            val fixed = MovieGenres.group(titles)
-            if (fixed.size >= 2) fixed else titles.groupBy { it.group.ifBlank { "Other" } }
-        }
-    }
-    // Series: folders by origin (Arabic, Turkish, Foreign…), each opening on the provider's own
-    // categories in it, then the genres, each opening on its origins. Films keep the plain genres.
-    val language = LocalAppLanguage.current
-    val shelves: List<Shelf> = remember(titles, kind, language) {
-        if (kind != ChannelKind.Series) emptyList() else Memo.of("shelves", titles, language) {
-            val origins = TitleOrigins.group(titles)
-            if (origins.size < 2) emptyList() else {
-                val byOrigin = origins.map { (origin, list) ->
-                    // Biggest category first; a single one would only repeat its folder.
-                    val categories = list.groupBy { it.group }.entries.sortedByDescending { it.value.size }
-                    Shelf("o:$origin", origin, list, if (categories.size < 2) emptyList() else categories.map { (group, inIt) ->
-                        Shelf("o:$origin/$group", tidyName(group, language).ifBlank { group }, inIt)
-                    })
-                }
-                val fixed = MovieGenres.group(titles)
-                val byGenre = if (fixed.size < 2) emptyList() else fixed.map { (genre, list) ->
-                    val split = TitleOrigins.group(list)
-                    Shelf("g:$genre", genre, list, if (split.size < 2) emptyList() else split.map { (origin, inIt) -> Shelf("g:$genre/$origin", origin, inIt) })
-                }
-                byOrigin + byGenre
-            }
-        }
-    }
+    val genres = lib.genres
+    val shelves = lib.shelves
     val shelfTitles: Map<String, List<Channel>> = remember(shelves) { shelves.flatMap { listOf(it) + it.subs }.associate { it.key to it.titles } }
-    // The provider's own ratings: its 100 best rated titles, when it rates them.
-    val topRated = remember(titles) {
-        Memo.of("topRated", titles) { titles.filter { it.rating > 0f }.sortedByDescending { it.rating }.take(100) }
-    }
+    val topRated = lib.topRated
     val query = ui.search.trim()
     val chosen = ui.section
     val section = when {
