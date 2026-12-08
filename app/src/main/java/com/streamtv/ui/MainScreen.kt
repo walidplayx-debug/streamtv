@@ -1207,27 +1207,24 @@ private class Library(val titles: List<Channel>, val genres: Map<String, List<Ch
 private fun libraryOf(kind: ChannelKind, channels: List<Channel>, language: String): Library {
     // Series: one title per show (its episodes are on its page), not one per episode.
     val titles = if (kind == ChannelKind.Series) Shows.of(channels) else channels.filter { it.kind() == kind }
-    // Ten fixed genres (Action, Comedy, Drama...), the same for every provider. A provider whose
-    // category names say nothing of genre keeps its own categories, as before.
-    val fixed = MovieGenres.group(titles)
-    val genres = if (fixed.size >= 2) fixed else titles.groupBy { it.group.ifBlank { "Other" } }
-    // Series: folders by origin (Arabic, Turkish, Foreign…), each opening on the provider's own
-    // categories in it, then the genres, each opening on its origins. Films keep the plain genres.
-    val shelves = if (kind != ChannelKind.Series) emptyList() else {
-        val origins = TitleOrigins.group(titles)
-        if (origins.size < 2) emptyList() else {
-            val byOrigin = origins.map { (origin, list) ->
-                // Biggest category first; a single one would only repeat its folder.
-                val categories = list.groupBy { it.group }.entries.sortedByDescending { it.value.size }
-                Shelf("o:$origin", origin, list, if (categories.size < 2) emptyList() else categories.map { (group, inIt) ->
-                    Shelf("o:$origin/$group", tidyName(group, language).ifBlank { group }, inIt)
-                })
-            }
-            val byGenre = if (fixed.size < 2) emptyList() else fixed.map { (genre, list) ->
-                val split = TitleOrigins.group(list)
-                Shelf("g:$genre", genre, list, if (split.size < 2) emptyList() else split.map { (origin, inIt) -> Shelf("g:$genre/$origin", origin, inIt) })
-            }
-            byOrigin + byGenre
+    // The provider's own lists, in its order (owner, 8 Dec: he makes them for his audience, "Adel Imam films").
+    val genres = titles.groupBy { it.group.ifBlank { "Other" } }
+    // Folders by language (owner, 8 Dec): the ten with most titles, most first, the rest under "Other"; each opens on
+    // the provider's own lists in that language. A provider in one language keeps its plain lists.
+    val shelves = run {
+        val shownIn = java.util.Locale.forLanguageTag(language)
+        val langOf = genres.mapValues { (group, list) -> categoryLanguage(group, list.map { it.name }) ?: "" }
+        val counts = HashMap<String, Int>()
+        for ((group, list) in genres) counts[langOf[group]!!] = (counts[langOf[group]!!] ?: 0) + list.size
+        val top = counts.keys.filter { it.isNotEmpty() }.sortedByDescending { counts[it] }.take(10)
+        fun folder(group: String) = langOf[group]!!.takeIf { it in top } ?: ""
+        val byFolder = genres.entries.groupBy { folder(it.key) }
+        if (byFolder.size < 2) emptyList() else (top + "").mapNotNull { code ->
+            val lists = byFolder[code] ?: return@mapNotNull null
+            val name = if (code.isEmpty()) "Other" else languageName(code, shownIn)
+            Shelf("o:${code.ifEmpty { "zz" }}", name, lists.flatMap { it.value }, if (lists.size < 2) emptyList() else lists.map { (group, inIt) ->
+                Shelf("o:${code.ifEmpty { "zz" }}/$group", tidyName(group, language).ifBlank { group }, inIt)
+            })
         }
     }
     // The provider's own ratings: its 100 best rated titles, when it rates them.
@@ -1338,16 +1335,14 @@ private fun LibraryContent(
     }
     // The open folder: the one chosen, or else the one holding the chosen entry.
     val openShelf = ui.open ?: section.takeIf { it.startsWith("o:") || it.startsWith("g:") }?.substringBefore('/')
-    // The folders' rows as listed: a heading where the kind changes, the open folder's entries under it.
+    // An open language takes the list's top with its lists under it (owner, 8 Dec), like a region on Live TV; Back
+    // goes back to the languages.
+    val drilled = shelves.any { it.key == openShelf && it.subs.isNotEmpty() }
     val shelfRows: List<Any> = remember(shelves, openShelf) {
         buildList {
-            var heading: String? = null
-            for (shelf in shelves) {
-                val kindHeading = if (shelf.key.startsWith("o:")) "BY ORIGIN" else "GENRES"
-                if (kindHeading != heading) { add(kindHeading); heading = kindHeading }
-                add(shelf)
-                if (shelf.key == openShelf) addAll(shelf.subs)
-            }
+            val open = shelves.firstOrNull { it.key == openShelf && it.subs.isNotEmpty() }
+            if (open != null) { add(open); addAll(open.subs) }
+            else { add("BY LANGUAGE"); addAll(shelves) }
         }
     }
     // The panel takes the app's side (the right in Arabic), as on Live TV; the posters stay left to right.
@@ -1377,7 +1372,7 @@ private fun LibraryContent(
                 "__top" -> 1
                 "__history" -> 1 + (if (topRated.isNotEmpty()) 1 else 0)
                 "__favorites" -> extras
-                else -> if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.takeIf { it >= 0 }?.let { 1 + extras + it } ?: return false
+                else -> if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.takeIf { it >= 0 }?.let { (if (drilled) 0 else 1 + extras) + it } ?: return false
                     else genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 2 + extras + it } ?: return false
             }
             menuScope.launch {
@@ -1390,7 +1385,8 @@ private fun LibraryContent(
         // Back from a title or the player, the chosen genre is brought back into view.
         LaunchedEffect(Unit) {
             val genreIndex = if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.let { if (it >= 0) it - 1 else -1 } else genres.keys.indexOf(section)
-            if (query.isEmpty() && genreIndex >= 0) {
+            if (query.isEmpty() && drilled) menuState.scrollToItem((genreIndex - 1).coerceAtLeast(0))
+            else if (query.isEmpty() && genreIndex >= 0) {
                 val before = (if (liveMenu) 1 else 3) + (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
                 menuState.scrollToItem((before + genreIndex - 2).coerceAtLeast(0))
             }
@@ -1422,14 +1418,14 @@ private fun LibraryContent(
                         },
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    item { FocusRow(if (kind == ChannelKind.Movie) "All movies" else "All series", titles.size.toString(), query.isEmpty() && section == "__all", Modifier.centred("__all").then(chosen("__all")), compact = true) { ui.search = ""; ui.section = "__all" } }
-                    if (topRated.isNotEmpty()) {
+                    if (!drilled) item { FocusRow(if (kind == ChannelKind.Movie) "All movies" else "All series", titles.size.toString(), query.isEmpty() && section == "__all", Modifier.centred("__all").then(chosen("__all")), compact = true) { ui.search = ""; ui.section = "__all" } }
+                    if (topRated.isNotEmpty() && !drilled) {
                         item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", Modifier.centred("__top").then(chosen("__top")), compact = true) { ui.search = ""; ui.section = "__top" } }
                     }
-                    if (history.isNotEmpty()) {
+                    if (history.isNotEmpty() && !drilled) {
                         item { FocusRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history", Modifier.centred("__history").then(chosen("__history")), compact = true) { ui.search = ""; ui.section = "__history" } }
                     }
-                    if (favorites.isNotEmpty()) {
+                    if (favorites.isNotEmpty() && !drilled) {
                         item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites", Modifier.centred("__favorites").then(chosen("__favorites")), compact = true) { ui.search = ""; ui.section = "__favorites" } }
                     }
                     if (shelves.isNotEmpty()) {
@@ -1441,10 +1437,10 @@ private fun LibraryContent(
                                 val open = row.key == openShelf
                                 FocusRow(
                                     row.title, row.titles.size.toString(), query.isEmpty() && section == row.key,
-                                    Modifier.padding(start = if (inner) 22.dp else 0.dp).centred(row.key).then(chosen(row.key))
+                                    Modifier.centred(row.key).then(chosen(row.key))
                                         .then(if (inner) Modifier else Modifier.focusRequester(shelfFocus.getOrPut(row.key) { FocusRequester() }))
-                                        // Back inside an open folder closes it, back on its own row.
-                                        .then(if (!inner) Modifier else Modifier.onPreviewKeyEvent { event ->
+                                        // Back inside an open folder, or on its own row, closes it, back on its own row.
+                                        .then(if (!inner && !open) Modifier else Modifier.onPreviewKeyEvent { event ->
                                             event.key == Key.Back && backToList(event, shelfBack) {
                                                 ui.open = ""
                                                 menuScope.launch { withFrameNanos { }; runCatching { shelfFocus[head]?.requestFocus() } }
@@ -1464,7 +1460,7 @@ private fun LibraryContent(
                             }
                         }
                     } else {
-                    item { Text(t("GENRES"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
+                    item { Text(t("BY CATEGORY"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
                     items(genres.toList(), key = { it.first }) { (genre, list) ->
                         FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre).then(chosen(genre)), compact = true) { ui.search = ""; ui.section = genre }
                     }

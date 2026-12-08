@@ -116,6 +116,15 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (30) — **Movies and Series by language** (owner: the provider makes lists for his audience, e.g. "Adel Imam
+  films"; our fixed genres mixed Arabic and foreign titles). Side list: All / Top rated / history / favourites, then
+  "BY LANGUAGE": the 10 languages with most titles (most first) + "Other"; OK on one opens it at the list's top with
+  the provider's own lists in that language, in his order; Back (or OK on it) returns to the languages. A list's
+  language: `categoryLanguage` in `ChannelGrouping.kt` (words in its name, "AR |"-style codes, a country, else the
+  titles' letters; Latin letters count as English; "مدبلج" = Arabic), tested in `CategoryLanguageTest`. A provider in
+  one language shows his plain lists ("BY CATEGORY"). Replaces the fixed 10 genres (Movies) and the origin/genre
+  folders (Series; the "Shows" folder of 27 goes with them: programmes are under their provider list). `MovieGenres.group`
+  and `TitleOrigins` are no longer used by the pages. Not seen on the TV.
 - 8 Dec (29) — Second batch of five (evening): (1) side list rows under BY CATEGORY line up with "All channels" (no
   unseen ▸ kept in front; only region rows have one). (2–3) **Shared provider picture** (OSN on every OSN tile): when
   the label would not fit on one line, the picture goes small top-start and the label is written large and whole
@@ -372,7 +381,7 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Latest push: 8 Dec (29). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
+Latest push: 8 Dec (30). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
 the phone with Settings › Playlist › Phone): it loads, opens fast on Live TV, Series no longer freezes.
 Waiting on the owner for:
 - how 618+ behaves with the big list (Settings and Back answering while films and series load);

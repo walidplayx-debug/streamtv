@@ -171,6 +171,63 @@ private fun languagesOf(channel: Channel): Set<String> {
     }
 }
 
+/**
+ * The language of a provider's film or series list (owner, 8 Dec: Movies and Series by language), read from its name
+ * ("أفلام عربية", "EN | Action", "Turkish Series", "Egypt Movies") or else from its titles' letters; null when nothing
+ * tells. Titles in Latin letters with no other sign count as English (an Arabic provider's foreign lists).
+ */
+internal fun categoryLanguage(group: String, names: List<String>): String? {
+    val lower = group.lowercase()
+    val tokens = lower.split(nonLetters).toSet()
+    // Dubbed in Arabic ("تركي مدبلج") is heard in Arabic.
+    if ("مدبلج" in lower) return "ar"
+    vodLanguageWords.firstOrNull { (_, keys) -> keys.any { if (it.length <= 3 && it.all { c -> c in 'a'..'z' }) it in tokens else it in lower } }?.let { return it.first }
+    prefixCode.find(group)?.groupValues?.get(1)?.lowercase()?.let { prefix ->
+        if (prefix == "uk" || prefix == "us" || prefix == "gb") return "en"
+        languageCodes[prefix]?.let { return it }
+    }
+    groupCountries(group).mapNotNull { CountryLanguage[it] }.toSet().singleOrNull()?.let { return it }
+    // The titles' own letters, when most of them agree.
+    var arabic = 0; var cyrillic = 0; var latin = 0
+    for (name in names) {
+        val letter = name.firstOrNull { it.isLetter() } ?: continue
+        when (Character.UnicodeScript.of(letter.code)) {
+            Character.UnicodeScript.ARABIC -> arabic++
+            Character.UnicodeScript.CYRILLIC -> cyrillic++
+            Character.UnicodeScript.LATIN -> latin++
+            else -> Unit
+        }
+    }
+    val most = names.size / 2
+    return when {
+        arabic > most -> "ar"
+        cyrillic > most -> "ru"
+        latin > most -> "en"
+        else -> null
+    }
+}
+
+/** Words in a film or series list's name that say its language; short Latin ones ("vf") only as whole words. */
+private val vodLanguageWords: List<Pair<String, List<String>>> = listOf(
+    "ar" to listOf("عرب", "arab", "مصر", "egypt", "خليج", "gulf", "سوري", "syria", "لبنان", "leban", "مغرب", "maghreb", "عراق", "iraq",
+        "سعود", "saudi", "كويت", "kuwait", "رمضان", "ramadan", "اردن", "أردن", "jordan"),
+    "tr" to listOf("ترك", "turk", "türk"),
+    "fr" to listOf("french", "français", "francais", "فرنس", "vf", "vostfr"),
+    "de" to listOf("german", "deutsch", "ألمان", "المان"),
+    "es" to listOf("spanish", "español", "espanol", "اسبان", "إسبان", "latino"),
+    "it" to listOf("italian", "italia", "ايطال", "إيطال"),
+    "pt" to listOf("portug", "brazil", "brasil", "برتغال"),
+    "ru" to listOf("russian", "русск", "روسي"),
+    "fa" to listOf("persian", "farsi", "iran", "فارس", "ايران", "إيران"),
+    "ku" to listOf("kurd", "كرد"),
+    "hi" to listOf("hindi", "india", "bollywood", "هند", "بوليوود"),
+    "ur" to listOf("urdu", "pakistan", "باكستان"),
+    "ko" to listOf("korea", "كوري"),
+    "zh" to listOf("chinese", "china", "صين"),
+    "ja" to listOf("japan", "يابان"),
+    "en" to listOf("english", "انجليز", "إنجليز", "انكليز", "american", "امريك", "أمريك", "british", "hollywood", "هوليود", "أجنب", "اجنب", "foreign")
+)
+
 /** The main language of countries where one language clearly leads (bilingual ones are left out). */
 private val CountryLanguage: Map<String, String> = buildMap {
     for (c in listOf("SA", "AE", "EG", "QA", "KW", "BH", "OM", "JO", "LB", "SY", "IQ", "PS", "YE", "LY", "TN", "DZ", "MA", "SD", "MR")) put(c, "ar")
@@ -190,7 +247,7 @@ private val CountryLanguage: Map<String, String> = buildMap {
 }
 
 /** A language named in the app's language: "Spanish" in English, "الإسبانية" in Arabic, "Espagnol" in French. */
-private fun languageName(code: String, shownIn: Locale): String =
+internal fun languageName(code: String, shownIn: Locale): String =
     Locale(code).getDisplayLanguage(shownIn).ifBlank { code }.replaceFirstChar { it.titlecase(shownIn) }
 
 private val countryCodes: Set<String> by lazy { Locale.getISOCountries().toSet() }
