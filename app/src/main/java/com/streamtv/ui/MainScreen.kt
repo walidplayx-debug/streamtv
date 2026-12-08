@@ -2763,7 +2763,9 @@ private fun SearchContent(
                 Spacer(Modifier.weight(1f))
                 Text(if (q.isNotEmpty()) "${matches.size} ${t("results")}" else t("Start typing to search"), color = Muted, fontSize = 16.sp, maxLines = 1)
             }
-            if (matches.isNotEmpty()) ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onOpen = { channel ->
+            // A new search starts its grid at the top (owner, 8 Dec: the grid kept its place by the tile first in view,
+            // which in the new results sat lower down, so the first rows were out of sight above).
+            if (matches.isNotEmpty()) key(q) { ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onOpen = { channel ->
                     // The player's side list is then the channel's own section in the chosen grouping
                     // (its country, language, genre or category), not the search results.
                     val live = Memo.of("live", state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } }
@@ -2771,7 +2773,7 @@ private fun SearchContent(
                     val home = Memo.of("sections", live, mode, state.language) { channelSections(live, mode, state.language) }
                         .firstOrNull { section -> section.channels.any { it.key == channel.key } }
                     if (home != null) model.select(channel, home.channels, home.title) else model.select(channel, matches, "Search results")
-                })
+                }) }
         }
     }
 }

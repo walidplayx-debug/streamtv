@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (19) — Search: each new search starts its grid at the first row (`key(q)` around its `ChannelGrid`; the lazy
+  grid kept its place by the first tile in view, which in the new results sat lower). Owner's video.
 - 8 Dec (18) — Owner's batch of three: (1) after a channel's options close (Back, idle, or an option such as favourite,
   lock, rename) the focus is back on that tile, and on the next tile after Hide: `RestoreFocus` retries until the tile
   really has the focus (the panel options' `exit = Cancel` turned the first request down, so it ended on the tabs);
