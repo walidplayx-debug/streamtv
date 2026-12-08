@@ -2347,7 +2347,7 @@ private fun ChannelGrid(
     val names = clean.first
     val marks = clean.second
     val qualities = clean.third
-    // CH+ / CH− (or Page up / down) jump four rows at a time (16 channels with four across). A held
+    // CH+ / CH− (or Page up / down) jump five rows at a time, a whole page of 20 (owner, 8 Dec). A held
     // key repeats at a calm, fixed pace, so it speeds through the list without piling up work.
     val tileFocus = remember { HashMap<String, FocusRequester>() }
     SideEffect { NumberJump.list = channels; NumberJump.title = title }
@@ -2360,7 +2360,7 @@ private fun ChannelGrid(
         val visible = gridState.layoutInfo.visibleItemsInfo
         val columns = visible.firstOrNull()?.let { first -> visible.count { it.row == first.row } }?.coerceAtLeast(1) ?: 4
         val from = channels.indexOfFirst { it.key == focusedKey }.coerceAtLeast(0)
-        val to = (from + direction * columns * 4).coerceIn(0, channels.lastIndex)
+        val to = (from + direction * columns * 5).coerceIn(0, channels.lastIndex)
         if (to == from) return
         pageScope.launch {
             // A list that fits in view (20 or fewer) stays still: only the focus moves (owner, 7 Dec).
@@ -2535,7 +2535,7 @@ private fun ChannelGrid(
         val columns = ((maxWidth - 36.dp + 16.dp) / 128.dp).toInt().coerceAtLeast(1)
         val barAt = (columns * 128).dp + 22.dp
         ScrollIndicator(gridState, Modifier.align(Alignment.CenterStart).offset(x = barAt).fillMaxHeight().padding(vertical = 12.dp))
-        // ▲ CH ▼, quiet, just past the middle of the bar (owner, 7 Dec): CH turns the grid four rows at a time.
+        // ▲ CH ▼, quiet, just past the middle of the bar (owner, 7 Dec): CH turns the grid five rows (a page) at a time.
         // Only when the list does not fit in view (more than 5 rows; owner, 7 Dec).
         if (channels.size > columns * 5) {
             ChannelKeyHint(Modifier.align(Alignment.CenterStart).offset(x = barAt + 3.dp + 14.dp - 12.dp))
