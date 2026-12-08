@@ -1240,13 +1240,14 @@ private fun LibraryContent(
     // of 267 000 episodes froze the TV on the Series tab until it closed the app). Kept per page, so going back and
     // forth between Movies and Series does not work them out again.
     val language = LocalAppLanguage.current
-    val library by produceState(Memo.peek<Library>("library:$kind", state.channels, language), state.channels, kind, language) {
+    var library by remember(kind) { mutableStateOf(Memo.peek<Library>("library:$kind", state.channels, language)) }
+    LaunchedEffect(state.channels, kind, language) {
         val ready = Memo.peek<Library>("library:$kind", state.channels, language)
-        if (ready != null) { value = ready; return@produceState }
-        value = null
+        if (ready != null) { library = ready; return@LaunchedEffect }
+        library = null
         val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { libraryOf(kind, state.channels, language) }
         Memo.put("library:$kind", state.channels, language, value = made)
-        value = made
+        library = made
     }
     val lib = library ?: run {
         // Meanwhile the panel and its tabs stay, with a word where the posters will be.
