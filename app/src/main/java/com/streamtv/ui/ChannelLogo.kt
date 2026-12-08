@@ -132,9 +132,10 @@ private fun CategoryFace(name: String, @Suppress("UNUSED_PARAMETER") group: Stri
  * two, whichever allows the larger size: "Globo" over "NSC Criciuma".
  */
 @Composable
-private fun FittedName(name: String) {
-    val (lead, rest) = remember(name) { nameParts(name) }
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (lead == null) Alignment.Center else Alignment.BottomStart) {
+internal fun FittedName(name: String, color: Color = Color.White, whole: Boolean = false) {
+    // [whole]: the name as one block at the bottom where it starts, no small first word (a shared logo's label).
+    val (lead, rest) = remember(name, whole) { if (whole) null to name else nameParts(name) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (lead == null && !whole) Alignment.Center else Alignment.BottomStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val density = androidx.compose.ui.platform.LocalDensity.current
         val maxW = with(density) { maxWidth.toPx() }
@@ -159,15 +160,15 @@ private fun FittedName(name: String) {
         }
         // Should the drawn text still not fit (fonts measured and drawn apart), it steps down until it does: never "…".
         var size by remember(fit) { mutableStateOf(fit.second) }
-        val align = if (lead == null) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
+        val align = if (lead == null && !whole) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
         val content = androidx.compose.ui.text.style.TextDirection.Content
         Column(Modifier.fillMaxWidth()) {
             if (lead != null) Text(
                 lead, Modifier.fillMaxWidth(), style = nameStyle(leadSize).copy(fontWeight = FontWeight.Normal, textDirection = content),
-                color = Color.White.copy(alpha = .6f), textAlign = align, maxLines = 1, softWrap = false
+                color = color.copy(alpha = .6f), textAlign = align, maxLines = 1, softWrap = false
             )
             Text(
-                fit.first, Modifier.fillMaxWidth(), style = nameStyle(size).copy(textDirection = content), color = Color.White, textAlign = align,
+                fit.first, Modifier.fillMaxWidth(), style = nameStyle(size).copy(textDirection = content), color = color, textAlign = align,
                 softWrap = false, onTextLayout = { if (it.hasVisualOverflow && size > MinNameSize) size -= 1f }
             )
         }

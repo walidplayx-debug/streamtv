@@ -2623,6 +2623,24 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
             .clickable(onClick = press),
         contentAlignment = Alignment.Center
     ) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // A provider's picture shared by a whole group (OSN on every OSN channel) whose label would be cut: the picture
+        // goes small into the corner and the label is written large (owner, 8 Dec). Own logos and short labels stay.
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labelWidth = remember(mark) {
+            mark?.let { measurer.measure(sportLabelText(it), androidx.compose.ui.text.TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = StvFont)).size.width } ?: 0
+        }
+        val roomWidth = with(LocalDensity.current) { (maxWidth - 12.dp).toPx() }
+        val small = mark != null && !channel.logo.isNullOrBlank() && labelWidth > roomWidth
+        if (small && mark != null) {
+            ChannelLogo(
+                name, channel.logo, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 8.dp).width(44.dp).height(28.dp),
+                fontSize = 12.sp, corner = 4.dp, placeholder = Brush.linearGradient(channelGradient(channel.name)), onNeedsLight = { light = it }
+            )
+            Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 40.dp, bottom = 6.dp)) {
+                FittedName(sportLabelText(mark), color = if (light) Color(0xFF2A3045) else White, whole = true)
+            }
+        } else {
         ChannelLogo(
             // Without a logo, a labelled tile's face shows the name its siblings share (the label
             // under it says which one): "ITV1" over "North West", not the same category on every tile.
@@ -2636,11 +2654,13 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
             placeholder = Brush.linearGradient(channelGradient(channel.name)), logoPadding = 2.dp,
             group = channel.group, compact = mark != null, onNeedsLight = { light = it }
         )
-        // The same channel in another quality: a small badge in the corner where reading starts
-        // (top left, top right in Arabic); the star keeps the other one.
-        if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
         if (mark != null) SportLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 6.dp).height(22.dp))
+        }
+        // The same channel in another quality: a small badge in the corner where reading starts
+        // (top left, top right in Arabic), beside the small picture when there is one; the star keeps the other one.
+        if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = if (small) 60.dp else 6.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
+        }
     }
 }
 
