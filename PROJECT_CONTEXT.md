@@ -116,6 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (28) — Batch of five (owner's TV notes, evening): (1) CH turns a whole page of 20 (5 rows; was 4 rows), tip
+  says 20. (2–3) Settings › Playlist › Phone: the phone's page offers **File / M3U link / Xtream** (fields + Send; a
+  link or login is added and loaded like one typed on the TV, `POST /link`, `PhoneSent`), in the **phone's language**
+  (Accept-Language, else English); the TV line under the QR says so. (4–5) **Tiles without a logo:** no inner face
+  (the name is written on the tile nearly edge to edge) and the name is never cut: one word in the middle; more words
+  = the first small and grey, the rest large at the bottom-start (`nameParts`, tested in `NamePartsTest`; owner's pick
+  "option 2" from pictures, "Globo" over "NSC Criciuma"); a drawn line that still overflows steps its size down.
+  Not seen on the TV. Watch: a quality badge (top-start) may touch the small first word.
 - 8 Dec (27) — The temporary Channel names Tidy / As sent switch (25) removed, the owner having compared ("our app keeps
   its quality, it does not bend to the providers' mess"). TitleOrigins: podcasts go to the Series "Shows" folder.
   Checked on his test file: recorded programmes (برامج، مسابقات، Shows) are `/series/` entries, so they are in Series
@@ -354,12 +362,11 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Latest push: 8 Dec (27). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
+Latest push: 8 Dec (28). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
 the phone with Settings › Playlist › Phone): it loads, opens fast on Live TV, Series no longer freezes.
 Waiting on the owner for:
 - how 618+ behaves with the big list (Settings and Back answering while films and series load);
 - whether he wants channels told apart only by a number ordered by number ("2" before "12", e.g. شاهد وثائقية) — asked,
   not clearly answered; not built;
-- the "fill in from the phone" idea (Xtream / M3U fields typed on the phone page, same QR) — offered, not decided;
 - Settings in one style (section 7) — postponed by him;
 - seeing on the TV: posters two whole rows + ▲ CH ▼, the import name with "Loading…", Parental shelves, backgrounds list.

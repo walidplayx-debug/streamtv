@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -119,43 +120,68 @@ fun ChannelLogo(
  */
 @Composable
 private fun CategoryFace(name: String, @Suppress("UNUSED_PARAMETER") group: String, @Suppress("UNUSED_PARAMETER") compact: Boolean = false) {
-    Box(
-        Modifier.fillMaxSize().background(Brush.linearGradient(ActivePalette.current.faces[0].take(2))).padding(6.dp),
-        contentAlignment = Alignment.Center
-    ) {
+    // No face of its own (owner, 8 Dec): the name is written on the tile itself, nearly edge to edge.
+    Box(Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 1.dp)) {
         FittedName(cleanChannelName(name))
     }
 }
 
-/** The name at the largest size that fits, on the layout (one line or two) that allows the larger size. */
+/**
+ * The whole name, never cut (owner, 8 Dec). One word: in the middle, as large as it fits. More: the first word small
+ * and grey, the rest large under it, at the bottom where the name starts (left, right for Arabic), on one line or
+ * two, whichever allows the larger size: "Globo" over "NSC Criciuma".
+ */
 @Composable
 private fun FittedName(name: String) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val (lead, rest) = remember(name) { nameParts(name) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (lead == null) Alignment.Center else Alignment.BottomStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val density = androidx.compose.ui.platform.LocalDensity.current
         val maxW = with(density) { maxWidth.toPx() }
         val maxH = with(density) { maxHeight.toPx() }
+        val leadSize = 12f
         val fit = remember(name, maxW, maxH) {
-            val candidates = listOfNotNull(name, smartSplit(name))
+            val room = maxH - if (lead == null) 0f else with(density) { (leadSize * 1.2f).sp.toPx() }
+            val candidates = listOfNotNull(rest, smartSplit(rest))
             var best = candidates.first() to MinNameSize
             for (text in candidates) {
-                // Largest size, in half points, whose layout stays inside the face.
+                // Largest size, in half points, whose layout stays inside the room left.
                 var low = MinNameSize; var high = MaxNameSize
                 while (high - low > .5f) {
                     val mid = (low + high) / 2f
                     val size = measurer.measure(text, nameStyle(mid), softWrap = false).size
-                    if (size.width <= maxW && size.height <= maxH) low = mid else high = mid
+                    if (size.width <= maxW && size.height <= room) low = mid else high = mid
                 }
                 // Two lines only when they allow a clearly larger size: "BBC One" stays on one line.
-                if (low > best.second * (if (text == name) 1f else 1.1f)) best = text to low
+                if (low > best.second * (if (text == rest) 1f else 1.1f)) best = text to low
             }
             best
         }
-        Text(
-            fit.first, style = nameStyle(fit.second), color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            maxLines = 2, softWrap = false, overflow = TextOverflow.Ellipsis
-        )
+        // Should the drawn text still not fit (fonts measured and drawn apart), it steps down until it does: never "…".
+        var size by remember(fit) { mutableStateOf(fit.second) }
+        val align = if (lead == null) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
+        val content = androidx.compose.ui.text.style.TextDirection.Content
+        Column(Modifier.fillMaxWidth()) {
+            if (lead != null) Text(
+                lead, Modifier.fillMaxWidth(), style = nameStyle(leadSize).copy(fontWeight = FontWeight.Normal, textDirection = content),
+                color = Color.White.copy(alpha = .6f), textAlign = align, maxLines = 1, softWrap = false
+            )
+            Text(
+                fit.first, Modifier.fillMaxWidth(), style = nameStyle(size).copy(textDirection = content), color = Color.White, textAlign = align,
+                softWrap = false, onTextLayout = { if (it.hasVisualOverflow && size > MinNameSize) size -= 1f }
+            )
+        }
     }
+}
+
+/**
+ * A name as the tile writes it: the first word apart, small, and the rest ("Globo" + "NSC Criciuma"), or no lead
+ * for a single word. Short words and numbers stay with the word before them ("MBC 3" is one word), and a short first
+ * word with the next ("TV Cultura" + "Educativa").
+ */
+fun nameParts(name: String): Pair<String?, String> {
+    val chunks = nameChunks(name)
+    return if (chunks.size < 2) null to name.trim() else chunks.first() to chunks.drop(1).joinToString(" ")
 }
 
 private const val MinNameSize = 11f
@@ -180,14 +206,7 @@ fun cleanChannelName(name: String): String {
  * very short words stay with the word before them ("MBC 3", "Mubasher 24"); a word is never cut.
  */
 fun smartSplit(name: String): String? {
-    val words = name.split(' ').filter { it.isNotBlank() }
-    // Glue short pieces to their neighbour so they never sit alone on a line.
-    val chunks = ArrayList<String>()
-    for (word in words) {
-        val short = word.length <= 2 || word.all { it.isDigit() || it == '+' }
-        if (short && chunks.isNotEmpty()) chunks[chunks.size - 1] = chunks.last() + " " + word else chunks += word
-    }
-    if (chunks.size > 1 && (chunks[0].length <= 2)) { chunks[1] = chunks[0] + " " + chunks[1]; chunks.removeAt(0) }
+    val chunks = nameChunks(name)
     if (chunks.size < 2) return null
     // The most even split; among splits about as even (one letter apart), the one with the longer
     // first line, so the name's lead words stay together: "Adult Swim / West", not "Adult / Swim West".
@@ -199,6 +218,18 @@ fun smartSplit(name: String): String? {
     val even = splits.minOf { it.third }
     val bestAt = splits.filter { it.third <= even + 1 }.maxBy { it.second }.first
     return chunks.subList(0, bestAt).joinToString(" ") + "\n" + chunks.subList(bestAt, chunks.size).joinToString(" ")
+}
+
+/** The name's words, short pieces glued to their neighbour so they never stand alone ("MBC 3", "TV Cultura"). */
+private fun nameChunks(name: String): List<String> {
+    val words = name.split(' ').filter { it.isNotBlank() }
+    val chunks = ArrayList<String>()
+    for (word in words) {
+        val short = word.length <= 2 || word.all { it.isDigit() || it == '+' }
+        if (short && chunks.isNotEmpty()) chunks[chunks.size - 1] = chunks.last() + " " + word else chunks += word
+    }
+    if (chunks.size > 1 && (chunks[0].length <= 2)) { chunks[1] = chunks[0] + " " + chunks[1]; chunks.removeAt(0) }
+    return chunks
 }
 
 /**
