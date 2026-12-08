@@ -301,6 +301,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var lastMoved by remember { mutableStateOf<String?>(null) }
     // Another page (a tab chosen from the panel) ends arranging.
     if (arranging && (state.tab != "Live TV" || state.playing)) SideEffect { arranging = false; liftKey = null }
+    // The tile after (or else before) a channel being hidden: the focus goes there once it is gone (owner, 8 Dec).
+    var hideNext by remember { mutableStateOf<String?>(null) }
+    // Whenever the options close, the focus goes back to their tile, or to its neighbour when it was just hidden.
+    fun backTo(key: String?): String? = if (key != null && key in state.hidden) hideNext else key
     val handleOption: (Channel, String) -> Unit = { target, option ->
         // Locking and hiding keep the card open: it turns over to ask for the PIN. A favourite keeps
         // it open too, so the star can be seen filling in. Everything else closes it.
@@ -311,10 +315,14 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             "favorite" -> model.toggleFavorite(target)
             "history" -> model.removeFromHistory(target)
             "hide" -> {
+                val list = NumberJump.list
+                val at = list.indexOfFirst { it.key == target.key }
+                hideNext = (list.getOrNull(at + 1) ?: list.getOrNull(at - 1))?.key
                 if (state.pinSet) model.requestHide(target)
                 else {
                     question = CardQuestion(target.name, "Hide this channel?", "Hide channel") {
                         model.hideChannel(target); question = null; optionsFor = null
+                        if (!state.playing) returnKey = hideNext
                     }
                 }
             }
@@ -324,7 +332,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         }
         // These open a screen of their own; come back to the same tile afterwards.
         // The options were in the side panel: the focus goes back to the tile (Move puts it there itself).
-        if (option != "favorite" && !state.playing) returnKey = target.key
+        // Lock and Hide come back once their PIN is done (the card closes then).
+        if (option != "favorite" && option != "lock" && option != "hide" && !state.playing) returnKey = target.key
     }
     // One card for the channel options and every PIN question: the options on its front, the PIN
     // pad on its back. A PIN asked for on its own (a locked channel, removing a playlist, changing
@@ -332,7 +341,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     val prompt = state.pin
     // Set when the PIN was accepted from the options: the whole card closes instead of turning back.
     var closeCard by remember { mutableStateOf(false) }
-    if (closeCard && prompt == null) SideEffect { closeCard = false; optionsFor = null }
+    if (closeCard && prompt == null) SideEffect { closeCard = false; if (!state.playing) returnKey = backTo(optionsFor?.key); optionsFor = null }
     val cardChannel = if (closeCard && prompt == null) null else optionsFor
     val onLiveList = !state.playing && state.tab == "Live TV"
     // On Live TV and Search (not over the video) the options take the side panel's place, in the same glass (owner, 7 Dec).
@@ -346,7 +355,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         ) { option -> handleOption(target, option) }
     }
     // Back, or the options left alone: the list again, and the focus back on the tile.
-    val closeOptions: () -> Unit = { returnKey = optionsFor?.key; optionsFor = null }
+    val closeOptions: () -> Unit = { returnKey = backTo(optionsFor?.key); optionsFor = null }
     // A PIN asked for from the options in the side panel is typed in the panel too (owner, 7 Dec).
     val panelPin = if (inPanel && cardChannel != null && prompt != null) PanelPinAsk(pinFace(prompt, state.pinError),
         onSubmit = { code -> if (model.submitPin(code)) closeCard = true }, onCancel = model::cancelPin) else null
@@ -2205,13 +2214,16 @@ private fun Modifier.wholeRows(state: LazyListState): Modifier = drawWithContent
 
 /** After the player closes, puts focus back on the channel that was opened. */
 @Composable
-private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusRequester, onRestored: () -> Unit) {
+private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusRequester, onRestored: () -> Unit, landed: () -> Boolean = { true }) {
     LaunchedEffect(restoreKey) {
         if (restoreKey == null) return@LaunchedEffect
         if (found) {
-            repeat(30) {
-                if (runCatching { target.requestFocus() }.isSuccess) { onRestored(); return@LaunchedEffect }
+            // Asked again until the tile really has the focus: while the side panel's options still hold it
+            // (they let no focus out while open), a request is quietly turned down (owner, 8 Dec: it ended on the tabs).
+            repeat(60) {
+                val asked = runCatching { target.requestFocus() }.isSuccess
                 withFrameNanos { }
+                if (asked && landed()) { onRestored(); return@LaunchedEffect }
             }
         }
         onRestored()
@@ -2258,7 +2270,8 @@ private fun ChannelGrid(
         shown.firstOrNull()?.let { first -> GridColumns.last = shown.count { it.row == first.row }.coerceAtLeast(1) }
     }
     val restoreFocus = remember { FocusRequester() }
-    RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
+    val restoredIn = remember { booleanArrayOf(false) }
+    RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored) { restoredIn[0] }
     var focusedKey by remember { mutableStateOf<String?>(null) }
     GlideToFocus(gridState, focusedKey)
     // Channels that share one logo (one channel in several languages or regions) are labelled with
@@ -2481,7 +2494,7 @@ private fun ChannelGrid(
                 val wiggling = wiggle != null && (lifted || channel.key == focusedKey)
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outAbove) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
-                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle?.value ?: 0f } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
+                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle?.value ?: 0f } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
             }
         }
         // A thin, faint bar 22 dp past the last column (the left in Arabic) shows where in the list you are.
