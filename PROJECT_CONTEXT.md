@@ -116,6 +116,16 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (32) — Batch of seven (owner): (1–3) **Search** works off the screen's thread, 300 ms after typing pauses, a new
+  letter cancelling the last search (keys stuck); results in one grid of 20 parts (`SearchResults`): "Live TV" tiles
+  (span 5), "Movies" and "Series" posters of a middle size (span 4, five a row); series as one title each
+  (`Shows.of`), each capped at a few hundred; a film opens its page under Movies, a series its page under Series
+  (never plays at once). (4) Movies/Series: no search box, no "All movies/series"; the first list shows until one is
+  chosen (the language folder does not open by itself). (5) Their list heading is "BY PROVIDER" (new string, 9
+  languages) above the languages. (6) Live TV in the provider's order: no "All channels"; Favourites, "BY PROVIDER",
+  his lists (`GroupMode.Provider.heading`); with no favourites it opens on his first list. (7) `sectionCase`: names
+  in capitals get only their first letter large ("Bein Sports HD"), quality marks and capital words of 3 letters or
+  fewer stay (MBC); tested. Not seen on the TV.
 - 8 Dec (31) — Batch (owner said «اعمل هدول»): (1) **Series grouping:** episode markers read "S08E02", "S08 Episode 2",
   "S02 Ep 5", "Season 3 Episode 12", "الموسم 4 الحلقة 7", "الحلقة 9" (`Shows.episodeOf`); Xtream providers that list each
   episode as its own series ("توب شيف S08 Episode 2" in "Shows Now") become one title "stv-show:group:<name>", whose
@@ -389,7 +399,7 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-Latest push: 8 Dec (31). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
+Latest push: 8 Dec (32). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
 the phone with Settings › Playlist › Phone): it loads, opens fast on Live TV, Series no longer freezes.
 Waiting on the owner for:
 - how 618+ behaves with the big list (Settings and Back answering while films and series load);

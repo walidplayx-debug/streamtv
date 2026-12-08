@@ -14,7 +14,7 @@ import java.util.Locale
 
 /** How the Live TV side list divides the channels; chosen in Settings › Playlist. */
 enum class GroupMode(val key: String, val label: String, val heading: String) {
-    Provider("provider", "Provider", "BY CATEGORY"),
+    Provider("provider", "Provider", "BY PROVIDER"),
     Language("language", "Language", "BY LANGUAGE"),
     Country("country", "Country", "BY COUNTRY"),
     Genre("genre", "Genre", "BY GENRE");

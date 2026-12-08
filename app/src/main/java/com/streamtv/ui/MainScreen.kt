@@ -132,6 +132,7 @@ import com.streamtv.data.EpgProgram
 import com.streamtv.data.Episode
 import com.streamtv.data.Season
 import com.streamtv.data.Shows
+import com.streamtv.data.isShow
 import com.streamtv.data.TitleInfo
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -557,7 +558,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 Spacer(Modifier.height(20.dp))
                 ChannelGrid(state.channels.filter { state.favorites.hasFavorite(it) }, "Favorites", state.programs, state.favorites, model, returnKey, { returnKey = null }, openOptions, onAirKey = state.selected?.key)
             }
-            "Search" -> SearchContent(state, model, returnKey, { returnKey = null }, openOptions, historyOrder, if (inPanel) cardOptions else null, closeOptions, panelPin)
+            "Search" -> SearchContent(state, model, returnKey, { returnKey = null }, openOptions, historyOrder, if (inPanel) cardOptions else null, closeOptions, panelPin) { title ->
+                // A series opens on its page under Series (as before); a film on its page under Movies.
+                if (title.isShow()) model.select(title) else { movieUi.search = ""; movieUi.details = title; model.selectTab("Movies") }
+            }
             "Settings" -> SettingsContent(state, model, settingsSection, { settingsSection = it }, { request ->
                 if (state.pinSet) {
                     model.protect(request.subject, "Please enter the PIN to remove this playlist", request.action)
@@ -814,14 +818,16 @@ private fun LiveContent(
     // A choice that no longer matches anything falls back to the default list instead of "no channels".
     val chosen = state.searchQuery
     val hasFavorites = live.any { state.favorites.hasFavorite(it) }
+    // In the provider's order there is no "All channels" (owner, 8 Dec): Favourites, then his lists.
+    val noAll = mode == GroupMode.Provider
     val stillValid = when {
         chosen.isBlank() -> false
         // Favourites is always in the list (owner, 7 Dec), empty or not: an empty one explains how to add.
         chosen == "__favorites" -> true
-        chosen == "__all" -> true
+        chosen == "__all" -> !noAll
         else -> sections.any { it.token.equals(chosen, true) }
     }
-    val query = if (stillValid) chosen else if (hasFavorites) "__favorites" else "__all"
+    val query = if (stillValid) chosen else if (hasFavorites) "__favorites" else if (noAll) sections.firstOrNull()?.token ?: "__favorites" else "__all"
     val section = sections.firstOrNull { it.token.equals(query, true) }
     val filtered = when (query) {
         "__favorites" -> live.filter { state.favorites.hasFavorite(it) }.inFavoriteOrder(state.favoriteOrder)
@@ -839,7 +845,7 @@ private fun LiveContent(
     // under it; Favorites, All channels and the "By country" line come back with Back.
     val drilled = regionHeads.isNotEmpty() && !openRegion.isNullOrEmpty()
     // How many rows come before the first section in the list.
-    val lead = if (drilled) 0 else 3
+    val lead = if (drilled) 0 else if (noAll) 2 else 3
     val heading = when (query) {
         "__favorites" -> "Favorites"
         "__all" -> "All channels"
@@ -1012,7 +1018,7 @@ private fun LiveContent(
                 if (!drilled) {
                     item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
                 }
-                if (!drilled) item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
+                if (!drilled && !noAll) item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
                 // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
                 if (!drilled) item { Text(t(mode.heading), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 3.dp)) }
                 items(shown, key = { it.token }) { item ->
@@ -1224,7 +1230,7 @@ private fun libraryOf(kind: ChannelKind, channels: List<Channel>, language: Stri
             val lists = byFolder[code] ?: return@mapNotNull null
             val name = if (code.isEmpty()) "Other" else languageName(code, shownIn)
             Shelf("o:${code.ifEmpty { "zz" }}", name, lists.flatMap { it.value }, if (lists.size < 2) emptyList() else lists.map { (group, inIt) ->
-                Shelf("o:${code.ifEmpty { "zz" }}/$group", tidyName(group, language).ifBlank { group }, inIt)
+                Shelf("o:${code.ifEmpty { "zz" }}/$group", sectionCase(tidyName(group, language).ifBlank { group }), inIt)
             })
         }
     }
@@ -1323,8 +1329,9 @@ private fun LibraryContent(
         chosen == "__top" -> if (topRated.isEmpty()) "__all" else chosen
         chosen == "__history" -> if (history.isEmpty()) "__all" else chosen
         chosen == "__favorites" -> if (favorites.isEmpty()) "__all" else chosen
-        chosen == "__all" || genres.containsKey(chosen) || shelfTitles.containsKey(chosen) -> chosen
-        else -> "__all"
+        genres.containsKey(chosen) || shelfTitles.containsKey(chosen) -> chosen
+        // No "All" any more (owner, 8 Dec: it scattered): the first list until one is chosen.
+        else -> shelves.firstOrNull()?.key ?: genres.keys.firstOrNull() ?: "__all"
     }
     val shown = when {
         query.isNotEmpty() -> titles.filter { it.name.contains(query, true) || it.group.contains(query, true) }
@@ -1335,7 +1342,7 @@ private fun LibraryContent(
         else -> shelfTitles[section] ?: genres[section].orEmpty()
     }
     // The open folder: the one chosen, or else the one holding the chosen entry.
-    val openShelf = ui.open ?: section.takeIf { it.startsWith("o:") || it.startsWith("g:") }?.substringBefore('/')
+    val openShelf = ui.open ?: chosen.takeIf { it.startsWith("o:") || it.startsWith("g:") }?.substringBefore('/')
     // An open language takes the list's top with its lists under it (owner, 8 Dec), like a region on Live TV; Back
     // goes back to the languages.
     val drilled = shelves.any { it.key == openShelf && it.subs.isNotEmpty() }
@@ -1343,7 +1350,7 @@ private fun LibraryContent(
         buildList {
             val open = shelves.firstOrNull { it.key == openShelf && it.subs.isNotEmpty() }
             if (open != null) { add(open); addAll(open.subs) }
-            else { add("BY LANGUAGE"); addAll(shelves) }
+            else { add("BY PROVIDER"); addAll(shelves) }
         }
     }
     // The panel takes the app's side (the right in Arabic), as on Live TV; the posters stay left to right.
@@ -1369,12 +1376,11 @@ private fun LibraryContent(
             // Scrolled out of the list: brought back into view first.
             val extras = listOf(topRated, history, favorites).count { it.isNotEmpty() }
             val index = when (section) {
-                "__all" -> 0
-                "__top" -> 1
-                "__history" -> 1 + (if (topRated.isNotEmpty()) 1 else 0)
-                "__favorites" -> extras
-                else -> if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.takeIf { it >= 0 }?.let { (if (drilled) 0 else 1 + extras) + it } ?: return false
-                    else genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 2 + extras + it } ?: return false
+                "__top" -> 0
+                "__history" -> if (topRated.isNotEmpty()) 1 else 0
+                "__favorites" -> extras - 1
+                else -> if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.takeIf { it >= 0 }?.let { (if (drilled) 0 else extras) + it } ?: return false
+                    else genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 1 + extras + it } ?: return false
             }
             menuScope.launch {
                 menuState.scrollToItem((index - 2).coerceAtLeast(0))
@@ -1388,7 +1394,7 @@ private fun LibraryContent(
             val genreIndex = if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.let { if (it >= 0) it - 1 else -1 } else genres.keys.indexOf(section)
             if (query.isEmpty() && drilled) menuState.scrollToItem((genreIndex - 1).coerceAtLeast(0))
             else if (query.isEmpty() && genreIndex >= 0) {
-                val before = (if (liveMenu) 1 else 3) + (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
+                val before = (if (liveMenu) 0 else 3) + (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
                 menuState.scrollToItem((before + genreIndex - 2).coerceAtLeast(0))
             }
         }
@@ -1400,13 +1406,9 @@ private fun LibraryContent(
             GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
             // The search box stays where it is; the list moves under it and fades out at its line.
             // Down from the tabs skips the search box onto the first section (owner, 8 Dec); Up from the list still reaches it.
-            var listFocused by remember { mutableStateOf(false) }
-            var searchFocused by remember { mutableStateOf(false) }
-            Box(Modifier.padding(horizontal = 4.dp, vertical = 2.dp).onFocusChanged { searchFocused = it.hasFocus }) {
-                LibrarySearch(ui.search, searchHint, large = true, Modifier.focusProperties { canFocus = listFocused || searchFocused }) { ui.search = it }
-            }
+            // No search box here (owner, 8 Dec): the Search tab finds films and series.
             val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
-            Box(Modifier.weight(1f).fillMaxWidth().onFocusChanged { listFocused = it.hasFocus }) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(
                     state = menuState,
                     // Side room, so the focused row's growth is not cut off at the edge of the list.
@@ -1419,7 +1421,6 @@ private fun LibraryContent(
                         },
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    if (!drilled) item { FocusRow(if (kind == ChannelKind.Movie) "All movies" else "All series", titles.size.toString(), query.isEmpty() && section == "__all", Modifier.centred("__all").then(chosen("__all")), compact = true) { ui.search = ""; ui.section = "__all" } }
                     if (topRated.isNotEmpty() && !drilled) {
                         item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", Modifier.centred("__top").then(chosen("__top")), compact = true) { ui.search = ""; ui.section = "__top" } }
                     }
@@ -1461,7 +1462,7 @@ private fun LibraryContent(
                             }
                         }
                     } else {
-                    item { Text(t("BY CATEGORY"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
+                    item { Text(t("BY PROVIDER"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
                     items(genres.toList(), key = { it.first }) { (genre, list) ->
                         FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre).then(chosen(genre)), compact = true) { ui.search = ""; ui.section = genre }
                     }
@@ -2688,7 +2689,9 @@ private fun channelGradient(name: String): List<Color> {
 @Composable
 private fun SearchContent(
     state: TvState, model: MainViewModel, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit, historyOrder: MutableState<List<String>?>,
-    options: CardOptions? = null, onCloseOptions: () -> Unit = {}, pin: PanelPinAsk? = null
+    options: CardOptions? = null, onCloseOptions: () -> Unit = {}, pin: PanelPinAsk? = null,
+    /** A film or a series found: its own page, not the player (owner, 8 Dec). */
+    onOpenTitle: (Channel) -> Unit = {}
 ) {
     // The TV's own keyboard floats wherever it likes and covers the results, so Search has a
     // keyboard of its own: it stays on one side and the results fill the other.
@@ -2702,14 +2705,27 @@ private fun SearchContent(
     val recentNow = state.recent + state.recentVod
     SideEffect { if (historyOrder.value == null) historyOrder.value = recentNow }
     val kept = historyOrder.value
-    val matches = remember(pool, q, recentNow, kept) {
-        if (q.isEmpty()) {
-            // The order of when the page opened; one watched since then comes at the end.
-            val shown = if (kept == null) recentNow else kept.filter { it in recentNow } + recentNow.filterNot { it in kept }
-            val order = shown.withIndex().associate { it.value to it.index }
-            pool.filter { it.key in order }.sortedBy { order[it.key] }
-        } else pool.filter { it.name.contains(q, true) || it.group.contains(q, true) || it.country.contains(q, true) }
+    // Worked out away from the screen's thread, once typing pauses (owner, 8 Dec: each letter searched the whole
+    // list at once and the keys stuck); a new letter cancels the search before it. Channels, films, and one title
+    // per series (not one per episode), each kept to a few hundred.
+    var found by remember { mutableStateOf(SearchFound(emptyList(), emptyList(), emptyList())) }
+    LaunchedEffect(pool, q, kept) {
+        if (q.isNotEmpty()) kotlinx.coroutines.delay(300)
+        found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val hits = if (q.isEmpty()) {
+                // The order of when the page opened; one watched since then comes at the end.
+                val shown = if (kept == null) recentNow else kept.filter { it in recentNow } + recentNow.filterNot { it in kept }
+                val order = shown.withIndex().associate { it.value to it.index }
+                pool.filter { it.key in order }.sortedBy { order[it.key] }
+            } else pool.filter { ensureActive(); it.name.contains(q, true) || it.group.contains(q, true) || it.country.contains(q, true) }
+            SearchFound(
+                hits.filter { it.kind() == ChannelKind.Live }.take(400),
+                hits.filter { it.kind() == ChannelKind.Movie }.take(300),
+                Shows.of(hits.filter { it.kind() == ChannelKind.Series }).take(300)
+            )
+        }
     }
+    val matches = found.channels
     // The search bar is a real text field: OK on it opens the TV keyboard, so voice search and
     // typing or pasting from a phone remote app keep working. The keys below are for the D-pad.
     var editing by remember { mutableStateOf(false) }
@@ -2813,15 +2829,14 @@ private fun SearchContent(
             alpha = appear.value; translationY = (1f - appear.value) * 24f
             scaleX = 1.06f; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
         }) {
-            // No filter tabs: one search over everything. The tiles start at the top, level with Live TV's (owner,
-            // 8 Dec: a line above pushed them down and cut the fifth row); the line shows only when there are none.
-            if (matches.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+            // Channels as tiles, then films and series as posters of a middle size, each under its own heading (owner, 8 Dec).
+            val total = found.channels.size + found.movies.size + found.series.size
+            if (total == 0) Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                Text(if (q.isNotEmpty()) "${matches.size} ${t("results")}" else t("Start typing to search"), color = Muted, fontSize = 16.sp, maxLines = 1)
+                Text(if (q.isNotEmpty()) "0 ${t("results")}" else t("Start typing to search"), color = Muted, fontSize = 16.sp, maxLines = 1)
             }
-            // A new search starts its grid at the top (owner, 8 Dec: the grid kept its place by the tile first in view,
-            // which in the new results sat lower down, so the first rows were out of sight above).
-            if (matches.isNotEmpty()) key(q) { ChannelGrid(matches, "Search results", state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onOpen = { channel ->
+            // A new search starts at the top.
+            else key(q) { SearchResults(found, state, restoreKey, onRestored, onOptions, onOpenTitle) { channel ->
                     // The player's side list is then the channel's own section in the chosen grouping
                     // (its country, language, genre or category), not the search results.
                     val live = Memo.of("live", state.channels) { state.channels.filter { it.kind() == ChannelKind.Live } }
@@ -2829,8 +2844,64 @@ private fun SearchContent(
                     val home = Memo.of("sections", live, mode, state.language) { channelSections(live, mode, state.language) }
                         .firstOrNull { section -> section.channels.any { it.key == channel.key } }
                     if (home != null) model.select(channel, home.channels, home.title) else model.select(channel, matches, "Search results")
-                }) }
+                } }
         }
+    }
+}
+
+/** What a search found: live channels, films, and one title per series. */
+private class SearchFound(val channels: List<Channel>, val movies: List<Channel>, val series: List<Channel>)
+
+/**
+ * Search's results in one grid of 20 parts: a channel tile takes 5 (four a row, as on Live TV), a poster 4 (five a
+ * row, smaller than on the Movies page); "Live TV", "Movies" and "Series" headings span the row.
+ */
+@Composable
+private fun SearchResults(
+    found: SearchFound, state: TvState, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit,
+    onOpenTitle: (Channel) -> Unit, onPlay: (Channel) -> Unit
+) {
+    val language = LocalAppLanguage.current
+    val all = remember(found) { found.channels + found.movies + found.series }
+    val restoreIndex = remember(all, restoreKey) { if (restoreKey == null) -1 else all.indexOfFirst { it.key == restoreKey } }
+    val restoreFocus = remember { FocusRequester() }
+    RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
+    val gridState = rememberLazyGridState()
+    var focusedKey by remember { mutableStateOf<String?>(null) }
+    GlideToFocus(gridState, focusedKey)
+    Box(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(20), state = gridState, modifier = Modifier.fillMaxSize().padding(end = 22.dp),
+            contentPadding = PaddingValues(start = 8.dp, top = 6.dp, end = 8.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            fun heading(label: String) = item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(t(label), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+            }
+            // The grid glides to the focused item by its key in the grid ("c:", "m:", "s:" + the channel's key).
+            fun Modifier.tracked(channel: Channel, part: String) = then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier)
+                .onFocusChanged { if (it.hasFocus) focusedKey = part + channel.key }
+            if (found.channels.isNotEmpty()) {
+                heading("Live TV")
+                gridItems(found.channels, key = { "c:" + it.key }, span = { GridItemSpan(5) }) { channel ->
+                    ChannelCard(channel, tidyName(channel.name, language), state.favorites.hasFavorite(channel), null, null, false, channel.key == state.selected?.key,
+                        { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).tracked(channel, "c:")) { onPlay(channel) }
+                }
+            }
+            if (found.movies.isNotEmpty()) {
+                heading("Movies")
+                gridItems(found.movies, key = { "m:" + it.key }, span = { GridItemSpan(4) }) { movie ->
+                    PosterCard(movie, state.favorites.hasFavorite(movie), Modifier.tracked(movie, "m:")) { onOpenTitle(movie) }
+                }
+            }
+            if (found.series.isNotEmpty()) {
+                heading("Series")
+                gridItems(found.series, key = { "s:" + it.key }, span = { GridItemSpan(4) }) { show ->
+                    PosterCard(show, state.favorites.hasFavorite(show), Modifier.tracked(show, "s:")) { onOpenTitle(show) }
+                }
+            }
+        }
+        ScrollIndicator(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp))
     }
 }
 
