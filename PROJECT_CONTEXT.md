@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (18) — Owner's batch of three: (1) after a channel's options close (Back, idle, or an option such as favourite,
+  lock, rename) the focus is back on that tile, and on the next tile after Hide: `RestoreFocus` retries until the tile
+  really has the focus (the panel options' `exit = Cancel` turned the first request down, so it ended on the tabs);
+  `backTo`/`hideNext` in `MainScreen`. (2) Parental › Hidden shows nothing of the channels before the PIN (count and a
+  "Show list" pill only; the default PIN 0000 stays, owner's choice). (3) Every Settings page starts at one place
+  (owner's pick A of 2 pictures): beside the panel, its top level with the "Playlist" row (65 dp), no centring.
 - 8 Dec (17) — Backgrounds settled (owner): photos and the red removed (photos "do not suit the app"; the .webp files are
   gone), navy and coffee **waves** added (`waves` in `Backdrops`, drawn); 8 backdrops with names (Grey, Amber, Waves,
   Spotlight, Coffee, Dusk, Clouds, Steel; 9 languages). The section stays and is **live** (owner's pick 4 of 4): a list
@@ -252,6 +258,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
+- **Settings in one style** (owner, 8 Dec: "each section has its own design"; postponed by him to later): A = every page
+  a title + grey value line, then one glass frame of the same width holding the page's own control (wheel, shelves,
+  timeline stay) — recommended; B = rows with rings everywhere (wheel and timeline go). Pictures were sent; pick pending.
 - Top bar: a movement as the focus goes from tab to tab (5 Dec). Owner wants it **later**; options shown: jump (now), glide (recommended), stretch, fade.
 - Opening screen: the owner dislikes the three dots, but turned down a line, a filling line, a ring, a breathing logo and small text ("too ordinary"). Dropped for now; bring bolder ideas only if he asks again.
 - Simpler wording for the "Can't play" message on a "[Geo-blocked]" channel (for example "This channel does not work in your country"). The owner kept the current style.

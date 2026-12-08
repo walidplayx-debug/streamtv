@@ -2863,7 +2863,8 @@ private fun SettingsContent(
             }
         }
         Spacer(Modifier.width(18.dp))
-        Box(Modifier.weight(1f).fillMaxHeight().padding(top = 12.dp).onFocusChanged { pageOpen = it.hasFocus }, contentAlignment = Alignment.TopCenter) {
+        // Every page starts at one place (owner's pick A, 8 Dec): beside the panel, its top level with the first section row.
+        Box(Modifier.weight(1f).fillMaxHeight().padding(top = 65.dp).onFocusChanged { pageOpen = it.hasFocus }, contentAlignment = Alignment.TopStart) {
         val pageScroll = remember(section) { ScrollState(0) }
         // Language is a narrow wheel; the other pages take the room beside the panel.
         Box(Modifier.then(if (section == "Language") Modifier.width(280.dp) else Modifier.fillMaxWidth()).fillMaxHeight()) {
@@ -2871,9 +2872,7 @@ private fun SettingsContent(
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
         }
-        // Short pages sit in the middle of the page's height (owner, 7 Dec); Parental's list grows from the top.
-        Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll).heightIn(min = 424.dp),
-            verticalArrangement = if (section == "Parental control") Arrangement.Top else Arrangement.Center) {
+        Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
             when (section) {
                 "Playlist" -> {
                     val counts = remember(state.channels) { state.channels.groupingBy { it.kind() }.eachCount() }
@@ -3010,7 +3009,7 @@ private fun SettingsContent(
                 "Sleep timer" -> {
                     SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
                 }
-                "Language" -> Box(Modifier.fillMaxWidth().height(424.dp), contentAlignment = Alignment.Center) { LanguageWheel(state.language) { model.setLanguage(it) } }
+                "Language" -> LanguageWheel(state.language) { model.setLanguage(it) }
                 // Tabs + logo tiles (owner's pick, 6 Dec): the focused tab's channels show under it at once.
                 // Down or OK enters them, Back returns to its tab.
                 "Parental control" -> {
@@ -3099,13 +3098,11 @@ private fun SettingsContent(
                     val context = LocalContext.current
                     var kept by remember { mutableIntStateOf(Backdrops.chosen) }
                     DisposableEffect(Unit) { onDispose { Backdrops.chosen = kept } }
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Column(Modifier.width(320.dp).onFocusChanged { if (!it.hasFocus) Backdrops.chosen = kept }) {
-                            for (i in 0 until Backdrops.count) BackdropRow(i, kept == i, onFocus = { Backdrops.chosen = i }) {
-                                kept = i
-                                Backdrops.chosen = i
-                                context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
-                            }
+                    Column(Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) Backdrops.chosen = kept }) {
+                        for (i in 0 until Backdrops.count) BackdropRow(i, kept == i, onFocus = { Backdrops.chosen = i }) {
+                            kept = i
+                            Backdrops.chosen = i
+                            context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
                         }
                     }
                 }
@@ -3124,7 +3121,7 @@ private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.fillMaxWidth().padding(vertical = 2.dp).height(44.dp).clip(CircleShape)
+        modifier.fillMaxWidth().padding(vertical = 1.dp).height(44.dp).clip(CircleShape)
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .04f)))
             .border(1.dp, White.copy(alpha = if (focused) .4f else .1f), CircleShape)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }.clickable(onClick = press)
