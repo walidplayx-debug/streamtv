@@ -3015,7 +3015,7 @@ private fun SettingsContent(
                 // Down or OK enters them, Back returns to its tab.
                 "Parental control" -> {
                     // Shelves (owner's pick 2 of 4, 8 Dec): everything protected in view at once, found by logo: the PIN on
-                    // top, then a shelf each for locked channels, hidden channels (dim and locked until the PIN) and hidden sections.
+                    // top, then a shelf each for locked channels, hidden channels (nothing of them until the PIN) and hidden sections.
                     // Which channels are hidden is itself kept behind the PIN, asked once per visit.
                     var hiddenOpen by remember { mutableStateOf(false) }
                     val pinFocus = remember { FocusRequester() }
@@ -3039,6 +3039,11 @@ private fun SettingsContent(
                         val left = when (shelf) { "locked" -> locked.size; "hidden" -> hiddenChannels.size; else -> hiddenSections.size }
                         runCatching { if (left > 0) shelfFocus.getValue(shelf).requestFocus() else pinFocus.requestFocus() }
                     }
+                    // The PIN given, the focus goes onto the hidden channels now shown (the PIN card closing gave it back elsewhere).
+                    LaunchedEffect(hiddenOpen) {
+                        if (!hiddenOpen) return@LaunchedEffect
+                        repeat(20) { withFrameNanos { }; if (runCatching { shelfFocus.getValue("hidden").requestFocus() }.isSuccess) return@LaunchedEffect }
+                    }
                     @Composable
                     fun Heading(title: String, count: Int, note: String? = null) {
                         Row(Modifier.padding(top = 18.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -3049,26 +3054,21 @@ private fun SettingsContent(
                     }
                     // One row of logo tiles, the channel's name under each; OK unlocks or shows it again.
                     @Composable
-                    fun Shelf(shelf: String, channels: List<Channel>, dim: Boolean, onPick: (Channel) -> Unit) {
+                    fun Shelf(shelf: String, channels: List<Channel>, onPick: (Channel) -> Unit) {
                         if (channels.isEmpty()) { Text(t("Nothing here yet"), Modifier.padding(vertical = 8.dp), color = Muted, fontSize = 14.sp); return }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)) {
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { i, channel ->
                                 Column(Modifier.width(112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(72.dp)
-                                            .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier)
-                                            .graphicsLayer { alpha = if (dim) .35f else 1f }) { if (!dim) refocus = shelf; onPick(channel) }
-                                        if (dim) LockGlyph(White.copy(alpha = .85f))
-                                    }
-                                    // Hidden channels keep their names to themselves until the PIN.
-                                    Text(if (dim) "" else channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(72.dp)
+                                        .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier)) { refocus = shelf; onPick(channel) }
+                                    Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
                     }
                     CountTab("Change PIN", null, false, Modifier.padding(top = 6.dp).width(220.dp).focusRequester(pinFocus), {}) { model.changePin() }
                     Heading("Locked", locked.size)
-                    Shelf("locked", locked, dim = false) { model.toggleLock(it) }
+                    Shelf("locked", locked) { model.toggleLock(it) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Heading("Hidden", hiddenChannels.size, if (hiddenOpen || hiddenChannels.isEmpty()) null else "PIN")
                         if (hiddenOpen && hiddenChannels.size > 1) {
@@ -3076,8 +3076,10 @@ private fun SettingsContent(
                             CountTab("Restore all", hiddenChannels.size, false, Modifier.padding(top = 14.dp).width(220.dp), {}) { refocus = "hidden"; model.restoreHidden() }
                         }
                     }
-                    Shelf("hidden", hiddenChannels, dim = !hiddenOpen) { channel ->
-                        if (hiddenOpen) model.unhideChannel(channel.key) else model.protect { hiddenOpen = true }
+                    // Before the PIN nothing of them shows, not even dim logos (owner, 8 Dec): only how many, and the way in.
+                    if (hiddenOpen || hiddenChannels.isEmpty()) Shelf("hidden", hiddenChannels) { model.unhideChannel(it.key) }
+                    else CountTab("Show list", null, false, Modifier.padding(vertical = 8.dp).width(220.dp).focusRequester(shelfFocus.getValue("hidden")), {}) {
+                        model.protect { hiddenOpen = true }
                     }
                     Heading("Sections", hiddenSections.size)
                     if (hiddenSections.isEmpty()) Text(t("Nothing here yet"), Modifier.padding(vertical = 8.dp), color = Muted, fontSize = 14.sp)
@@ -3314,16 +3316,6 @@ private fun CountTab(label: String, count: Int?, open: Boolean, modifier: Modifi
         // The name gives way to its count when short of room ("Verrouillées" hid its number).
         Text(t(label), Modifier.weight(1f, fill = false), color = if (focused) OnFocus else if (open) White else Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (count != null) Text("  $count", color = if (focused) OnFocus else ActivePalette.current.number, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-/** A small padlock drawn over a hidden channel until the PIN is given (Parental control). */
-@Composable
-private fun LockGlyph(ink: Color, size: androidx.compose.ui.unit.Dp = 22.dp) {
-    Canvas(Modifier.size(size)) {
-        val w = this.size.width; val stroke = w * .12f
-        drawArc(ink, 180f, 180f, false, Offset(w * .25f, w * .08f), Size(w * .5f, w * .6f), style = Stroke(stroke))
-        drawRoundRect(ink, Offset(w * .12f, w * .42f), Size(w * .76f, w * .52f), CornerRadius(w * .1f))
     }
 }
 
