@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 8 Dec (21) — "Open with": BrowseHere still did not offer STV on 611. Wider filters: more mpegurl spellings,
+  `application/octet-stream` and `text/plain` (download apps' types for an untyped file), and `.m3u` path patterns for
+  paths with dots in folder names (Android's pattern stops at the first dot). Not yet confirmed on the TV.
 - 8 Dec (20) — **"Open with" STV** for M3U files (owner's TV has no file picker: Settings › File gives the system's "no app
   can do this"): VIEW intent filters (mpegurl types, and `.m3u`/`.m3u8` paths), `launchMode="singleTask"` so the running
   app takes it (`onNewIntent`), `importOpened` names the playlist after the file. For his big-data test file
