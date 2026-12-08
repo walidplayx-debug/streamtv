@@ -42,4 +42,28 @@ class ShowsTest {
             java.util.Locale.setDefault(before)
         }
     }
+
+    /** Owner's photo, 8 Dec: "توب شيف S08 Episode 2" listed one by one, a poster each. */
+    @Test fun readsOtherWaysOfWritingAnEpisode() {
+        assertEquals("توب شيف", Shows.showName("توب شيف S08 Episode 2"))
+        assertEquals(8 to 2, Shows.episodeOf("توب شيف S08 Episode 2"))
+        assertEquals(3 to 12, Shows.episodeOf("Dark Season 3 Episode 12"))
+        assertEquals(2 to 5, Shows.episodeOf("Lost S02 Ep 5"))
+        assertEquals(4 to 7, Shows.episodeOf("الهيبة الموسم 4 الحلقة 7"))
+        assertEquals(1 to 9, Shows.episodeOf("رشاش الحلقة 9"))
+        assertEquals("الهيبة", Shows.showName("الهيبة الموسم 4 الحلقة 7"))
+        assertNull(Shows.episodeOf("Top Chef S08"))
+    }
+
+    @Test fun apiShowsListedOnePerEpisodeBecomeOneTitle() {
+        val parts = listOf(
+            Shows.xtream("1", "توب شيف S08 Episode 1", "p.jpg", "Shows Now"),
+            Shows.xtream("2", "توب شيف S08 Episode 2", "p.jpg", "Shows Now"),
+            Shows.xtream("3", "Caminandes", null, "Animation")
+        )
+        val shows = Shows.of(parts)
+        assertEquals(listOf("Caminandes", "توب شيف"), shows.map { it.name }.sorted())
+        val joined = shows.first { it.name == "توب شيف" }
+        assertEquals(listOf("1", "2"), Shows.members(joined, parts).map { Shows.xtreamId(it) })
+    }
 }

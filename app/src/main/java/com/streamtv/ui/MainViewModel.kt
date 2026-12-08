@@ -33,6 +33,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -418,6 +421,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** A series' seasons: from the server for an Xtream series (once), else from the playlist. */
     suspend fun seasons(show: Channel): List<Season> {
+        // One title made of a provider's one-series-per-episode entries: each asked for (a few at a time), together.
+        val members = Shows.members(show, _state.value.channels)
+        if (members.isNotEmpty()) {
+            val gate = kotlinx.coroutines.sync.Semaphore(4)
+            val episodes = kotlinx.coroutines.coroutineScope {
+                members.map { member ->
+                    async {
+                        val own = gate.withPermit { runCatching { seasons(member) }.getOrElse { if (it is CancellationException) throw it; emptyList() } }.flatMap { it.episodes }
+                        // The entry's name says which episode it is when it holds only one.
+                        val said = Shows.episodeOf(member.name)
+                        when {
+                            said == null -> own
+                            own.size == 1 -> listOf(own.first().copy(season = said.first, number = said.second))
+                            else -> own.map { it.copy(season = said.first) }
+                        }
+                    }
+                }.awaitAll().flatten()
+            }
+            return episodes.groupBy { it.season }.toSortedMap().map { (n, list) -> Season(n, list.sortedBy { it.number }) }
+        }
         if (Shows.xtreamId(show) == null) {
             val channels = _state.value.channels
             return withContext(Dispatchers.Default) { Shows.seasonsFromPlaylist(show, channels) }
