@@ -120,6 +120,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - 8 Dec (14) — Panel as tall as the tiles (owner's photo): the glass runs from the first row's top to the last row's
   bottom, same width (`GlassPanel` lays out 20% taller, still ×0.88); the extra height shows about one more list row.
   Note 1 of the new batch of five.
+- 8 Dec (15) — Backgrounds 2, 4, 6, 7 replaced (owner: a strong colour and night photos, my pick): 2 red into black,
+  4 snowy mountain under stars, 6 city lights, 7 moonlit sea (Unsplash photos, `drawable-nodpi/backdrop_*.webp`,
+  1280×720, drawn cut to fit and darkened 45%; read once from `Backdrops.resources`). Still the temporary section.
 - 8 Dec (13) — Depth replaced (owner: the growing and shrinking distracted): every `GlassPanel` is always at the smaller
   size he liked (×0.88, inside its layout) and fades by itself — clear while the focus is in it, 65% while it is beside
   (`focusedIn`, 240 ms) — on all pages (Live, Movies, Series, Search, Settings). Tiles, posters and search results are

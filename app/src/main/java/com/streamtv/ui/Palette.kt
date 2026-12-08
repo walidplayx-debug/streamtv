@@ -9,7 +9,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.streamtv.R
 
 /** The app's colours, in one place. Screens read them through [ActivePalette]. */
@@ -124,11 +127,25 @@ fun Modifier.pageBackdrop(): Modifier = drawBehind { Backdrops.draw(this, Backdr
 
 /**
  * TEMPORARY (owner, 7 Dec): ten backdrops to try on the TV from Settings › Backgrounds; the section
- * goes once he has chosen. Still colours and soft blurs only, no picture, no movement. 0 is the grey above.
+ * goes once he has chosen. Colours, soft blurs and (owner, 8 Dec) three night photos; no movement. 0 is the grey above.
  */
 object Backdrops {
     const val count = 10
     var chosen by mutableIntStateOf(0)
+    /** Set by MainActivity: the photos are read from the app's resources the first time one is drawn. */
+    var resources: android.content.res.Resources? = null
+    private val pictures = HashMap<Int, androidx.compose.ui.graphics.ImageBitmap?>()
+
+    // A night photo filling the space (cut to its shape from the middle), darkened so tiles and words stay clear.
+    private fun DrawScope.photo(id: Int) {
+        val picture = pictures.getOrPut(id) { resources?.let { android.graphics.BitmapFactory.decodeResource(it, id)?.asImageBitmap() } }
+            ?: return drawRect(Color(0xFF101114))
+        val fit = maxOf(size.width / picture.width, size.height / picture.height)
+        val w = (size.width / fit).toInt().coerceAtMost(picture.width); val h = (size.height / fit).toInt().coerceAtMost(picture.height)
+        drawImage(picture, IntOffset((picture.width - w) / 2, (picture.height - h) / 2), IntSize(w, h),
+            dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+        drawRect(Color.Black.copy(alpha = .45f))
+    }
 
     private fun DrawScope.lit(centre: Color, middle: Color, edge: Color) = drawRect(Brush.radialGradient(
         0f to centre, .55f to middle, 1f to edge,
@@ -141,19 +158,20 @@ object Backdrops {
 
     fun draw(scope: DrawScope, which: Int) = with(scope) {
         when (which) {
-            // Owner, 8 Dec: 1 (the grey) and 9 stay; the others as different from each other as possible, all dark.
-            // A navy night with light low on the horizon.
-            1 -> drawRect(Brush.verticalGradient(0f to Color(0xFF0A1222), .65f to Color(0xFF132341), 1f to Color(0xFF2C4A78)))
+            // Owner, 8 Dec: 1 (the grey) and 9 stay; 2, 4, 6 and 7 replaced by a strong red and three night photos.
+            // Strong red running down into black.
+            1 -> drawRect(Brush.linearGradient(0f to Color(0xFF8E1119), .45f to Color(0xFF3A0A0E), 1f to Color(0xFF080607),
+                start = Offset.Zero, end = Offset(size.width * .45f, size.height)))
             // Charcoal with a warm amber glow in a corner.
             2 -> { drawRect(Color(0xFF1E1C1B)); cloud(Color(0xFFC9822E).copy(alpha = .35f), .85f, .85f, .6f) }
-            // Steel grey running into sea green, corner to corner.
-            3 -> drawRect(Brush.linearGradient(listOf(Color(0xFF3A4250), Color(0xFF1F4A4A)), start = Offset.Zero, end = Offset(size.width, size.height)))
+            // A snowy mountain under the stars (photo, Unsplash).
+            3 -> photo(R.drawable.backdrop_mountain)
             // Near black under a soft spotlight from above.
             4 -> { drawRect(Color(0xFF0E0E10)); cloud(Color.White.copy(alpha = .16f), .5f, 0f, .7f) }
-            // Deep emerald lit from the middle.
-            5 -> lit(Color(0xFF1F4D40), Color(0xFF143329), Color(0xFF0A1A15))
-            // Plum with dark edges.
-            6 -> lit(Color(0xFF4A2A45), Color(0xFF301A2D), Color(0xFF170C16))
+            // A city's lights at night (photo, Unsplash).
+            5 -> photo(R.drawable.backdrop_city)
+            // Moonlight on the sea (photo, Unsplash).
+            6 -> photo(R.drawable.backdrop_sea)
             // Dusk: blue and green clouds on the dark.
             7 -> { drawRect(Color(0xFF0D1420)); cloud(Color(0xFF2E7FA8).copy(alpha = .40f), .25f, .35f, .5f); cloud(Color(0xFF2FA37A).copy(alpha = .30f), .7f, .6f, .5f) }
             8 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
