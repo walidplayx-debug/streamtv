@@ -66,6 +66,23 @@ object Shows {
         return if (season > 1) "%s S%02d".format(java.util.Locale.US, name, season) else name
     }
 
+    // "9-1-1 S02 Ocean's 9-1-1": the season and the episode's name, no number.
+    private val named = Regex("""^(.*?[^\s\-|:])[\s\-|:]+S(\d{2})\s+(\S.*)$""", RegexOption.IGNORE_CASE)
+
+    /** A playlist's own episode entry: the title it goes under, its season, number (0: none written) and name. */
+    private class Listed(val show: String, val season: Int, val number: Int, val title: String)
+
+    private fun listed(name: String): Listed? {
+        val match = marker(name)
+        if (match != null) {
+            val title = name.substring(match.range.last + 1).trim().trimStart('-', '|', ':', '.').trim()
+            return showTitle(name)?.let { Listed(it, match.groupValues[1].toIntOrNull() ?: 1, match.groupValues[2].toIntOrNull() ?: 0, title) }
+        }
+        val (show, season, title) = named.find(name)?.destructured ?: return null
+        val number = season.toInt()
+        return Listed(if (number > 1) "$show S$season" else show, number, 0, title)
+    }
+
     /**
      * The Series page's titles: the playlist's shows (from the API), then one title per season for
      * episodes listed one by one. An episode whose name gives no show stays a title of its own.
@@ -84,7 +101,7 @@ object Shows {
                 else if (seen.add(c.key)) result += c
                 continue
             }
-            val name = showTitle(c.name)
+            val name = listed(c.name)?.show
             if (name == null) { result += c; continue }
             byShow.getOrPut(name.lowercase()) {
                 Channel("show:m3u:$name", name, "${ShowScheme}m3u:$name", c.logo, c.group, onDemand = true)
@@ -112,12 +129,11 @@ object Shows {
         val episodes = ArrayList<Episode>()
         for (c in channels) {
             if (c.isShow() || c.kind() != ChannelKind.Series) continue
-            if (showTitle(c.name)?.lowercase() != name) continue
-            val match = marker(c.name) ?: continue
-            val season = match.groupValues[1].toIntOrNull() ?: 1
-            val number = match.groupValues[2].toIntOrNull() ?: 0
-            val title = c.name.substring(match.range.last + 1).trim().trimStart('-', '|', ':', '.').trim()
-            episodes += Episode(c.key, season, number, title, c.url, c.logo)
+            val found = listed(c.name) ?: continue
+            if (found.show.lowercase() != name) continue
+            // Without a written number, the provider's order counts them.
+            val number = if (found.number > 0) found.number else episodes.count { it.season == found.season } + 1
+            episodes += Episode(c.key, found.season, number, found.title, c.url, c.logo)
         }
         return episodes.groupBy { it.season }.toSortedMap().map { (n, list) -> Season(n, list.sortedBy { it.number }) }
     }

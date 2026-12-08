@@ -66,6 +66,16 @@ class ShowsTest {
         assertEquals("بدم بارد S02", Shows.showTitle("بدم بارد S02 الحلقة 4"))
     }
 
+    /** Owner's photos, 8 Dec: "9-1-1 S02 Ocean's 9-1-1", an episode with a name and no number: a poster each. */
+    @Test fun episodesNamedWithoutANumberShareOnePoster() {
+        val list = listOf(ep("9-1-1 S02 Under Pressure", 1), ep("9-1-1 S02 Ocean's 9-1-1", 2), ep("9-1-1 S01 Pilot", 3))
+        val shows = Shows.of(list)
+        assertEquals(listOf("9-1-1 S02", "9-1-1"), shows.map { it.name })
+        val episodes = Shows.seasonsFromPlaylist(shows.first(), list).single().episodes
+        assertEquals(listOf(1, 2), episodes.map { it.number })
+        assertEquals(listOf("Under Pressure", "Ocean's 9-1-1"), episodes.map { it.title })
+    }
+
     @Test fun apiShowsListedOnePerEpisodeBecomeOneTitle() {
         val parts = listOf(
             Shows.xtream("1", "توب شيف S08 Episode 1", "p.jpg", "Shows Now"),
