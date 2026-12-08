@@ -1548,7 +1548,7 @@ private fun PosterGrid(
         RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
         var focusedKey by remember { mutableStateOf<String?>(null) }
         GlideToFocus(gridState, focusedKey)
-        // CH+ / CH- (and Page Down / Up) turn a whole page: four rows (20 titles) on, same column,
+        // CH+ / CH- (and Page Down / Up) turn a whole page: the two rows in view on (owner, 8 Dec: page by page), same column,
         // so a library of a thousand titles is crossed in a few presses. The same keys and the same
         // direction as the channel grid, at the same calm pace when held.
         var pageTarget by remember { mutableStateOf<String?>(null) }
@@ -1558,8 +1558,8 @@ private fun PosterGrid(
             val key = pageTarget ?: return@LaunchedEffect
             val index = titles.indexOfFirst { it.key == key }
             if (index < 0) { pageTarget = null; return@LaunchedEffect }
-            // The new row second from the top, as the grid glides to for the focus anyway.
-            gridState.scrollToItem(minOf(index - index % PosterColumns - PosterColumns, lastTopIndex(gridState, PosterColumns)).coerceAtLeast(0))
+            // The new row at the top, as the grid glides to for the focus anyway (two rows in view).
+            gridState.scrollToItem(minOf(index - index % PosterColumns, lastTopIndex(gridState, PosterColumns)).coerceAtLeast(0))
             repeat(20) {
                 if (runCatching { pageFocus.requestFocus() }.isSuccess) { pageTarget = null; return@LaunchedEffect }
                 withFrameNanos { }
@@ -1587,6 +1587,13 @@ private fun PosterGrid(
                 Text("${titles.size} ${t("titles")}", Modifier.width(110.dp), color = Muted, fontSize = 14.sp, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                // Exactly two whole rows in view, names included (owner, 8 Dec: rows showed cut at the top and bottom,
+                // and the last names were cut): the posters are sized from the room, with 16 dp kept above and below
+                // for the focused poster's growth; the gaps between columns take what width is left.
+                val nameRoom = 46.dp
+                val rowRoom = (maxHeight - 16.dp - 16.dp - 24.dp) / 2
+                val posterWidth = minOf((rowRoom - nameRoom) / 1.5f, (maxWidth - 44.dp - 90.dp) / PosterColumns)
+                val columnGap = ((maxWidth - 44.dp - posterWidth * PosterColumns) / (PosterColumns - 1)).coerceAtLeast(12.dp)
                 LazyVerticalGrid(
                     // Four posters a row, each with its name under it (owner, 7 Dec: "simple").
                     columns = GridCells.Fixed(PosterColumns),
@@ -1607,15 +1614,15 @@ private fun PosterGrid(
                         if (event.type == KeyEventType.KeyDown && now - lastPage[0] >= 140L) {
                             lastPage[0] = now
                             val from = titles.indexOfFirst { it.key == focusedKey }.coerceAtLeast(0)
-                            val page = PosterColumns * 4
+                            val page = PosterColumns * 2
                             val to = (from + if (down) page else -page).coerceIn(0, titles.lastIndex)
                             if (to != from) pageTarget = titles[to].key
                         }
                         true
                     },
                     // Free room under the last row, so every row can glide up to the focus height.
-                    contentPadding = PaddingValues(start = 20.dp, top = 12.dp, end = 24.dp, bottom = maxHeight),
-                    horizontalArrangement = Arrangement.spacedBy(30.dp),
+                    contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 24.dp, bottom = maxHeight),
+                    horizontalArrangement = Arrangement.spacedBy(columnGap),
                     verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
                     gridItems(titles, key = { it.key }) { item ->
@@ -1633,6 +1640,8 @@ private fun PosterGrid(
                     }
                 }
                 ScrollIndicator(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp))
+                // ▲ CH ▼ just past the bar, as beside the channel grid, when there is more than one page (owner, 8 Dec).
+                if (titles.size > PosterColumns * 2) ChannelKeyHint(Modifier.align(Alignment.CenterEnd).offset(x = 26.dp))
             }
         }
     }
