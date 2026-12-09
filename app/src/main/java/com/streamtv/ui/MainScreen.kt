@@ -718,6 +718,13 @@ private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVect
         "Movies" -> fill("M4 10h16v8.5A2.5 2.5 0 0 1 17.5 21h-11A2.5 2.5 0 0 1 4 18.5zM10.5 12.8v5l4-2.5zM3.6 8.6l-.5-2a2 2 0 0 1 1.4-2.4l11.6-3a2 2 0 0 1 2.4 1.4l.5 2z", evenOdd = true)
         "Series" -> { fill("M5 7h14a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 19 20H5a2.5 2.5 0 0 1-2.5-2.5v-8A2.5 2.5 0 0 1 5 7zM10.5 10.8v5.4l4.3-2.7z", evenOdd = true); line("M8.5 3l3.5 3.5L15.5 3", 2.2f) }
         "Search" -> { line("M10.5 4.2a6.3 6.3 0 1 0 0 12.6a6.3 6.3 0 1 0 0-12.6z", 2.6f); line("M15.3 15.3l5 5", 2.8f) }
+        // The Settings cards' icons (owner, 9 Dec): the language one is the Globe drawn in code.
+        "Playlist" -> fill("M4 10h12v2H4zM4 6h12v2H4zM4 14h8v2H4zM14 14v6l5-3z")
+        "TV guide" -> fill("M3 4h18v3H3zM3 9h8v11H3zM13 9h8v11h-8z")
+        "Sleep timer" -> fill("M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zM12 20a8 8 0 1 1 0-16a8 8 0 0 1 0 16zM12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z", evenOdd = true)
+        "Parental control" -> fill("M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9zM12 17a2 2 0 1 1 0-4a2 2 0 0 1 0 4z", evenOdd = true)
+        "Backgrounds" -> fill("M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3L14.5 12l4.5 6H5z", evenOdd = true)
+        "About" -> fill("M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zM13 17h-2v-6h2zM13 9h-2V7h2z", evenOdd = true)
         else -> fill("M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 0 0 0-6.8z", evenOdd = true)
     }
     return b.build()
@@ -3149,9 +3156,9 @@ private fun SettingsContent(
                 }
             }
         }
-        Spacer(Modifier.width(18.dp))
-        // Every page starts at one place (owner's pick A, 8 Dec): beside the panel, its top level with the first section row.
-        Box(Modifier.weight(1f).fillMaxHeight().padding(top = 65.dp).onFocusChanged { pageOpen = it.hasFocus }, contentAlignment = Alignment.TopStart) {
+        Spacer(Modifier.width(2.dp))
+        // Every page is one glass card (owner, 9 Dec, Gemini's mockups): close to the panel, as tall as it, its icon and name on top.
+        SettingsCard(section, Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageOpen = it.hasFocus }) {
         val pageScroll = remember(section) { ScrollState(0) }
         // Language is a narrow wheel; the other pages take the room beside the panel.
         Box(Modifier.then(if (section == "Language") Modifier.width(280.dp) else Modifier.fillMaxWidth()).fillMaxHeight()) {
@@ -3404,6 +3411,33 @@ private fun SettingsContent(
         }
         }
         }
+    }
+}
+
+/**
+ * A Settings page's glass card (owner, 9 Dec): the same glass as the side panel, level with it top and bottom (the panel is
+ * drawn at 0.88 of 1.2 pages tall, 21 dp less), the section's icon and name on top, a faint line, then the page.
+ */
+@Composable
+private fun SettingsCard(section: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier.layout { measurable, constraints ->
+            val h = (constraints.maxHeight * 1.056f - 21.dp.toPx()).toInt()
+            val card = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+            layout(card.width, constraints.maxHeight) { card.place(0, (constraints.maxHeight - h) / 2 + 1.dp.roundToPx()) }
+        }.clip(shape).background(PanelGlass).background(PanelShine).border(1.dp, PanelEdge, shape).padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (section == "Language") Globe(White, Modifier.size(24.dp))
+            else Image(rememberVectorPainter(remember(section) { tabIcon(section) }), contentDescription = null, modifier = Modifier.size(24.dp),
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(White))
+            Spacer(Modifier.width(12.dp))
+            Text(t(section), color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(1.dp)
+            .background(Brush.horizontalGradient(listOf(Color.Transparent, White.copy(alpha = .14f), Color.Transparent))))
+        content()
     }
 }
 

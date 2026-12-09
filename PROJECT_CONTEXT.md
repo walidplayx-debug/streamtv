@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 9 Dec (39) — Settings in Gemini's look (owner said "طبق هيك لنشوف"): every Settings page is one glass card
+  (`SettingsCard`: the panel's glass, 2 dp from the panel, the same top and bottom as its glass, the section's icon and name
+  on top, a faint line, then the page unchanged inside; icons added to `tabIcon`, Language draws the `Globe`). The old
+  "page starts level with the first section row" is replaced by the card. Not changed yet: Language is still the wheel,
+  Sleep timer the timeline, pages' inner rows as before; no subtitle, no "Press OK" footer. The card's height is
+  computed from the panel's drawing (1.056 × page − 21 dp, +1 dp down): if it is not level on the TV, adjust there. Not seen on the TV.
 - 9 Dec (38) — Film page: other parts first, oldest first: same saga as before, or in the same provider list the same
   first two words without a leading "The" (owner's photo: Goblet of Fire showed Avengers/Chucky, not Harry Potter;
   `MovieGenres.parts`, tested in `FilmPartsTest`). The rest of the list after them, unchanged. Not seen on the TV.
@@ -435,7 +441,7 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
-**Asked, not built (owner, 9 Dec, his usage ran out):** Settings in the look of Gemini's mockups he sent (4 photos):
+**Started (9 Dec, 39: the glass card with icon and title on every page; the rest below is still to do):** Settings in the look of Gemini's mockups he sent (4 photos):
 each section in the panel shows its value at its end (Playlist "tva", TV guide "Not set", Sleep timer "Off", Language
 "English", Parental "Set", Backgrounds "Steel"); every page is one glass card with an icon + title at its top, rows
 inside as full-width rounded rows. **Green focus, never blue.** Only our existing options (none of Gemini's invented ones:
