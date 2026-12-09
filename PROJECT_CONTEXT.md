@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 9 Dec (33) — Posters: a later part is its number ("أشغال شقة 2", "Dark 3"; "الجزء الثاني/3" in the name too;
+  `posterTitle`, tested); the name under a poster starts on its language's side, a second line under the first word
+  (fillMaxWidth + Start + TextDirection.Content). Not seen on the TV.
 - 8 Dec (34) — Owner's four (629+): (1) playlist episodes written "9-1-1 S02 <episode name>" (no number) go under one
   poster per season, numbered in the provider's order (`listed` in `Series.kt`). (2) Title page's posters: two whole
   rows, no third peeking. (3) Side lists' ▸ larger (22 sp). (4) Two names ("Teşkilat - المنظمة الجزء الثالث") under a
