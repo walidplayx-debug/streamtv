@@ -63,6 +63,32 @@ internal object MovieGenres {
         val match = partEnd.find(base) ?: return base.takeIf { it.length >= 4 && name.lowercase().trim() != base }
         return base.substring(0, match.range.first).trim().takeIf { it.length >= 4 }
     }
+
+    private val article = Regex("""^(the|a|an|le|la|les|l')\s+""")
+
+    /** A title's first two words without year, signs or a leading "The": "harry potter". Null for a one-word name. */
+    private fun lead(name: String): String? {
+        val words = article.replace(year.replace(name.lowercase(), " ").trim(), "")
+            .split(Regex("""[^\p{L}\p{N}']+""")).filter { it.isNotEmpty() }
+        return if (words.size < 2) null else words[0] + " " + words[1]
+    }
+
+    /**
+     * A film's other parts, oldest first: the same [saga] ("Rocky", "Rocky II"), or in the same provider
+     * list the same first two words (owner, 9 Dec: "Harry Potter and the …" in his "Movie Series" list).
+     */
+    fun parts(item: Channel, titles: List<Channel>): List<Channel> {
+        val saga = saga(item.name)
+        val lead = lead(item.name)
+        if (saga == null && lead == null) return emptyList()
+        fun same(other: Channel) = other.key == item.key || other.name.trim().equals(item.name.trim(), ignoreCase = true)
+        fun yearOf(c: Channel) = c.year.takeIf { it > 0 } ?: year.find(c.name)?.value?.filter { it.isDigit() }?.toIntOrNull() ?: 9999
+        return titles.filter {
+            !same(it) && (
+                (saga != null && it.name.startsWith(saga.take(4), ignoreCase = true) && saga(it.name) == saga) ||
+                (lead != null && it.group == item.group && lead(it.name) == lead))
+        }.sortedWith(compareBy({ yearOf(it) }, { it.name.lowercase() })).take(24)
+    }
 }
 
 /**

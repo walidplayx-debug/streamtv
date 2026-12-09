@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 9 Dec (38) — Film page: other parts first, oldest first: same saga as before, or in the same provider list the same
+  first two words without a leading "The" (owner's photo: Goblet of Fire showed Avengers/Chucky, not Harry Potter;
+  `MovieGenres.parts`, tested in `FilmPartsTest`). The rest of the list after them, unchanged. Not seen on the TV.
 - 9 Dec (37) — Search, owner's four: (1) by **name only** (not category or country), closest first: same name, starts
   with, a word starts with, inside; then the shorter (`searchRank`/`searchOrder` in `ProviderNames.kt`, tested in
   `SearchRankTest`). (2) Symbols ignored ("go" finds "Go!"; the keys have none), Arabic marks too. (3) The part (Live

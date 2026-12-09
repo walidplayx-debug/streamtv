@@ -1784,12 +1784,7 @@ private fun TitleDetails(
     // The film's other parts ("Rocky", "Rocky II"...), then titles of the same genre.
     // The title itself is never among them, not even a second copy of it the provider lists elsewhere (owner, 8 Dec).
     fun same(other: Channel) = other.key == item.key || other.name.trim().equals(item.name.trim(), ignoreCase = true)
-    val parts = remember(item.key, titles) {
-        val saga = MovieGenres.saga(item.name)
-        if (saga == null) emptyList() else titles.filter {
-            !same(it) && it.name.startsWith(saga.take(4), ignoreCase = true) && MovieGenres.saga(it.name) == saga
-        }.sortedBy { it.name.lowercase() }.take(24)
-    }
+    val parts = remember(item.key, titles) { MovieGenres.parts(item, titles) }
     val more = remember(item.key, titles, parts) {
         val genre = MovieGenres.of(item)
         val skip = parts.mapTo(HashSet()) { it.key }
