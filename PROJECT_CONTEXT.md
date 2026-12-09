@@ -435,6 +435,15 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 - **Light on the TV:** no endless animation, no polling without need, nothing loaded before it is shown (TVs have little memory). Every screen must work with D-pad, OK and Back, and in RTL (Arabic).
 
 ## 11. Next step
+**Asked, not built (owner, 9 Dec, his usage ran out):** Settings in the look of Gemini's mockups he sent (4 photos):
+each section in the panel shows its value at its end (Playlist "tva", TV guide "Not set", Sleep timer "Off", Language
+"English", Parental "Set", Backgrounds "Steel"); every page is one glass card with an icon + title at its top, rows
+inside as full-width rounded rows. **Green focus, never blue.** Only our existing options (none of Gemini's invented ones:
+age restriction, auto update, update interval, lock adult content). The card sits **closer to the panel** and is
+**exactly as tall as it** (top and bottom level). Not yet asked: the small subtitle under the title and the
+"Press OK…" footer (they explain the obvious; leave them out unless he wants them), whether Sleep timer becomes a list.
+Show him a picture before building.
+
 Latest push: 8 Dec (34). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from
 the phone with Settings › Playlist › Phone): it loads, opens fast on Live TV, Series no longer freezes.
 Waiting on the owner for:
