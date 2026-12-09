@@ -110,7 +110,7 @@ private val ordinals = listOf("الثاني", "الثالث", "الرابع", "�
 
 /**
  * A film's or series' name under its poster (owner, 8 Dec): without the provider's code, tags, year and
- * season mark, or anything repeated after the mark; a later season reads "الجزء الثاني" / "Part 2".
+ * season mark, or anything repeated after the mark; a later season or part is its number: "أشغال شقة 2".
  * The title's own page keeps the provider's name.
  */
 fun posterTitle(raw: String): String = twoNames(raw) ?: oneName(raw)
@@ -151,10 +151,16 @@ private fun oneName(raw: String): String {
     fun tidy(text: String) = text.replace(Regex("\\s+"), " ").trim { it in Edge }
     name = tidy(bracketYear.replace(name, " "))
     name = tidy(endYear.replace(name, ""))
-    if (season > 1 && "جزء" !in name && !name.contains("part ", ignoreCase = true)) {
+    // A part the name says in words ("الجزء الثاني", "الجزء 3") is written as its number (owner, 9 Dec).
+    partWords.find(name)?.let { said ->
+        val word = said.groupValues[1]
+        val number = word.toIntOrNull() ?: (ordinals.indexOf(word) + 2).coerceAtLeast(1)
+        name = tidy(name.removeRange(said.range))
+        if (number > season) season = number
+    }
+    if (season > 1 && !name.contains("part ", ignoreCase = true)) {
         // "فلوجة 2" of season 2: the number says the same as the part.
-        name = tidy(name.replace(Regex("(?<!\\d)$season$"), ""))
-        name += if (arabicLetter.containsMatchIn(name)) " الجزء " + (ordinals.getOrNull(season - 2) ?: season.toString()) else " Part $season"
+        name = tidy(name.replace(Regex("(?<!\\d)$season$"), "")) + " $season"
     }
     return name.ifBlank { raw.trim() }
 }

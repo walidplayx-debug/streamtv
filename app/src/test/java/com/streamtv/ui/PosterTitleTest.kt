@@ -14,10 +14,13 @@ class PosterTitleTest {
     }
 
     @Test fun namesALaterPart() {
-        assertEquals("عنبر الموت الجزء الثاني", posterTitle("عنبر الموت S02 عنبر الموت"))
-        assertEquals("فلوجة الجزء الثاني", posterTitle("فلوجة 2 S02 فلوجة 2"))
-        assertEquals("صلاح وفاتي الجزء الثاني", posterTitle("صلاح وفاتي2 S02 صلاح وفاتي2"))
-        assertEquals("Dark Part 3", posterTitle("Dark S03"))
+        // Owner, 9 Dec: a later part is only its number ("أشغال شقة 2", not "الجزء الثاني").
+        assertEquals("عنبر الموت 2", posterTitle("عنبر الموت S02 عنبر الموت"))
+        assertEquals("فلوجة 2", posterTitle("فلوجة 2 S02 فلوجة 2"))
+        assertEquals("صلاح وفاتي 2", posterTitle("صلاح وفاتي2 S02 صلاح وفاتي2"))
+        assertEquals("أشغال شقة 2", posterTitle("أشغال شقة الجزء الثاني"))
+        assertEquals("الهيبة 3", posterTitle("الهيبة الجزء 3"))
+        assertEquals("Dark 3", posterTitle("Dark S03"))
     }
 
     /** Owner, 8 Dec: two names, the Latin one on top, the Arabic one under it, the part as a number. */
