@@ -1677,7 +1677,8 @@ private fun PosterGrid(
                         true
                     },
                     // Free room under the last row, so every row can glide up to the focus height.
-                    contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 24.dp, bottom = maxHeight),
+                    // The bar's side (the left in Arabic, away from the panel) keeps the wider room.
+                    contentPadding = PaddingValues(start = if (panelOnRight) 24.dp else 20.dp, top = 16.dp, end = if (panelOnRight) 20.dp else 24.dp, bottom = maxHeight),
                     horizontalArrangement = Arrangement.spacedBy(columnGap),
                     verticalArrangement = Arrangement.spacedBy(rowGap)
                 ) {
@@ -1695,9 +1696,10 @@ private fun PosterGrid(
                         ) { onOpen(item) }
                     }
                 }
-                ScrollIndicator(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp))
+                // In Arabic the bar and ▲ CH ▼ go to the screen's side, together (owner, 9 Dec: the hint sat on the panel,
+                // then the bar was left behind).
+                ScrollIndicator(gridState, Modifier.align(if (panelOnRight) Alignment.CenterStart else Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp))
                 // ▲ CH ▼ just past the bar, as beside the channel grid, when there is more than one page (owner, 8 Dec).
-                // In Arabic the panel is past the bar, so the hint goes to the screen's side instead (owner, 9 Dec: it sat on the panel).
                 if (titles.size > PosterColumns * 2) ChannelKeyHint(if (panelOnRight) Modifier.align(Alignment.CenterStart).offset(x = (-26).dp) else Modifier.align(Alignment.CenterEnd).offset(x = 26.dp))
             }
         }

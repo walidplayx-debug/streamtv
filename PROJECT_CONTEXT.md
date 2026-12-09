@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 9 Dec (36) — Movies/Series in Arabic: the posters' scroll bar goes with ▲ CH ▼ to the screen's side (35 left it by
+  the panel); the wider side room follows it.
 - 9 Dec (35) — Movies/Series in Arabic: ▲ CH ▼ sat on the panel (the posters' grid is left to right, the panel past
   its bar); now on the screen's side of the grid (`PosterGrid`). English unchanged. Seen: S2026-style year marks under
   posters ("الدحيح S2026") offered to the owner, not asked for yet.
