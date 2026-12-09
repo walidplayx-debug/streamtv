@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 9 Dec (34) — Owner's four: (1) Movies/Series "Loading…" sits in the middle of the posters' room with a thin mint line
+  filling under it (as the opening, to 90% over 12 s). (2) Live TV: no "All channels" in any list order (country,
+  language, genre too; `noAll = true`). (3) Movies/Series side list: focus on the first row (an open language's row,
+  Top rated…) scrolls the list to its top; it stayed a little scrolled and the top fade covered that row (photo: half
+  faded teal). (4) Lists named in two languages with nothing between ("Lebanese لبنان") show the app's half
+  (`sectionHalves`, tested in `SectionHalvesTest`; numbers at the ends stay, clashing halves stay whole); Movies/Series
+  only, tiles and Live TV untouched. Not seen on the TV.
 - 9 Dec (33) — Posters: a later part is its number ("أشغال شقة 2", "Dark 3"; "الجزء الثاني/3" in the name too;
   `posterTitle`, tested); the name under a poster starts on its language's side, a second line under the first word
   (fillMaxWidth + Start + TextDirection.Content). Not seen on the TV.

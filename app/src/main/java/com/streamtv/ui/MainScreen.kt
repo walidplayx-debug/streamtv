@@ -818,8 +818,9 @@ private fun LiveContent(
     // A choice that no longer matches anything falls back to the default list instead of "no channels".
     val chosen = state.searchQuery
     val hasFavorites = live.any { state.favorites.hasFavorite(it) }
-    // In the provider's order there is no "All channels" (owner, 8 Dec): Favourites, then his lists.
-    val noAll = mode == GroupMode.Provider
+    // No "All channels" in any order (owner, 8 Dec for the provider's, 9 Dec for country, language and genre):
+    // Favourites, then the lists.
+    val noAll = true
     val stillValid = when {
         chosen.isBlank() -> false
         // Favourites is always in the list (owner, 7 Dec), empty or not: an empty one explains how to add.
@@ -1229,8 +1230,10 @@ private fun libraryOf(kind: ChannelKind, channels: List<Channel>, language: Stri
         if (byFolder.size < 2) emptyList() else (top + "").mapNotNull { code ->
             val lists = byFolder[code] ?: return@mapNotNull null
             val name = if (code.isEmpty()) "Other" else languageName(code, shownIn)
-            Shelf("o:${code.ifEmpty { "zz" }}", name, lists.flatMap { it.value }, if (lists.size < 2) emptyList() else lists.map { (group, inIt) ->
-                Shelf("o:${code.ifEmpty { "zz" }}/$group", sectionCase(tidyName(group, language).ifBlank { group }), inIt)
+            // A list named in two languages shows the app's half (owner, 9 Dec: "Lebanese لبنان" reads "لبنان" in Arabic).
+            val names = sectionHalves(lists.map { tidyName(it.key, language).ifBlank { it.key } }, language)
+            Shelf("o:${code.ifEmpty { "zz" }}", name, lists.flatMap { it.value }, if (lists.size < 2) emptyList() else lists.mapIndexed { i, (group, inIt) ->
+                Shelf("o:${code.ifEmpty { "zz" }}/$group", sectionCase(names[i]), inIt)
             })
         }
     }
@@ -1269,7 +1272,25 @@ private fun LibraryContent(
         CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
             Row(Modifier.fillMaxSize()) {
                 GlassPanel(Modifier.width(300.dp).fillMaxHeight()) { }
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { Text(t("Loading…"), color = Muted, fontSize = 16.sp) }
+                Spacer(Modifier.width(18.dp))
+                // In the middle of the posters' room, a thin line filling under the word as on the opening (owner, 9 Dec):
+                // quickly at first, then slower, never quite full (the work has no known end).
+                val fill = remember { androidx.compose.animation.core.Animatable(0f) }
+                LaunchedEffect(Unit) { fill.animateTo(.9f, tween(12000, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(t("Loading…"), color = Muted, fontSize = 16.sp)
+                        Spacer(Modifier.height(14.dp))
+                        val ink = ActivePalette.current.number
+                        Canvas(Modifier.width(136.dp).height(3.dp)) {
+                            val rtl = layoutDirection == LayoutDirection.Rtl
+                            val y = size.height / 2f
+                            val reach = size.width * fill.value
+                            drawLine(Color.White.copy(alpha = .12f), Offset(0f, y), Offset(size.width, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
+                            if (reach > 0f) drawLine(ink, Offset(if (rtl) size.width else 0f, y), Offset(if (rtl) size.width - reach else reach, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
+                        }
+                    }
+                }
             }
         }
         return
@@ -1359,9 +1380,17 @@ private fun LibraryContent(
         val menuState = rememberLazyListState()
         var centreKey by remember { mutableStateOf<Any?>(null) }
         CentreFocus(menuState, centreKey)
-        // On the first row ("All") the list goes right back to its top, whatever the centring left.
+        // On the first row the list goes right back to its top, whatever the centring left: a list left a little
+        // scrolled kept its top fade over that row (owner, 9 Dec: an open language's row stuck half faded).
+        val firstKey = when {
+            drilled -> openShelf
+            topRated.isNotEmpty() -> "__top"
+            history.isNotEmpty() -> "__history"
+            favorites.isNotEmpty() -> "__favorites"
+            else -> shelves.firstOrNull()?.key ?: genres.keys.firstOrNull()
+        }
         LaunchedEffect(centreKey) {
-            if (centreKey == "__all") { withFrameNanos { }; menuState.animateScrollToItem(0) }
+            if (centreKey == "__all" || (centreKey != null && centreKey == firstKey)) { withFrameNanos { }; menuState.animateScrollToItem(0) }
         }
         fun Modifier.centred(key: String) = onFocusChanged { if (it.hasFocus) centreKey = key }
         // The entry whose titles the grid shows (Action, Top rated…): Back from a poster comes back to it.
