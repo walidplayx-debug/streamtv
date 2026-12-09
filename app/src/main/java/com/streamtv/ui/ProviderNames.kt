@@ -182,6 +182,36 @@ fun sectionTitles(names: List<String>, appLanguage: String): List<String> {
 }
 
 /**
+ * Movies/Series lists named in two languages with nothing between (owner, 9 Dec: "Lebanese لبنان", "Syrian مسلسلات
+ * سورية"): the Arabic words in Arabic, the Latin ones otherwise. Numbers at either end stay ("World Cup 2026"). A name
+ * that is not one Arabic and one Latin run, or whose half would read like another list's, stays whole.
+ */
+fun sectionHalves(names: List<String>, appLanguage: String): List<String> {
+    fun half(name: String): String? {
+        val words = name.split(' ').filter { it.isNotBlank() }
+        fun script(w: String) = if (isArabic(w)) 'A' else if (isLatin(w)) 'L' else if (arabicLetter.containsMatchIn(w)) 'X' else 'N'
+        val first = words.indexOfFirst { script(it) != 'N' }
+        val last = words.indexOfLast { script(it) != 'N' }
+        if (first < 0) return null
+        // Runs of one script; a number between them goes with the run before it.
+        val runs = ArrayList<Pair<Char, MutableList<String>>>()
+        for (w in words.subList(first, last + 1)) {
+            val s = script(w).takeUnless { it == 'N' } ?: runs.last().first
+            if (s == 'X') return null
+            if (runs.lastOrNull()?.first == s) runs.last().second += w else runs += s to mutableListOf(w)
+        }
+        if (runs.size != 2) return null
+        val latin = runs.first { it.first == 'L' }.second
+        if (latin.sumOf { w -> w.count { it.isLetter() } } < 3) return null
+        val picked = runs.first { it.first == (if (appLanguage == "ar") 'A' else 'L') }.second
+        return (words.subList(0, first) + picked + words.subList(last + 1, words.size)).joinToString(" ")
+    }
+    val picked = names.map { half(it) }
+    val count = picked.filterNotNull().groupingBy { it.lowercase() }.eachCount()
+    return names.indices.map { i -> picked[i]?.takeIf { count[it.lowercase()] == 1 } ?: names[i] }
+}
+
+/**
  * A list's name as the side lists write it (owner, 8 Dec): a word in capitals gets only its first letter large,
  * "BEIN SPORTS HD" -> "Bein Sports HD". Quality marks (HD, SD, FHD, 4K…) and short capital words, which are mostly
  * names (MBC, OSN, TV), stay as they are; words already in mixed case and other scripts are left alone.
