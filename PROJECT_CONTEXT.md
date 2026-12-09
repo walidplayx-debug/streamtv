@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 9 Dec (35) — Movies/Series in Arabic: ▲ CH ▼ sat on the panel (the posters' grid is left to right, the panel past
+  its bar); now on the screen's side of the grid (`PosterGrid`). English unchanged. Seen: S2026-style year marks under
+  posters ("الدحيح S2026") offered to the owner, not asked for yet.
 - 9 Dec (34) — Owner's four: (1) Movies/Series "Loading…" sits in the middle of the posters' room with a thin mint line
   filling under it (as the opening, to 90% over 12 s). (2) Live TV: no "All channels" in any list order (country,
   language, genre too; `noAll = true`). (3) Movies/Series side list: focus on the first row (an open language's row,

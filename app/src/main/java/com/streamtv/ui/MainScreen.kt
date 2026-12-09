@@ -1697,7 +1697,8 @@ private fun PosterGrid(
                 }
                 ScrollIndicator(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp))
                 // ▲ CH ▼ just past the bar, as beside the channel grid, when there is more than one page (owner, 8 Dec).
-                if (titles.size > PosterColumns * 2) ChannelKeyHint(Modifier.align(Alignment.CenterEnd).offset(x = 26.dp))
+                // In Arabic the panel is past the bar, so the hint goes to the screen's side instead (owner, 9 Dec: it sat on the panel).
+                if (titles.size > PosterColumns * 2) ChannelKeyHint(if (panelOnRight) Modifier.align(Alignment.CenterStart).offset(x = (-26).dp) else Modifier.align(Alignment.CenterEnd).offset(x = 26.dp))
             }
         }
     }
