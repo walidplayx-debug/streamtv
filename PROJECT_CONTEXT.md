@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 9 Dec (37) — Search, owner's four: (1) by **name only** (not category or country), closest first: same name, starts
+  with, a word starts with, inside; then the shorter (`searchRank`/`searchOrder` in `ProviderNames.kt`, tested in
+  `SearchRankTest`). (2) Symbols ignored ("go" finds "Go!"; the keys have none), Arabic marks too. (3) The part (Live
+  TV / Movies / Series) holding the closest title comes first (`SearchFound.order`). (4) Left on the results' last row
+  no longer jumps: `GlideToFocus(lastRowAtBottom = false)` for the mixed grid. Not seen on the TV.
 - 9 Dec (36) — Movies/Series in Arabic: the posters' scroll bar goes with ▲ CH ▼ to the screen's side (35 left it by
   the panel); the wider side room follows it.
 - 9 Dec (35) — Movies/Series in Arabic: ▲ CH ▼ sat on the panel (the posters' grid is left to right, the panel past

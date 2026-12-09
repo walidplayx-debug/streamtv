@@ -2300,7 +2300,7 @@ private fun WelcomeCard(title: String, description: String, modifier: Modifier =
  * first), so only the first and last rows of a list move the focus itself.
  */
 @Composable
-private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?) {
+private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?, lastRowAtBottom: Boolean = true) {
     val lastGlide = remember { longArrayOf(0L) }
     LaunchedEffect(focusedKey) {
         val key = focusedKey ?: return@LaunchedEffect
@@ -2325,7 +2325,9 @@ private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?) {
             val pivot = if (info.viewportSize.height >= stride * 3) 1 else 0
             // Never past the last row (owner, 7 Dec): near the end the last row stays at the bottom and the
             // focus walks down, instead of the rows sliding up over empty room.
-            val lastTop = ((info.totalItemsCount + columns - 1) / columns - rows).coerceAtLeast(0)
+            // Search's grid mixes headings, tiles and posters, so rows cannot be counted: it has no free room under its
+            // last row and stops there by itself (owner, 9 Dec: Left on its last row made it jump).
+            val lastTop = if (!lastRowAtBottom) Int.MAX_VALUE / 2 else ((info.totalItemsCount + columns - 1) / columns - rows).coerceAtLeast(0)
             val delta = (item.offset.y - maxOf(pivot, item.row - lastTop) * stride).toFloat()
             if (kotlin.math.abs(delta) < 1f) return@LaunchedEffect
             try {
@@ -2858,7 +2860,7 @@ private fun SearchContent(
     // Worked out away from the screen's thread, once typing pauses (owner, 8 Dec: each letter searched the whole
     // list at once and the keys stuck); a new letter cancels the search before it. Channels, films, and one title
     // per series (not one per episode), each kept to a few hundred.
-    var found by remember { mutableStateOf(SearchFound(emptyList(), emptyList(), emptyList())) }
+    var found by remember { mutableStateOf(SearchFound(emptyList(), emptyList(), emptyList(), "cms")) }
     LaunchedEffect(pool, q, kept) {
         if (q.isNotEmpty()) kotlinx.coroutines.delay(300)
         found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -2867,12 +2869,21 @@ private fun SearchContent(
                 val shown = if (kept == null) recentNow else kept.filter { it in recentNow } + recentNow.filterNot { it in kept }
                 val order = shown.withIndex().associate { it.value to it.index }
                 pool.filter { it.key in order }.sortedBy { order[it.key] }
-            } else pool.filter { ensureActive(); it.name.contains(q, true) || it.group.contains(q, true) || it.country.contains(q, true) }
-            SearchFound(
-                hits.filter { it.kind() == ChannelKind.Live }.take(400),
-                hits.filter { it.kind() == ChannelKind.Movie }.take(300),
-                Shows.of(hits.filter { it.kind() == ChannelKind.Series }).take(300)
-            )
+            } else {
+                // By name only, symbols ignored, closest first (owner, 9 Dec: "go!" showed a whole category whose name
+                // had "go" in it, and the film "Go!" was lost among them).
+                val ranked = ArrayList<Pair<Channel, Int>>()
+                for (c in pool) { ensureActive(); searchRank(c.name, q)?.let { ranked += c to it } }
+                ranked.sortedWith(compareBy<Pair<Channel, Int>>({ it.second }, { it.first.name.length })).map { it.first }
+            }
+            val channels = hits.filter { it.kind() == ChannelKind.Live }.take(400)
+            val movies = hits.filter { it.kind() == ChannelKind.Movie }.take(300)
+            val series = Shows.of(hits.filter { it.kind() == ChannelKind.Series }).let { if (q.isEmpty()) it else it.sortedWith(searchOrder(q) { s -> s.name }) }.take(300)
+            // The part holding the closest title comes first (owner, 9 Dec: a film named like a channel was lost under the channels).
+            val order = if (q.isEmpty()) "cms" else listOf('c' to channels, 'm' to movies, 's' to series)
+                .sortedBy { (_, list) -> list.firstOrNull()?.let { searchRank(it.name, q) } ?: Int.MAX_VALUE }
+                .map { it.first }.joinToString("")
+            SearchFound(channels, movies, series, order)
         }
     }
     val matches = found.channels
@@ -2999,8 +3010,8 @@ private fun SearchContent(
     }
 }
 
-/** What a search found: live channels, films, and one title per series. */
-private class SearchFound(val channels: List<Channel>, val movies: List<Channel>, val series: List<Channel>)
+/** What a search found: live channels, films, and one title per series; [order] of the parts ("c", "m", "s"). */
+private class SearchFound(val channels: List<Channel>, val movies: List<Channel>, val series: List<Channel>, val order: String)
 
 /**
  * Search's results in one grid of 20 parts: a channel tile takes 5 (four a row, as on Live TV), a poster 4 (five a
@@ -3018,7 +3029,7 @@ private fun SearchResults(
     RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
     val gridState = rememberLazyGridState()
     var focusedKey by remember { mutableStateOf<String?>(null) }
-    GlideToFocus(gridState, focusedKey)
+    GlideToFocus(gridState, focusedKey, lastRowAtBottom = false)
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(20), state = gridState, modifier = Modifier.fillMaxSize().padding(end = 22.dp),
@@ -3031,24 +3042,26 @@ private fun SearchResults(
             // The grid glides to the focused item by its key in the grid ("c:", "m:", "s:" + the channel's key).
             fun Modifier.tracked(channel: Channel, part: String) = then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier)
                 .onFocusChanged { if (it.hasFocus) focusedKey = part + channel.key }
-            if (found.channels.isNotEmpty()) {
+            for (part in found.order) when (part) {
+            'c' -> if (found.channels.isNotEmpty()) {
                 heading("Live TV")
                 gridItems(found.channels, key = { "c:" + it.key }, span = { GridItemSpan(5) }) { channel ->
                     ChannelCard(channel, tidyName(channel.name, language), state.favorites.hasFavorite(channel), null, null, false, channel.key == state.selected?.key,
                         { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).tracked(channel, "c:")) { onPlay(channel) }
                 }
             }
-            if (found.movies.isNotEmpty()) {
+            'm' -> if (found.movies.isNotEmpty()) {
                 heading("Movies")
                 gridItems(found.movies, key = { "m:" + it.key }, span = { GridItemSpan(4) }) { movie ->
                     PosterCard(movie, state.favorites.hasFavorite(movie), Modifier.tracked(movie, "m:")) { onOpenTitle(movie) }
                 }
             }
-            if (found.series.isNotEmpty()) {
+            's' -> if (found.series.isNotEmpty()) {
                 heading("Series")
                 gridItems(found.series, key = { "s:" + it.key }, span = { GridItemSpan(4) }) { show ->
                     PosterCard(show, state.favorites.hasFavorite(show), Modifier.tracked(show, "s:")) { onOpenTitle(show) }
                 }
+            }
             }
         }
         ScrollIndicator(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 12.dp))

@@ -181,6 +181,37 @@ fun sectionTitles(names: List<String>, appLanguage: String): List<String> {
     return names.indices.map { i -> sectionCase(if (second[i] != first[i] && (taken[second[i].lowercase()] ?: 0) == 1) second[i] else first[i]) }
 }
 
+/** A name as search compares it: small letters and digits, symbols as spaces, Arabic marks dropped. */
+private fun searchForm(text: String): String {
+    val out = StringBuilder()
+    for (c in text.lowercase()) when {
+        c.isLetterOrDigit() -> out.append(c)
+        Character.getType(c) == Character.NON_SPACING_MARK.toInt() -> {}
+        else -> if (out.isNotEmpty() && out.last() != ' ') out.append(' ')
+    }
+    return out.toString().trimEnd()
+}
+
+/**
+ * How close a name is to what was typed (owner, 9 Dec): 0 the same, 1 starts with it, 2 a word starts with it,
+ * 3 inside a word; null when not in the name. Symbols count for nothing ("go" finds "Go!").
+ */
+fun searchRank(name: String, query: String): Int? {
+    val q = searchForm(query).ifEmpty { return null }
+    val n = searchForm(name)
+    return when {
+        n == q -> 0
+        n.startsWith(q) -> 1
+        " $q" in " $n" -> 2
+        q in n -> 3
+        else -> null
+    }
+}
+
+/** Closest first, then the shorter name; otherwise the provider's order. */
+fun <T> searchOrder(query: String, name: (T) -> String): Comparator<T> =
+    compareBy<T>({ searchRank(name(it), query) ?: Int.MAX_VALUE }, { searchForm(name(it)).length })
+
 /**
  * Movies/Series lists named in two languages with nothing between (owner, 9 Dec: "Lebanese لبنان", "Syrian مسلسلات
  * سورية"): the Arabic words in Arabic, the Latin ones otherwise. Numbers at either end stay ("World Cup 2026"). A name
