@@ -65,3 +65,22 @@ Use the 523-group sample as a regression corpus. Tests must cover:
 ## Integration boundary
 
 The first implementation must be additive and isolated. Do not replace ProviderNames.kt, do not alter name cleanup, and do not change the existing grouping UI until the classifier and regression tests are reviewed. Existing channel grouping remains the fallback until the new engine is explicitly integrated.
+## Registry and reference set
+
+- `DefaultClassificationRegistry` holds the shipped aliases (providers, countries, regions, genres,
+  people, events). It is not wired into the app.
+- `app/src/test/resources/classification/groups-523.tsv` holds the 523 group names of the reference
+  playlist, verbatim, with the expected providers, countries, regions and person/event/unresolved flag.
+- A country prefix is read only from the `XX ⚡` form. It applies when the name gives no country or
+  region. A prefix that contradicts the name is reported for review; the name wins, except `CA` and `NL`.
+- A provider or country found only inside a longer region, genre, person or event phrase is ignored.
+
+### Where the expected values differ from the reference table
+
+- Beyond Gulf, Levant, Maghreb and Europe, these are regions too: ex-Yugoslavia, Latin America,
+  Caribbean, Africa, Asia.
+- Italian, French and Spanish movies get a country, as German and Turkish ones do.
+- `H265` is a codec, not a provider.
+- `LOCAL 4K` / `LOCAL 8K` are beIN: the name says so and the channels are beIN.
+- `NETFLİX & MARVEL` keeps both providers; `Watchbox` is Watchbox only; `PLEX Deutschland` is German.
+- `TR Sub` (now showing) is Turkish; `NL ⚡NEWZEALAND` is the Netherlands (its channels are Dutch).
