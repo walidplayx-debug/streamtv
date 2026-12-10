@@ -116,6 +116,7 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 10 Dec (42) — Parental control › Locked: the locked channel's tile is smaller (96×60 dp, was 112×72) with room around it in its row, so its 1.17 focus growth no longer clips at the card's edge; its logo is dimmed (alpha .45 — a real blur needs API 31+, minSdk is 23, and there is no blur dependency), the name under the tile stays. Hidden shelf unchanged. Not seen on the TV.
 - 10 Dec (41) — Owner's notes («بلش»): (1) Search's tab colour is his swatch `#FC5506` (was `#F28C28`; `TabColours`).
   (2) **Search results no longer slide up** when the focus comes in from the keyboard: `SearchResults` grid is a focus group
   whose `enter` lands on the row the glide keeps (first row of results, the second once scrolled; panel's side, the

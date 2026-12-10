@@ -2721,7 +2721,7 @@ private fun ChannelKeyHint(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit) {
+private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, dimLogo: Boolean = false) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -2781,7 +2781,8 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         val small = mark != null && !channel.logo.isNullOrBlank() && labelWidth > roomWidth
         if (small && mark != null) {
             ChannelLogo(
-                name, channel.logo, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 8.dp).width(44.dp).height(28.dp),
+                name, channel.logo, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 8.dp).width(44.dp).height(28.dp)
+                    .graphicsLayer { alpha = if (dimLogo) .45f else 1f },
                 fontSize = 12.sp, corner = 4.dp, placeholder = Brush.linearGradient(channelGradient(channel.name)), onNeedsLight = { light = it }
             )
             Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 40.dp, bottom = 6.dp)) {
@@ -2796,7 +2797,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
             Modifier.fillMaxSize().padding(
                 start = if (mark != null) 12.dp else 8.dp, end = if (mark != null) 12.dp else 8.dp,
                 top = if (mark != null) 6.dp else 8.dp, bottom = if (mark != null) 29.dp else 8.dp
-            ),
+            ).graphicsLayer { alpha = if (dimLogo) .45f else 1f },
             fontSize = 25.sp, corner = 8.dp,
             placeholder = Brush.linearGradient(channelGradient(channel.name)), logoPadding = 2.dp,
             group = channel.group, compact = mark != null, onNeedsLight = { light = it }
@@ -3379,13 +3380,14 @@ private fun SettingsContent(
                     }
                     // One row of logo tiles, the channel's name under each; OK unlocks or shows it again.
                     @Composable
-                    fun Shelf(shelf: String, channels: List<Channel>, onPick: (Channel) -> Unit) {
+                    fun Shelf(shelf: String, channels: List<Channel>, onPick: (Channel) -> Unit, dimmed: Boolean = false) {
                         if (channels.isEmpty()) { Text(t("Nothing here yet"), Modifier.padding(vertical = 8.dp), color = Muted, fontSize = 14.sp); return }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp)) {
+                        // A locked tile is smaller, with room around it: at its 1.17 focus growth it stays inside the row.
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = if (dimmed) 12.dp else 6.dp, vertical = 10.dp)) {
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { i, channel ->
-                                Column(Modifier.width(112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(72.dp)
-                                        .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier)) { refocus = shelf; onPick(channel) }
+                                Column(Modifier.width(if (dimmed) 96.dp else 112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(if (dimmed) 60.dp else 72.dp)
+                                        .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), dimLogo = dimmed) { refocus = shelf; onPick(channel) }
                                     Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -3393,7 +3395,7 @@ private fun SettingsContent(
                     }
                     CountTab("Change PIN", null, false, Modifier.padding(top = 6.dp).width(220.dp).focusRequester(pinFocus), {}) { model.changePin() }
                     Heading("Locked", locked.size)
-                    Shelf("locked", locked) { model.toggleLock(it) }
+                    Shelf("locked", locked, dimmed = true) { model.toggleLock(it) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Heading("Hidden", hiddenChannels.size, if (hiddenOpen || hiddenChannels.isEmpty()) null else "PIN")
                         if (hiddenOpen && hiddenChannels.size > 1) {
