@@ -2812,7 +2812,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         // and a padlock drawn in code on its right side; the name under the tile stays clear.
         if (locked) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
-            LockGlyph(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(30.dp, 42.dp))
+            LockGlyph(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(15.dp, 21.dp))
         }
     }
 }
