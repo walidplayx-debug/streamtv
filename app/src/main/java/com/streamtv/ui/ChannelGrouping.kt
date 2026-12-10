@@ -51,11 +51,21 @@ fun channelSections(live: List<Channel>, mode: GroupMode, appLanguage: String): 
         // The classifier gives recognized providers first priority, then named regions, then
         // country categories. Ties keep the playlist's original group order.
         val countries = categoryCountries(sourceGroups.map { it.first })
-        val groups = sourceGroups.withIndex().sortedWith(
-            compareBy<IndexedValue<Pair<String, List<Channel>>>> { sectionPriority(it.value.first, countries).first }
-                .thenBy { sectionPriority(it.value.first, countries).second }
+        // Keep each contiguous country run together, but rank the whole run by its strongest
+        // provider match. This lets "DE ⚡ Sky Sport" receive provider priority without
+        // separating it from "DE ⚡ Germany" and breaking the country heading.
+        val blocks = mutableListOf<MutableList<Pair<String, List<Channel>>>>()
+        for (group in sourceGroups) {
+            val country = countries[group.first]?.singleOrNull()
+            val previousCountry = blocks.lastOrNull()?.lastOrNull()?.first?.let { countries[it]?.singleOrNull() }
+            if (country != null && country == previousCountry) blocks.last() += group
+            else blocks += mutableListOf(group)
+        }
+        val groups = blocks.withIndex().sortedWith(
+            compareBy<IndexedValue<MutableList<Pair<String, List<Channel>>>>> { blockPriority(it.value, countries).first }
+                .thenBy { blockPriority(it.value, countries).second }
                 .thenBy { it.index }
-        ).map { it.value }
+        ).flatMap { it.value }
         // Display cleanup remains the existing pipeline; source group names/tokens are untouched.
         val countriesByGroup = countries
         groups.zip(sectionTitles(groups.map { it.first }, appLanguage)).map { (group, title) ->
@@ -102,21 +112,21 @@ private fun classifyGroup(group: String): PlaylistGroupClassification =
         groupClassifier.classify(SourceGroupRef(sourceId = group, originalName = group, originalOrder = 0))
     }
 
-/** Provider groups first (in registry priority), then regions, then country categories, then unknown. */
-private fun sectionPriority(group: String, countries: Map<String, Set<String>>): Pair<Int, Int> {
-    val result = classifyGroup(group)
-    val hasCountry = !countries[group].isNullOrEmpty()
-    val providerRank = result.providers.minOfOrNull { match ->
+/** Provider-containing blocks first, then region blocks, country blocks, and unknown blocks. */
+private fun blockPriority(
+    block: List<Pair<String, List<Channel>>>,
+    countries: Map<String, Set<String>>
+): Pair<Int, Int> {
+    val classifications = block.map { classifyGroup(it.first) }
+    val providerRank = classifications.flatMap { it.providers }.minOfOrNull { match ->
         DefaultClassificationRegistry.registry.providers.indexOfFirst { it.id == match.id }.takeIf { it >= 0 } ?: Int.MAX_VALUE
     }
-    // A provider category that also belongs to a country stays inside that country's run, so
-    // country headings remain contiguous. Standalone provider groups take the first positions.
-    if (!hasCountry && providerRank != null) return 0 to providerRank
-    val regionRank = result.regions.minOfOrNull { match ->
+    if (providerRank != null) return 0 to providerRank
+    val regionRank = classifications.flatMap { it.regions }.minOfOrNull { match ->
         DefaultClassificationRegistry.registry.regions.indexOfFirst { it.id == match.id }.takeIf { it >= 0 } ?: Int.MAX_VALUE
     }
-    if (!hasCountry && regionRank != null) return 1 to regionRank
-    if (hasCountry) return 2 to 0
+    if (regionRank != null) return 1 to regionRank
+    if (block.any { !countries[it.first].isNullOrEmpty() }) return 2 to 0
     return 3 to 0
 }
 
