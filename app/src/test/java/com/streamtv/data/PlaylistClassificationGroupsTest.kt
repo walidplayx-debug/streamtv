@@ -19,7 +19,8 @@ class PlaylistClassificationGroupsTest {
     @Test fun all523GroupsGiveTheExpectedFacts() {
         assertEquals(523, rows.size)
         val wrong = rows.mapNotNull { (number, name, providers, countries, regions, flag) ->
-            val r = classify(name)
+            val source = SourceGroupRef("group-$number", name, number.toInt() - 1)
+            val r = classifier.classify(source)
             val got = listOf(
                 r.providers.map { it.id }.toSet(),
                 r.countries.map { it.id }.toSet(),
@@ -32,7 +33,8 @@ class PlaylistClassificationGroupsTest {
                 }
             )
             val expected = listOf(field(providers), field(countries), field(regions), flag)
-            if (got == expected) null else "#$number $name: expected $expected got $got"
+            if (got == expected && r.source == source) null
+            else "#$number $name: expected $expected and unchanged source $source, got $got and ${r.source}"
         }
         assertTrue(wrong.joinToString("\n", "${wrong.size} wrong:\n"), wrong.isEmpty())
     }
@@ -73,5 +75,62 @@ class PlaylistClassificationGroupsTest {
     @Test fun dubbingAndSubtitlesAreAttributes() {
         assertEquals(setOf("dubbed"), classify("يعرض الآن مدبلج – Dub Now").attributes.dubbing)
         assertEquals(setOf("subtitled"), classify("English Movies (Multi Sub)").attributes.dubbing)
+    }
+
+    @Test fun skyCinemaAndTurkishExxenKeepIndependentFacts() {
+        val sky = classify("Sky Cinema")
+        assertEquals(listOf("sky"), sky.providers.map { it.id })
+        assertEquals(listOf("movies"), sky.genres.map { it.id })
+
+        val exxen = classify("TR ⚡ Exxen Sports")
+        assertEquals(listOf("exxen"), exxen.providers.map { it.id })
+        assertEquals(listOf("TR"), exxen.countries.map { it.id })
+        assertEquals(listOf("sports"), exxen.genres.map { it.id })
+    }
+
+    @Test fun conflictingCountryPrefixesAreNotSilentlyTrusted() {
+        val canadaFrance = classify("CA ⚡ FRANCE")
+        assertEquals(listOf("CA"), canadaFrance.countries.map { it.id })
+        assertTrue(canadaFrance.needsReview)
+        assertEquals(ClassificationConfidence.Low, canadaFrance.confidence)
+
+        val netherlandsNewZealand = classify("NL ⚡ NEWZEALAND")
+        assertEquals(listOf("NL"), netherlandsNewZealand.countries.map { it.id })
+        assertTrue(netherlandsNewZealand.needsReview)
+        assertEquals(ClassificationConfidence.Low, netherlandsNewZealand.confidence)
+
+        val belgium = classify("BG ⚡ Belgium")
+        assertEquals(listOf("BE"), belgium.countries.map { it.id })
+        assertTrue(belgium.needsReview)
+
+        val bulgaria = classify("BG ⚡ Bulgaria")
+        assertEquals(listOf("BG"), bulgaria.countries.map { it.id })
+        assertFalse(bulgaria.needsReview)
+    }
+
+    @Test fun technicalOnlyLabelsNeverBecomeProviders() {
+        val codec = classify("H265")
+        assertEquals(setOf("HEVC"), codec.attributes.codecs)
+        assertTrue(codec.providers.isEmpty())
+        assertEquals(ClassificationConfidence.Unknown, codec.confidence)
+        assertTrue(codec.needsReview)
+
+        val dubbed = classify("مدبلجة - Dubbed")
+        assertEquals(setOf("dubbed"), dubbed.attributes.dubbing)
+        assertTrue(dubbed.providers.isEmpty())
+        assertEquals(ClassificationConfidence.Unknown, dubbed.confidence)
+        assertTrue(dubbed.needsReview)
+
+        val local4k = classify("بي ان سبورت ➤ LOCAL 4K")
+        assertEquals(listOf("bein"), local4k.providers.map { it.id })
+        assertEquals(setOf("4k"), local4k.attributes.quality)
+    }
+
+    @Test fun multipleProviderBrandsArePreservedAndFlagged() {
+        val result = classify("TR ⚡ NETFLİX & MARVEL")
+        assertEquals(setOf("netflix", "marvel"), result.providers.map { it.id }.toSet())
+        assertEquals(listOf("TR"), result.countries.map { it.id })
+        assertTrue(result.needsReview)
+        assertEquals(ClassificationConfidence.Low, result.confidence)
     }
 }
