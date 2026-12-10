@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 10 Dec (44) — Owner's four: (1) the Settings card is scaled to 90% from its middle (`SettingsCard`). (2) The lock on
+  locked tiles is half size (15×21 dp); he meant to attach a lock picture for its shape, which did not arrive. (3)
+  Favourites in Live TV run left to right in Arabic too (`ChannelGrid(leftToRight)`), so an arranged order does not
+  mirror with the language. (4) Search in Arabic: coming in from the keyboard lands beside it, not at the far end.
+  Not seen on the TV.
 - 10 Dec (43) — Parental control › Locked: the alpha .45 logo dimming is gone; instead a black veil (50%) covers the whole locked tile (logo faint through it) with a white padlock drawn in code on its right side; the name under the tile stays clear. Tile still 96×60 dp. Not seen on the TV.
 - 10 Dec (42) — Parental control › Locked: the locked channel's tile is smaller (96×60 dp, was 112×72) with room around it in its row, so its 1.17 focus growth no longer clips at the card's edge; its logo is dimmed (alpha .45 — a real blur needs API 31+, minSdk is 23, and there is no blur dependency), the name under the tile stays. Hidden shelf unchanged. Not seen on the TV.
 - 10 Dec (41) — Owner's notes («بلش»): (1) Search's tab colour is his swatch `#FC5506` (was `#F28C28`; `TabColours`).

@@ -3104,8 +3104,8 @@ private fun SearchResults(
         val rows = shown.map { it.row }.distinct()
         val row = if (gridState.firstVisibleItemIndex > 0) rows.getOrNull(1) ?: rows.firstOrNull() else rows.firstOrNull()
         val inRow = shown.filter { it.row == row }
-        // The panel is on the right in Arabic; the grid itself is laid left to right.
-        val target = if (language == "ar") inRow.lastOrNull() else inRow.firstOrNull()
+        // The grid follows the app's direction, so the row's first item is the one beside the panel in both.
+        val target = inRow.firstOrNull()
         return target?.let { requesterOf(it.key) } ?: FocusRequester.Default
     }
     Box(Modifier.fillMaxSize()) {
