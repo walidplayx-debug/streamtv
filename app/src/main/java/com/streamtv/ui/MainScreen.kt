@@ -3169,6 +3169,8 @@ private fun SettingsContent(
     val rows = remember { sections.associateWith { FocusRequester() } }
     val pageScope = rememberCoroutineScope()
     var pageOpen by pageOpenState
+    // Another section closes the playlist's open Edit (owner, 10 Dec: it was still open on coming back).
+    if (section != "Playlist") SideEffect { detailsState.value = null }
     val pageFocus = remember { FocusRequester() }
     BackHandler(enabled = pageOpen) {
         pageOpen = false
@@ -3251,15 +3253,18 @@ private fun SettingsContent(
                         // (owner, 8 Dec: "Loading…" showed on the playlist already playing).
                         state.importing?.let { Text("$it  ·  ${t("Loading…")}" + if (state.imported > 0) "  ·  ${state.imported}" else "", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         for (item in state.playlists.filter { details == null || it.url == details }) {
-                            val active = item.url == state.playlistUrl
-                            val detail = if (!active) null else if (state.loading && state.importing == null) t("Loading…")
-                                else "${counts[ChannelKind.Live] ?: 0} ${t("live")}  ·  ${counts[ChannelKind.Movie] ?: 0} ${t("movies")}  ·  ${counts[ChannelKind.Series] ?: 0} ${t("series")}"
-                            // Back up on the first playlist, the page returns to its top: the title and
-                            // "Your playlists" cannot take the focus, so they would stay scrolled away.
-                            Box(Modifier.onFocusChanged { if (it.hasFocus && item == state.playlists.first()) pageScope.launch { pageScroll.animateScrollTo(0) } }) {
-                                PlaylistRow(item, active, { if (!active) model.selectPlaylist(item) }, detail, if (active) Modifier.focusRequester(activeFocus) else Modifier,
-                                    Modifier.focusRequester(editButtons.getOrPut(item.url) { FocusRequester() })) {
-                                    details = if (details == item.url) null else item.url
+                            // Keyed: opening hides the other rows, and the Edit pressed must keep the focus to close it again.
+                            key(item.url) {
+                                val active = item.url == state.playlistUrl
+                                val detail = if (!active) null else if (state.loading && state.importing == null) t("Loading…")
+                                    else "${counts[ChannelKind.Live] ?: 0} ${t("live")}  ·  ${counts[ChannelKind.Movie] ?: 0} ${t("movies")}  ·  ${counts[ChannelKind.Series] ?: 0} ${t("series")}"
+                                // Back up on the first playlist, the page returns to its top: the title and
+                                // "Your playlists" cannot take the focus, so they would stay scrolled away.
+                                Box(Modifier.onFocusChanged { if (it.hasFocus && item == state.playlists.first()) pageScope.launch { pageScroll.animateScrollTo(0) } }) {
+                                    PlaylistRow(item, active, { if (!active) model.selectPlaylist(item) }, detail, if (active) Modifier.focusRequester(activeFocus) else Modifier,
+                                        Modifier.focusRequester(editButtons.getOrPut(item.url) { FocusRequester() })) {
+                                        details = if (details == item.url) null else item.url
+                                    }
                                 }
                             }
                         }

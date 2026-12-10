@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 10 Dec (46) — Owner's four: (1) the playlist's Rename / Edit link / Remove have room inside their frame
+  (`animateContentSize` clipped the focused one). (2) "Group channels by" is two to a row ("Language" was cut).
+  (3) Locked tiles use the Parental control section's icon (24 dp); `LockGlyph` removed. (4) The open Edit closes when
+  another Settings section is shown, and on OK on the same Edit (rows keyed, so it keeps the focus). Not seen on the TV.
 - 10 Dec (45) — Owner: options at the bottom of Settings pages were out of view. Language and Backgrounds are two to a
   row; Parental control: "Change PIN" at the end of the "Locked" row, all shelf tiles 96×60, tighter gaps (about 362 dp
   of a ~365 dp page). Not seen on the TV.
