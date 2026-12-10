@@ -3352,7 +3352,8 @@ private fun SettingsContent(
                         exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
                     }.focusGroup().onFocusChanged { groupFocused = it.hasFocus }) {
                     ChoiceFrame {
-                        for (pair in GroupMode.entries.chunked(4)) {
+                        // Two to a row: in four the word "Language" was cut (owner, 10 Dec).
+                        for (pair in GroupMode.entries.chunked(2)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (choice in pair) {
                                     ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f)) { model.setGroupMode(choice.key) }
