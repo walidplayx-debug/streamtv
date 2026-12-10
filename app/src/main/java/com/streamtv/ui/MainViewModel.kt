@@ -528,7 +528,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             while (true) {
                                 val batch = batches.nextBatch(1000)
                                 if (batch.isEmpty()) break
-                                batch.forEach { it.kind() }
+                                for (index in batch.indices) batch[index].kind()
                                 if (!cleared) {
                                     dao.clear()
                                     cleared = true
