@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: ff31894585cd68d93e395f00f9a1557ec9cb8908)package com.streamtv.ui
+package com.streamtv.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
