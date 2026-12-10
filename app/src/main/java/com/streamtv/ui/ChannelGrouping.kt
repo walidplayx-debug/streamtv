@@ -105,15 +105,18 @@ private fun classifyGroup(group: String): PlaylistGroupClassification =
 /** Provider groups first (in registry priority), then regions, then country categories, then unknown. */
 private fun sectionPriority(group: String, countries: Map<String, Set<String>>): Pair<Int, Int> {
     val result = classifyGroup(group)
+    val hasCountry = !countries[group].isNullOrEmpty()
     val providerRank = result.providers.minOfOrNull { match ->
         DefaultClassificationRegistry.registry.providers.indexOfFirst { it.id == match.id }.takeIf { it >= 0 } ?: Int.MAX_VALUE
     }
-    if (providerRank != null) return 0 to providerRank
+    // A provider category that also belongs to a country stays inside that country's run, so
+    // country headings remain contiguous. Standalone provider groups take the first positions.
+    if (!hasCountry && providerRank != null) return 0 to providerRank
     val regionRank = result.regions.minOfOrNull { match ->
         DefaultClassificationRegistry.registry.regions.indexOfFirst { it.id == match.id }.takeIf { it >= 0 } ?: Int.MAX_VALUE
     }
-    if (regionRank != null) return 1 to regionRank
-    if (!countries[group].isNullOrEmpty()) return 2 to 0
+    if (!hasCountry && regionRank != null) return 1 to regionRank
+    if (hasCountry) return 2 to 0
     return 3 to 0
 }
 
