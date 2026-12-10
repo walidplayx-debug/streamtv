@@ -736,20 +736,21 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (pressed) .95f else if (focused) 1.04f else 1f, spring(stiffness = 500f), label = "pillScale")
     Box(
-        modifier.scale(scale).clip(CircleShape)
+        modifier.scale(scale).clip(RoundedCornerShape(14.dp))
             .background(
                 when {
                     pressed -> PressBrush
                     focused -> FocusBrush
                     // The open tab while the focus is elsewhere: a faint flat fill, no glassy frame.
-                    selected -> SolidColor(White.copy(alpha = .08f))
-                    else -> Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                    selected -> SolidColor(White.copy(alpha = .12f))
+                    // Settings (owner, 9 Dec, Gemini's look): every button a soft rounded block with a light fill.
+                    else -> SolidColor(White.copy(alpha = .07f))
                 }
             )
             .border(
                 width = if (focused) 1.dp else 0.dp,
-                color = if (focused) White.copy(alpha = .48f) else White.copy(alpha = .16f),
-                shape = CircleShape
+                color = if (focused) White.copy(alpha = .48f) else Color.Transparent,
+                shape = RoundedCornerShape(14.dp)
             )
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = press).padding(horizontal = 15.dp, vertical = 11.dp),
@@ -3160,8 +3161,8 @@ private fun SettingsContent(
         // Every page is one glass card (owner, 9 Dec, Gemini's mockups): close to the panel, as tall as it, its icon and name on top.
         SettingsCard(section, Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageOpen = it.hasFocus }) {
         val pageScroll = remember(section) { ScrollState(0) }
-        // Language is a narrow wheel; the other pages take the room beside the panel.
-        Box(Modifier.then(if (section == "Language") Modifier.width(280.dp) else Modifier.fillMaxWidth()).fillMaxHeight()) {
+        // Every page takes the room of the card (Language was a narrow wheel; it is a list of rows now).
+        Box(Modifier.fillMaxWidth().fillMaxHeight()) {
         // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -3201,7 +3202,7 @@ private fun SettingsContent(
                         // All the playlists in one frame, like the tab bar; while one is being edited, only that one.
                         // Edit grows this same frame downwards, with the address and options inside it.
                         // No clip on the frame: a focused or pressed pill grows a little and must not be cut.
-                        Column(Modifier.fillMaxWidth().animateContentSize(tween(220)).background(Glass.copy(alpha = .72f), RoundedCornerShape(27.dp)).padding(5.dp)) {
+                        Column(Modifier.fillMaxWidth().animateContentSize(tween(220))) {
                         Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
                         // A file being imported (from the phone, say) shows by its own name until it joins the list
                         // (owner, 8 Dec: "Loading…" showed on the playlist already playing).
@@ -3223,7 +3224,7 @@ private fun SettingsContent(
                         state.playlists.firstOrNull { it.url == details }?.let { playing ->
                             Text(playing.url, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
                             // Equal parts, short words.
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 FocusPill("Rename", false, Modifier.weight(1f).then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
                                 if (playing.url.startsWith("http")) FocusPill("Edit link", false, Modifier.weight(1f).then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
                                 FocusPill("Remove", false, Modifier.weight(1f)) {
@@ -3238,8 +3239,8 @@ private fun SettingsContent(
                         Spacer(Modifier.height(8.dp))
                     }
                     Row(
-                        Modifier.fillMaxWidth()
-                            .background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp),
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FocusPill("M3U", false, Modifier.weight(1f)) { if (!state.loading) onEntry("playlist") }
@@ -3270,7 +3271,7 @@ private fun SettingsContent(
                     }.focusGroup().onFocusChanged { groupFocused = it.hasFocus }) {
                     ChoiceFrame {
                         for (pair in GroupMode.entries.chunked(4)) {
-                            Row(Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (choice in pair) {
                                     ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f)) { model.setGroupMode(choice.key) }
                                 }
@@ -3295,7 +3296,7 @@ private fun SettingsContent(
                 "TV guide" -> {
                     SettingsRow("XMLTV guide URL", state.epgUrl.ifBlank { "Optional programme guide · not set" })
                     Spacer(Modifier.height(14.dp))
-                    Row(Modifier.fillMaxWidth().background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         FocusPill("Edit link", false, Modifier.weight(1f)) { onEntry("epg") }
                         if (state.epgUrl.isNotBlank()) FocusPill("Reload", false, Modifier.weight(1f)) { model.loadEpg() }
                         // Off until an address is set again; the playlist's own guide does not come back by itself.
@@ -3308,7 +3309,11 @@ private fun SettingsContent(
                 "Sleep timer" -> {
                     SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
                 }
-                "Language" -> LanguageWheel(state.language) { model.setLanguage(it) }
+                // A list of rows now (owner, 9 Dec, Gemini's look; the wheel is gone): the ring marks the chosen language.
+                "Language" -> {
+                    for ((code, name) in AppLanguages) CardRow(name, chosen = code == state.language) { model.setLanguage(code) }
+                    Spacer(Modifier.height(12.dp))
+                }
                 // Tabs + logo tiles (owner's pick, 6 Dec): the focused tab's channels show under it at once.
                 // Down or OK enters them, Back returns to its tab.
                 "Parental control" -> {
@@ -3441,15 +3446,42 @@ private fun SettingsCard(section: String, modifier: Modifier = Modifier, content
     }
 }
 
+/**
+ * One row of a Settings card in Gemini's spirit (owner, 9 Dec): full width, soft rounded corners, a light fill, the name on
+ * the start side and its value on the end side; with [chosen] set, a ring before the name says which of several is kept.
+ * No growing on focus (rows that change size while the page scrolls stutter). Without [onClick] the row only takes focus.
+ */
+@Composable
+internal fun CardRow(title: String, modifier: Modifier = Modifier, value: String = "", chosen: Boolean? = null, onClick: (() -> Unit)? = null) {
+    var focused by remember { mutableStateOf(false) }
+    val (pressed, press) = rememberPress { onClick?.invoke() }
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier.fillMaxWidth().padding(vertical = 3.dp).height(44.dp).clip(shape)
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
+            .onFocusChanged { focused = it.isFocused }
+            .then(if (onClick != null) Modifier.clickable(onClick = press) else Modifier.focusable())
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (chosen != null) { RadioMark(chosen, ink = if (focused) OnFocus else null); Spacer(Modifier.width(12.dp)) }
+        Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 17.sp,
+            fontWeight = if (chosen == true) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (value.isNotBlank()) {
+            Spacer(Modifier.width(12.dp))
+            Text(value, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 /** One backdrop in Settings › Backgrounds: a small picture of it and its name; the ring says which one is kept. */
 @Composable
 private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.fillMaxWidth().padding(vertical = 1.dp).height(44.dp).clip(CircleShape)
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .04f)))
-            .border(1.dp, White.copy(alpha = if (focused) .4f else .1f), CircleShape)
+        modifier.fillMaxWidth().padding(vertical = 3.dp).height(48.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }.clickable(onClick = press)
             .padding(start = 8.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -3468,10 +3500,10 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
     var focused by remember { mutableStateOf(false) }
     var editFocused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onOpen)
-    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            modifier.weight(1f).fillMaxHeight().clip(CircleShape)
-                .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (active) .08f else 0f)))
+            modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
+                .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (active) .12f else .07f)))
                 .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -3487,7 +3519,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
         Spacer(Modifier.width(4.dp))
         // Edit: rename, change the link or remove this playlist. A word at the row's end, lit under the remote.
         Box(
-            editModifier.fillMaxHeight().clip(CircleShape).background(if (editFocused) ActivePalette.current.lit else Color.Transparent)
+            editModifier.fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(if (editFocused) ActivePalette.current.lit else Color.Transparent)
                 .onFocusChanged { editFocused = it.isFocused }.clickable(onClick = onEdit)
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
@@ -3513,66 +3545,10 @@ internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Colo
     }
 }
 
-/** One frame around a set of choices, like the tab bar: rows of pills inside, no box per choice. */
 /**
  * The sleep timer as a line from now to three hours, like a film's bar: Left / Right move the end
  * a quarter of an hour; the time it stops at is written above. Off sets it back to nothing.
  */
-/**
- * Settings › Language as a wheel (owner's pick, 6 Dec): the focused language stays in the middle,
- * its neighbours smaller and fainter; Up/Down turn it round (after the last comes the first) and
- * only OK changes the language. The chosen one carries the ring.
- */
-@Composable
-private fun LanguageWheel(current: String, onPick: (String) -> Unit) {
-    val n = AppLanguages.size
-    var at by remember { mutableStateOf(AppLanguages.indexOfFirst { it.first == current }.coerceAtLeast(0)) }
-    val turn = remember { Animatable(at.toFloat()) }
-    var focused by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val (pressed, press) = rememberPress { onPick(AppLanguages[at.mod(n)].first) }
-    val step = with(LocalDensity.current) { 44.dp.toPx() }
-    Box(
-        Modifier.fillMaxWidth().height(232.dp).clipToBounds()
-            .onFocusChanged { focused = it.isFocused }
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                at += when (event.key) { Key.DirectionUp -> -1; Key.DirectionDown -> 1; else -> return@onPreviewKeyEvent false }
-                scope.launch { turn.animateTo(at.toFloat(), tween(160, easing = FastOutSlowInEasing)) }
-                true
-            }
-            // No system focus box over the whole wheel (it drew a dark square): the middle pill shows the focus.
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = press),
-        contentAlignment = Alignment.Center
-    ) {
-        // The fixed middle pill: the focus colour while the wheel has the focus.
-        Box(Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(48.dp).clip(CircleShape)
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .06f)))
-            .border(1.dp, White.copy(alpha = if (focused) .4f else .1f), CircleShape))
-        val base = kotlin.math.floor(turn.value).toInt()
-        for (k in -3..3) {
-            val (code, name) = AppLanguages[(base + k).mod(n)]
-            Row(
-                Modifier.graphicsLayer {
-                    val d = kotlin.math.abs(base + k - turn.value)
-                    translationY = (base + k - turn.value) * step
-                    val s = 1f - .2f * d.coerceAtMost(1f) - .1f * (d - 1f).coerceIn(0f, 1f)
-                    scaleX = s; scaleY = s
-                    alpha = (1f - .4f * d).coerceIn(0f, 1f)
-                },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val middle = base + k == at
-                if (code == current) {
-                    RadioMark(true, ink = if (middle && focused) OnFocus else null, size = 16.dp)
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text(name, color = if (middle && focused) OnFocus else White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
-        }
-    }
-}
-
 @Composable
 private fun SleepTimeline(sleepAt: Long, onSet: (Int) -> Unit) {
     val left = if (sleepAt > 0) ((sleepAt - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceIn(0, 180) else 0
@@ -3611,16 +3587,17 @@ private fun SleepTimeline(sleepAt: Long, onSet: (Int) -> Unit) {
             for (m in 0..180 step 30) Text(if (m == 0) t("Now") else "$m", color = Muted, fontSize = 13.sp)
         }
         Spacer(Modifier.height(22.dp))
-        Row(Modifier.width(180.dp).background(Glass.copy(alpha = .72f), CircleShape).padding(5.dp)) {
+        Row(Modifier.width(180.dp)) {
             FocusPill("Off", false, Modifier.weight(1f)) { onSet(0) }
         }
     }
 }
 
+/** The set of choices of a Settings page: rounded blocks a little apart, no frame around them. */
 @Composable
 private fun ChoiceFrame(content: @Composable ColumnScope.() -> Unit) {
-    // No clip: a focused or pressed choice must not be cut at the frame's edge.
-    Column(Modifier.fillMaxWidth().background(Glass.copy(alpha = .72f), RoundedCornerShape(27.dp)).padding(5.dp), content = content)
+    // No frame any more (owner, 9 Dec, Gemini's look): the choices are rounded blocks of their own, a little apart.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 /** A tab of Parental control: its name and, in mint, how many are in it; the open one a faint fill. */
@@ -3629,9 +3606,8 @@ private fun CountTab(label: String, count: Int?, open: Boolean, modifier: Modifi
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.height(44.dp).clip(CircleShape)
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (open) .08f else 0f)))
-            .border(1.dp, White.copy(alpha = if (focused) .48f else .16f), CircleShape)
+        modifier.height(44.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (open) .12f else .07f)))
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }.clickable(onClick = press)
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
@@ -3648,10 +3624,9 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.height(44.dp).clip(CircleShape)
-            // A pill inside its frame, framed like the tab bar's tabs; the ring says which one is chosen.
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .08f else 0f)))
-            .border(1.dp, White.copy(alpha = if (focused) .48f else .16f), CircleShape)
+        modifier.height(44.dp).clip(RoundedCornerShape(14.dp))
+            // A soft rounded block (owner, 9 Dec, Gemini's look); the ring says which one is chosen.
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -3784,9 +3759,8 @@ private fun SettingItem(title: String, value: String, action: String? = null, mo
     val (pressed, press) = rememberPress { onClick?.invoke() }
     // No growing on focus here: rows that change size while the page scrolls made it stutter.
     Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .06f)))
-            .border(1.dp, White.copy(alpha = if (focused) .4f else .08f), RoundedCornerShape(16.dp))
+        modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
             .onFocusChanged { focused = it.isFocused }
             .then(if (onClick != null) Modifier.clickable(onClick = press) else Modifier.focusable())
             .padding(horizontal = 18.dp, vertical = 13.dp),

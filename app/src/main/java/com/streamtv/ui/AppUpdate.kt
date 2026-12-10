@@ -56,111 +56,80 @@ fun AppUpdateSection() {
     var downloaded by remember { mutableStateOf<DownloadedUpdate?>(null) }
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var focused by remember { mutableStateOf(false) }
-
-    Column(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(ActivePalette.current.panel)
-            .padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text("streamtv", color = Color.White, fontSize = 23.sp)
-        Text(
-            "Version ${BuildConfig.VERSION_NAME} · ${BuildConfig.VERSION_CODE}",
-            color = ActivePalette.current.muted,
-            fontSize = 16.sp
-        )
+    // Rounded rows like the rest of Settings (owner, 9 Dec, Gemini's look); the button is the last row.
+    Column(Modifier.fillMaxWidth()) {
+        CardRow("streamtv", value = "Version ${BuildConfig.VERSION_NAME} · ${BuildConfig.VERSION_CODE}")
         if (downloaded != null) {
-            Text(
-                "${translate(language, "Available version")}: ${downloaded!!.versionName} (${downloaded!!.versionCode})",
-                color = ActivePalette.current.muted,
-                fontSize = 15.sp
-            )
+            CardRow("Available version", value = "${downloaded!!.versionName} (${downloaded!!.versionCode})")
         }
         if (status.isNotBlank()) {
-            Text(status, color = ActivePalette.current.accent, fontSize = 16.sp)
+            Text(status, Modifier.padding(horizontal = 4.dp, vertical = 8.dp), color = ActivePalette.current.accent, fontSize = 16.sp)
         }
-        Spacer(Modifier.height(4.dp))
         val buttonLabel = when {
             busy -> "Checking for updates…"
             downloaded != null -> "Install update"
             else -> "Check for updates"
         }
-        androidx.compose.foundation.layout.Box(
-            Modifier.clip(RoundedCornerShape(50))
-                // Quiet like Settings' other buttons: a thin frame, lit only under the remote.
-                .background(if (focused) ActivePalette.current.focusBrush else SolidColor(Color.Transparent))
-                .border(1.dp, if (focused) Color.Transparent else Color.White.copy(alpha = .22f), RoundedCornerShape(50))
-                .onFocusChanged { focused = it.isFocused }
-                // Stays focusable while busy: a disabled button drops focus and it jumps to the tabs.
-                .clickable {
-                    if (busy) return@clickable
-                    val ready = downloaded
-                    if (ready != null) {
-                        try {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                                !context.packageManager.canRequestPackageInstalls()
-                            ) {
-                                status = translate(language, 
-                                    "Allow STV to install updates in the next screen, then return and choose Install update."
-                                )
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                        "package:${context.packageName}".toUri()
-                                    )
-                                )
-                            } else {
-                                val uri = FileProvider.getUriForFile(
-                                    context,
-                                    "${BuildConfig.APPLICATION_ID}.fileprovider",
-                                    ready.file
-                                )
-                                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                                    setDataAndType(uri, "application/vnd.android.package-archive")
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                context.startActivity(installIntent)
-                            }
-                        } catch (_: Exception) {
-                            status = translate(language, 
-                                "Could not check for updates. Check your internet connection and try again."
+        // Stays focusable while busy: a disabled button drops focus and it jumps to the tabs.
+        CardRow(buttonLabel) {
+            if (busy) return@CardRow
+            val ready = downloaded
+            if (ready != null) {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                        !context.packageManager.canRequestPackageInstalls()
+                    ) {
+                        status = translate(language, 
+                            "Allow STV to install updates in the next screen, then return and choose Install update."
+                        )
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                "package:${context.packageName}".toUri()
                             )
-                        }
+                        )
                     } else {
-                        busy = true
-                        status = translate(language, "Checking for updates…")
-                        scope.launch {
-                            try {
-                                val result = withContext(Dispatchers.IO) {
-                                    checkAndDownloadUpdate(context)
-                                }
-                                downloaded = result
-                                status = translate(language, 
-                                    if (result == null) "You're up to date"
-                                    else "Update downloaded. Choose Install update to continue."
-                                )
-                            } catch (error: IncompatibleUpdateException) {
-                                status = translate(language, "This update is not compatible with this app.")
-                            } catch (_: Exception) {
-                                status = translate(language, 
-                                    "Could not check for updates. Check your internet connection and try again."
-                                )
-                            } finally {
-                                busy = false
-                            }
+                        val uri = FileProvider.getUriForFile(
+                            context,
+                            "${BuildConfig.APPLICATION_ID}.fileprovider",
+                            ready.file
+                        )
+                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
+                        context.startActivity(installIntent)
+                    }
+                } catch (_: Exception) {
+                    status = translate(language, 
+                        "Could not check for updates. Check your internet connection and try again."
+                    )
+                }
+            } else {
+                busy = true
+                status = translate(language, "Checking for updates…")
+                scope.launch {
+                    try {
+                        val result = withContext(Dispatchers.IO) {
+                            checkAndDownloadUpdate(context)
+                        }
+                        downloaded = result
+                        status = translate(language, 
+                            if (result == null) "You're up to date"
+                            else "Update downloaded. Choose Install update to continue."
+                        )
+                    } catch (error: IncompatibleUpdateException) {
+                        status = translate(language, "This update is not compatible with this app.")
+                    } catch (_: Exception) {
+                        status = translate(language, 
+                            "Could not check for updates. Check your internet connection and try again."
+                        )
+                    } finally {
+                        busy = false
                     }
                 }
-                .padding(horizontal = 18.dp, vertical = 9.dp)
-        ) {
-            Text(
-                translate(language, buttonLabel),
-                color = if (focused) ActivePalette.current.onLit else Color.White.copy(alpha = .72f),
-                fontSize = 15.sp
-            )
+            }
         }
     }
 }

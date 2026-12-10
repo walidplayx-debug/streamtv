@@ -116,6 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 9 Dec (40) — Settings inside the card in Gemini's spirit (owner: "the glass alone is not it; redo the inside"): one soft
+  rounded row everywhere (14 dp, light fill, no frames, no capsules): `CardRow` (name, value at the end, ring for the chosen
+  one) for **Language** (a list of the ten languages; the wheel and `LanguageWheel` are gone) and **About**
+  (`AppUpdate.kt`: version row, available-version row, the check/install row); `FocusPill`, `ChoiceBox`, `CountTab`,
+  `PlaylistRow`, `BackdropRow`, `SettingItem` take the same shape and fill; the frames around the M3U/Xtream/File row,
+  the playlists, the group-by choices and the TV-guide buttons are gone (8 dp between them instead). Sleep timer's
+  timeline and Parental's logo shelves keep their drawing. The Language page opens on its first row, not the chosen
+  one (the wheel did). Not seen on the TV.
 - 9 Dec (39) — Settings in Gemini's look (owner said "طبق هيك لنشوف"): every Settings page is one glass card
   (`SettingsCard`: the panel's glass, 2 dp from the panel, the same top and bottom as its glass, the section's icon and name
   on top, a faint line, then the page unchanged inside; icons added to `tabIcon`, Language draws the `Globe`). The old
