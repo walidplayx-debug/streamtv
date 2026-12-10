@@ -2686,7 +2686,7 @@ private fun ChannelGrid(
                 val wiggling = wiggle != null && (lifted || channel.key == focusedKey)
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outAbove) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
-                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle?.value ?: 0f } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), { focusedKey = channel.key }) { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }
+                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle?.value ?: 0f } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) })
             }
         }
         // A thin, faint bar 22 dp past the last column (the left in Arabic) shows where in the list you are.
@@ -3073,7 +3073,7 @@ private fun SearchResults(
                 heading("Live TV")
                 gridItems(found.channels, key = { "c:" + it.key }, span = { GridItemSpan(5) }) { channel ->
                     ChannelCard(channel, tidyName(channel.name, language), state.favorites.hasFavorite(channel), null, null, false, channel.key == state.selected?.key,
-                        { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).tracked(channel, "c:")) { onPlay(channel) }
+                        { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).tracked(channel, "c:"), onClick = { onPlay(channel) })
                 }
             }
             'm' -> if (found.movies.isNotEmpty()) {
@@ -3387,7 +3387,7 @@ private fun SettingsContent(
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { i, channel ->
                                 Column(Modifier.width(if (dimmed) 96.dp else 112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(if (dimmed) 60.dp else 72.dp)
-                                        .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), dimLogo = dimmed) { refocus = shelf; onPick(channel) }
+                                        .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), onClick = { refocus = shelf; onPick(channel) }, dimLogo = dimmed)
                                     Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -3395,7 +3395,7 @@ private fun SettingsContent(
                     }
                     CountTab("Change PIN", null, false, Modifier.padding(top = 6.dp).width(220.dp).focusRequester(pinFocus), {}) { model.changePin() }
                     Heading("Locked", locked.size)
-                    Shelf("locked", locked, dimmed = true) { model.toggleLock(it) }
+                    Shelf("locked", locked, onPick = { model.toggleLock(it) }, dimmed = true)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Heading("Hidden", hiddenChannels.size, if (hiddenOpen || hiddenChannels.isEmpty()) null else "PIN")
                         if (hiddenOpen && hiddenChannels.size > 1) {
@@ -3404,7 +3404,7 @@ private fun SettingsContent(
                         }
                     }
                     // Before the PIN nothing of them shows, not even dim logos (owner, 8 Dec): only how many, and the way in.
-                    if (hiddenOpen || hiddenChannels.isEmpty()) Shelf("hidden", hiddenChannels) { model.unhideChannel(it.key) }
+                    if (hiddenOpen || hiddenChannels.isEmpty()) Shelf("hidden", hiddenChannels, onPick = { model.unhideChannel(it.key) })
                     else CountTab("Show list", null, false, Modifier.padding(vertical = 8.dp).width(220.dp).focusRequester(shelfFocus.getValue("hidden")), {}) {
                         model.protect { hiddenOpen = true }
                     }
