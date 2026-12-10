@@ -1,4 +1,4 @@
-package com.streamtv.ui
+successfully downloaded text file (SHA: ff31894585cd68d93e395f00f9a1557ec9cb8908)package com.streamtv.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -9,6 +9,7 @@ import com.streamtv.data.StreamDatabase
 import com.streamtv.data.ChannelEntity
 import com.streamtv.data.PlaylistPreferences
 import com.streamtv.data.M3uParser
+import com.streamtv.data.M3uBatchReader
 import com.streamtv.data.EpgProgram
 import com.streamtv.data.EpgRepository
 import com.streamtv.data.ChannelKind
@@ -66,6 +67,8 @@ data class TvState(
     val selected: Channel? = null, val loading: Boolean = false, val error: String? = null,
     /** The name of a playlist file being imported, shown with "Loading…" until it is in the list. */
     val importing: String? = null,
+    /** Channels of that file already imported, so the list can show the count while it loads. */
+    val imported: Int = 0,
     /** At start, while the films and series of the cached playlist are still being read after its live channels. */
     val restLoading: Boolean = false,
     val favorites: Set<String> = emptySet(), val tab: String = "Live TV", val playing: Boolean = false, val searchQuery: String = "",
@@ -495,7 +498,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun importPlaylist(uri: Uri, fileName: String? = null) {
         startPlaylistJob {
             val name = fileName ?: _state.value.playlistName.trim().ifBlank { "Imported playlist ${_state.value.playlists.size + 1}" }
-            _state.value = _state.value.copy(loading = true, error = null, importing = name)
+            // The list on screen now, put back if this import fails after some of it was replaced.
+            val before = _state.value.channels
+            val beforeSelected = _state.value.selected
+            _state.value = _state.value.copy(loading = true, error = null, importing = name, imported = 0)
             runCatching {
                 // Reading, parsing and writing a large file must not freeze the screen: all of it
                 // happens here, off the main thread (the file used to be read on the main thread).
@@ -508,12 +514,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         getApplication<Application>().contentResolver.openInputStream(uri)
                             ?.use { source -> file.outputStream().use { source.copyTo(it) } }
                             ?: error("Unable to open the selected M3U file")
-                        val channels = M3uParser.parse(file.reader()).also {
-                            require(it.isNotEmpty()) { "The selected file contains no playable M3U channels" }
-                        }.onEach { it.kind() }
-                        Triple(channels, name, fileName)
+                        // Streamed into the cache in batches of 1 000: a huge playlist used to sit
+                        // in memory as one list (and a second copy again for the database write) and
+                        // ran small TVs out of memory. The live channels already read show on screen
+                        // while the rest is still being imported.
+                        val imported = ArrayList<Channel>()
+                        val live = ArrayList<Channel>()
+                        var published = 0
+                        var cleared = false
+                        val input = file.reader().buffered()
+                        try {
+                            val batches = M3uBatchReader(input.lineSequence())
+                            while (true) {
+                                val batch = batches.nextBatch(1000)
+                                if (batch.isEmpty()) break
+                                batch.forEach { it.kind() }
+                                if (!cleared) {
+                                    dao.clear()
+                                    cleared = true
+                                }
+                                dao.insertAll(batch.map { ChannelEntity.from(it) })
+                                imported += batch
+                                live += batch.filter { it.kind() == ChannelKind.Live }
+                                // The screen is redrawn from the state on every change, so the count
+                                // and the channels go out together, and only every IMPORT_PUBLISH_EVERY
+                                // channels: each one reworks the whole list on a background thread.
+                                if (published == 0 || batches.total - published >= IMPORT_PUBLISH_EVERY) {
+                                    published = batches.total
+                                    _state.value = _state.value.copy(
+                                        imported = published,
+                                        channels = live.toList(),
+                                        selected = live.lastWatched(lastChannelId) ?: live.firstOrNull()
+                                    )
+                                }
+                            }
+                        } finally {
+                            input.close()
+                        }
+                        require(imported.isNotEmpty()) { "The selected file contains no playable M3U channels" }
+                        Triple(imported, name, fileName)
                     } catch (e: Throwable) {
                         file.delete()
+                        // A half-imported cache must not survive: the next start would show half a
+                        // playlist instead of loading the saved one again. A cancelled import is
+                        // left alone: the job that replaced it writes the cache instead.
+                        if (e !is CancellationException) runCatching { dao.clear() }
                         throw e
                     }
                 }
@@ -523,17 +568,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val updated = (_state.value.playlists.filterNot { it.url == localUrl } + PlaylistEntry(name, localUrl))
                     _state.value = _state.value.copy(
                         channels = channels, selected = channels.lastWatched(lastChannelId) ?: channels.firstOrNull(), loading = false,
-                        tab = "Live TV", playlistName = name, playlistUrl = localUrl, playlists = updated, importing = null
+                        tab = "Live TV", playlistName = name, playlistUrl = localUrl, playlists = updated, importing = null, imported = 0
                     )
                     preferences.savePlaylists(updated.map { "${it.name}\t${it.url}" }.toSet())
                     // Remembered as the active playlist, so the app reopens on it.
                     preferences.savePlaylist(localUrl)
-                    dao.replaceAll(channels)
                     preferences.saveCacheStamp(localUrl)
                 }
                 .onFailure { e ->
                     if (e is CancellationException) throw e
-                    _state.value = _state.value.copy(loading = false, importing = null, error = e.message ?: "Unable to import playlist")
+                    _state.value = _state.value.copy(
+                        channels = before, selected = beforeSelected, loading = false, importing = null, imported = 0,
+                        error = e.message ?: "Unable to import playlist"
+                    )
                 }
         }
     }
@@ -980,6 +1027,9 @@ internal fun reminderNeeded(due: Reminder, playing: Boolean, watching: Channel?,
 
 /** A reminder still shows this long after its programme started (the app was opened just then). */
 internal const val REMINDER_LATE_MILLIS = 5L * 60 * 1000
+
+/** Channels imported between screen updates while a playlist loads: each one reworks the whole list on a background thread. */
+internal const val IMPORT_PUBLISH_EVERY = 50_000
 
 /** How a reminder is saved: "channel key<TAB>start<TAB>title". */
 internal fun reminderRecord(channel: Channel, program: EpgProgram): String =
