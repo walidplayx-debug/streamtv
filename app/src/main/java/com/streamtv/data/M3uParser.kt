@@ -97,7 +97,7 @@ class M3uBatchReader(lines: Sequence<String>, private val keep: (String) -> Bool
                 }
                 line.isNotEmpty() && !line.startsWith("#") && info != null && !keep(line) -> info = null
                 line.isNotEmpty() && !line.startsWith("#") && info != null -> {
-                    val raw = info
+                    val raw = info ?: continue
                     val attrs = attribute.findAll(raw).associate { m ->
                         m.groupValues[1].lowercase() to (m.groupValues[2].ifEmpty { m.groupValues[3].ifEmpty { m.groupValues[4] } })
                     }
