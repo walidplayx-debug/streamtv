@@ -2721,7 +2721,7 @@ private fun ChannelKeyHint(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, dimLogo: Boolean = false) {
+private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, locked: Boolean = false) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -2781,8 +2781,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         val small = mark != null && !channel.logo.isNullOrBlank() && labelWidth > roomWidth
         if (small && mark != null) {
             ChannelLogo(
-                name, channel.logo, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 8.dp).width(44.dp).height(28.dp)
-                    .graphicsLayer { alpha = if (dimLogo) .45f else 1f },
+                name, channel.logo, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 8.dp).width(44.dp).height(28.dp),
                 fontSize = 12.sp, corner = 4.dp, placeholder = Brush.linearGradient(channelGradient(channel.name)), onNeedsLight = { light = it }
             )
             Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 40.dp, bottom = 6.dp)) {
@@ -2797,7 +2796,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
             Modifier.fillMaxSize().padding(
                 start = if (mark != null) 12.dp else 8.dp, end = if (mark != null) 12.dp else 8.dp,
                 top = if (mark != null) 6.dp else 8.dp, bottom = if (mark != null) 29.dp else 8.dp
-            ).graphicsLayer { alpha = if (dimLogo) .45f else 1f },
+            ),
             fontSize = 25.sp, corner = 8.dp,
             placeholder = Brush.linearGradient(channelGradient(channel.name)), logoPadding = 2.dp,
             group = channel.group, compact = mark != null, onNeedsLight = { light = it }
@@ -2809,6 +2808,52 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = if (small) 60.dp else 6.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
         }
+        // A locked channel: a black veil over the whole tile (the logo shows faintly through it)
+        // and a padlock drawn in code on its right side; the name under the tile stays clear.
+        if (locked) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
+            LockGlyph(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(30.dp, 42.dp))
+        }
+    }
+}
+
+/** A padlock drawn in code: rounded body, arched shackle, keyhole — white, on a locked tile. */
+@Composable
+private fun LockGlyph(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        // Body: rounded rectangle, the lower two thirds.
+        val bodyTop = h * .36f
+        drawRoundRect(
+            brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFDCE2EC))),
+            topLeft = Offset(0f, bodyTop),
+            size = Size(w, h - bodyTop),
+            cornerRadius = CornerRadius(w * .18f, w * .18f)
+        )
+        // Shackle: a stroked half-circle joining the body's top.
+        val stroke = w * .20f
+        drawArc(
+            color = Color.White,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(stroke / 2f, stroke / 2f),
+            size = Size(w - stroke, (bodyTop - stroke / 2f) * 2f),
+            style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        )
+        // Keyhole: a dark circle with a slot widening downwards.
+        val key = Color.Black.copy(alpha = .7f)
+        val kx = w / 2f
+        val ky = bodyTop + (h - bodyTop) * .38f
+        drawCircle(key, radius = w * .15f, center = Offset(kx, ky))
+        drawPath(Path().apply {
+            moveTo(kx - w * .09f, ky + w * .08f)
+            lineTo(kx + w * .09f, ky + w * .08f)
+            lineTo(kx + w * .16f, h * .92f)
+            lineTo(kx - w * .16f, h * .92f)
+            close()
+        }, key)
     }
 }
 
@@ -3387,7 +3432,7 @@ private fun SettingsContent(
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { i, channel ->
                                 Column(Modifier.width(if (dimmed) 96.dp else 112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                     ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(if (dimmed) 60.dp else 72.dp)
-                                        .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), onClick = { refocus = shelf; onPick(channel) }, dimLogo = dimmed)
+                                        .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), onClick = { refocus = shelf; onPick(channel) }, locked = dimmed)
                                     Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
