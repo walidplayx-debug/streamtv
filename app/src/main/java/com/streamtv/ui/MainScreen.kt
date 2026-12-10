@@ -2823,51 +2823,12 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
         }
         // A locked channel: a black veil over the whole tile (the logo shows faintly through it)
-        // and a padlock drawn in code on its right side; the name under the tile stays clear.
+        // and the Parental control section's own padlock on its right side; the name under the tile stays clear.
         if (locked) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
-            LockGlyph(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(15.dp, 21.dp))
+            Image(rememberVectorPainter(remember { tabIcon("Parental control") }), contentDescription = null,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(24.dp))
         }
-    }
-}
-
-/** A padlock drawn in code: rounded body, arched shackle, keyhole — white, on a locked tile. */
-@Composable
-private fun LockGlyph(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        // Body: rounded rectangle, the lower two thirds.
-        val bodyTop = h * .36f
-        drawRoundRect(
-            brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFDCE2EC))),
-            topLeft = Offset(0f, bodyTop),
-            size = Size(w, h - bodyTop),
-            cornerRadius = CornerRadius(w * .18f, w * .18f)
-        )
-        // Shackle: a stroked half-circle joining the body's top.
-        val stroke = w * .20f
-        drawArc(
-            color = Color.White,
-            startAngle = 180f,
-            sweepAngle = 180f,
-            useCenter = false,
-            topLeft = Offset(stroke / 2f, stroke / 2f),
-            size = Size(w - stroke, (bodyTop - stroke / 2f) * 2f),
-            style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        )
-        // Keyhole: a dark circle with a slot widening downwards.
-        val key = Color.Black.copy(alpha = .7f)
-        val kx = w / 2f
-        val ky = bodyTop + (h - bodyTop) * .38f
-        drawCircle(key, radius = w * .15f, center = Offset(kx, ky))
-        drawPath(Path().apply {
-            moveTo(kx - w * .09f, ky + w * .08f)
-            lineTo(kx + w * .09f, ky + w * .08f)
-            lineTo(kx + w * .16f, h * .92f)
-            lineTo(kx - w * .16f, h * .92f)
-            close()
-        }, key)
     }
 }
 
