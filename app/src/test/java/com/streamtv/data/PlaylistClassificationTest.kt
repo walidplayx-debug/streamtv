@@ -11,7 +11,12 @@ class PlaylistClassificationTest {
             providers = listOf(
                 ClassificationDefinition("bein", "beIN", setOf("beIN", "بي ان", "bein sports")),
                 ClassificationDefinition("netflix", "Netflix", setOf("Netflix", "نتفلكس")),
-                ClassificationDefinition("shahid", "Shahid", setOf("Shahid", "شاهد"))
+                ClassificationDefinition("shahid", "Shahid", setOf("Shahid", "شاهد")),
+                ClassificationDefinition("art", "ART", setOf("ART")),
+                ClassificationDefinition("cine", "CINE", setOf("CINE")),
+                ClassificationDefinition("king", "KING", setOf("KING")),
+                ClassificationDefinition("osn", "OSN", setOf("OSN")),
+                ClassificationDefinition("noorplay", "Noor Play", setOf("Noor Play", "نور بلاي"))
             ),
             countries = listOf(
                 ClassificationDefinition("FR", "France", setOf("France", "فرنسا")),
@@ -72,5 +77,26 @@ class PlaylistClassificationTest {
         val result = classifier.classify(SourceGroupRef("g6", "BG Belgium", 5))
         assertTrue(result.countries.isEmpty())
         assertFalse(result.countries.any { it.id == "BG" })
+    }
+
+    @Test fun technicalOnlyGroupRemainsReviewable() {
+        val result = classifier.classify(SourceGroupRef("g7", "H265", 23))
+        assertEquals(setOf("HEVC"), result.attributes.codecs)
+        assertTrue(result.providers.isEmpty())
+        assertTrue(result.needsReview)
+        assertEquals(ClassificationConfidence.Unknown, result.confidence)
+    }
+
+    @Test fun aliasesMatchWholeWordsAndDoNotLeakIntoSimilarNames() {
+        val result = classifier.classify(
+            SourceGroupRef("g8", "WEYYAK CINEMA KINGDOM BOSNA نور الشريف", 404)
+        )
+        assertTrue(result.providers.isEmpty())
+    }
+
+    @Test fun realStandaloneProviderAliasesStillMatch() {
+        val result = classifier.classify(SourceGroupRef("g9", "OSN Movies", 44))
+        assertEquals(listOf("osn"), result.providers.map { it.id })
+        assertFalse(result.needsReview)
     }
 }
