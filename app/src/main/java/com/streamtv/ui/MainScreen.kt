@@ -1200,7 +1200,8 @@ private fun LiveContent(
                     "All channels", { model.setSearchQuery("__all") }, picture = { RemoteRing(Modifier.size(96.dp), middleLit = true, held = true) })
             }
             else ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen,
-                arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone)
+                arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone,
+                leftToRight = query == "__favorites")
         }
     }
 }
@@ -2437,7 +2438,9 @@ private fun ChannelGrid(
     liftKey: String? = null,
     onLift: (String) -> Unit = {},
     onLifted: (List<String>?) -> Unit = {},
-    onArrangeDone: () -> Unit = {}
+    onArrangeDone: () -> Unit = {},
+    /** The tiles run left to right in every language (Favourites: the viewer places them by eye). */
+    leftToRight: Boolean = false
 ) {
     if (channels.isEmpty()) {
         EmptyState(title, t("No channels yet"), "Add a playlist or choose another group.", "Add a playlist", { model.selectTab("Settings") })
@@ -2567,6 +2570,9 @@ private fun ChannelGrid(
     }
     // Coming in from the side list, the focus lands on the first tile in view (owner, 7 Dec), not on the
     // one level with the list's row: that one sat low and the grid slid its first row away.
+    val appDirection = LocalLayoutDirection.current
+    // Left-to-right tiles in Arabic: the panel is then past the last column, not the first.
+    val mirrored = leftToRight && appDirection == LayoutDirection.Rtl
     fun firstInView(): FocusRequester {
         val info = gridState.layoutInfo
         val shown = info.visibleItemsInfo.filter { it.offset.y >= 0 }
@@ -2575,7 +2581,8 @@ private fun ChannelGrid(
         // grid a row on every way in from the list (owner, 7 Dec). The tile already in that place is taken.
         val stride = first.size.height + info.mainAxisItemSpacing
         val target = if (gridState.firstVisibleItemIndex > 0) shown.minWithOrNull(compareBy({ kotlin.math.abs(it.offset.y - stride) }, { it.index })) ?: first else first
-        return tileFocus[target.key as? String] ?: FocusRequester.Default
+        val nearest = if (mirrored) shown.last { it.row == target.row } else target
+        return tileFocus[nearest.key as? String] ?: FocusRequester.Default
     }
     // Only coming in sideways (from the side list) goes to the first tile; coming back any other way (the
     // player closed) keeps the tile last focused (owner, 7 Dec: Back from a channel landed on the first tile).
@@ -2604,7 +2611,7 @@ private fun ChannelGrid(
             val at = keys.indexOf(liftKey)
             val columns = GridColumns.last
             val step = when (event.key) {
-                towardList -> -1
+                (if (mirrored) Key.DirectionLeft else towardList) -> -1
                 Key.DirectionLeft, Key.DirectionRight -> 1
                 Key.DirectionUp -> -columns
                 Key.DirectionDown -> columns
@@ -2636,7 +2643,9 @@ private fun ChannelGrid(
         // While arranging the panel holds Done instead of the list: the focus simply goes there.
         if (event.key == towardList && onBack != null && !arranging && event.type == KeyEventType.KeyDown) {
             val at = channels.indexOfFirst { it.key == focusedKey }
-            if (at >= 0 && at % GridColumns.last == 0 && onBack()) return@onPreviewKeyEvent true
+            val columns = GridColumns.last
+            val edge = at >= 0 && if (mirrored) at % columns == columns - 1 || at == channels.lastIndex else at % columns == 0
+            if (edge && onBack()) return@onPreviewKeyEvent true
         }
         if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
             return@onPreviewKeyEvent event.type == KeyEventType.KeyDown &&
@@ -2668,6 +2677,7 @@ private fun ChannelGrid(
         // While arranging, the focused tile (or the one carried) wiggles, saying it can be moved (owner, 7 Dec).
         val wiggle = if (arranging) rememberInfiniteTransition(label = "wiggle").animateFloat(-1.6f, 1.6f,
             infiniteRepeatable(tween(140), RepeatMode.Reverse), label = "wiggle") else null
+        CompositionLocalProvider(LocalLayoutDirection provides if (leftToRight) LayoutDirection.Ltr else appDirection) {
         LazyVerticalGrid(
             // One tile size everywhere (Live TV, Favourites, Search): four across beside the Live TV
             // lists; a wider grid fits more tiles of the same size instead of stretching them.
@@ -2676,18 +2686,22 @@ private fun ChannelGrid(
             modifier = Modifier.fillMaxSize(),
             // Room around the grid so the enlarged, focused tile is never cut off.
             // The free room under the last row lets every row glide up to the focus height.
-            contentPadding = PaddingValues(start = 16.dp, top = 12.dp, bottom = maxHeight, end = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(start = if (mirrored) 20.dp else 16.dp, top = 12.dp, bottom = maxHeight, end = if (mirrored) 16.dp else 20.dp),
+            // Mirrored, the columns still start from the panel's side, where they sit in Arabic.
+            horizontalArrangement = Arrangement.spacedBy(16.dp, if (mirrored) Alignment.End else Alignment.Start),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             gridItems(shownChannels, key = { it.key }) { channel ->
                 // The favourite being carried is lifted: larger and above the others (no frame: it wiggles).
                 val lifted = channel.key == liftKey
                 val wiggling = wiggle != null && (lifted || channel.key == focusedKey)
+                CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outAbove) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
                     .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle?.value ?: 0f } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) })
+                }
             }
+        }
         }
         // A thin, faint bar 22 dp past the last column (the left in Arabic) shows where in the list you are.
         val columns = ((maxWidth - 36.dp + 16.dp) / 128.dp).toInt().coerceAtLeast(1)
