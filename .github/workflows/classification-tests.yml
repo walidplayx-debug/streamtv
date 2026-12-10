@@ -9,6 +9,7 @@ on:
       - 'app/src/main/java/com/streamtv/ui/ChannelGrouping.kt'
       - 'app/src/test/java/com/streamtv/data/PlaylistClassification*.kt'
       - 'app/src/test/java/com/streamtv/ui/GroupCountryTest.kt'
+      - 'app/src/test/java/com/streamtv/ui/CountryRunsTest.kt'
       - 'app/src/test/resources/classification/**'
       - '.github/workflows/classification-tests.yml'
   pull_request:
