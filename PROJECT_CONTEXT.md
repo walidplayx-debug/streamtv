@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 10 Dec (45) — Owner: options at the bottom of Settings pages were out of view. Language and Backgrounds are two to a
+  row; Parental control: "Change PIN" at the end of the "Locked" row, all shelf tiles 96×60, tighter gaps (about 362 dp
+  of a ~365 dp page). Not seen on the TV.
 - 10 Dec (44) — Owner's four: (1) the Settings card is scaled to 90% from its middle (`SettingsCard`). (2) The lock on
   locked tiles is half size (15×21 dp); he meant to attach a lock picture for its shape, which did not arrive. (3)
   Favourites in Live TV run left to right in Arabic too (`ChannelGrid(leftToRight)`), so an arranged order does not

@@ -3433,7 +3433,7 @@ private fun SettingsContent(
                     }
                     @Composable
                     fun Heading(title: String, count: Int, note: String? = null) {
-                        Row(Modifier.padding(top = 18.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(t(title), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                             Text("  $count", color = ActivePalette.current.number, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             if (note != null) Text("    ${t(note)}", color = Muted, fontSize = 13.sp)
@@ -3444,34 +3444,38 @@ private fun SettingsContent(
                     fun Shelf(shelf: String, channels: List<Channel>, onPick: (Channel) -> Unit, dimmed: Boolean = false) {
                         if (channels.isEmpty()) { Text(t("Nothing here yet"), Modifier.padding(vertical = 8.dp), color = Muted, fontSize = 14.sp); return }
                         // A locked tile is smaller, with room around it: at its 1.17 focus growth it stays inside the row.
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = if (dimmed) 12.dp else 6.dp, vertical = 10.dp)) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { i, channel ->
-                                Column(Modifier.width(if (dimmed) 96.dp else 112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(if (dimmed) 60.dp else 72.dp)
+                                Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(60.dp)
                                         .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), onClick = { refocus = shelf; onPick(channel) }, locked = dimmed)
                                     Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
                     }
-                    CountTab("Change PIN", null, false, Modifier.padding(top = 6.dp).width(220.dp).focusRequester(pinFocus), {}) { model.changePin() }
-                    Heading("Locked", locked.size)
+                    // The PIN sits at the end of the first heading's row, so all three shelves fit the card (owner, 10 Dec).
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Heading("Locked", locked.size)
+                        Spacer(Modifier.weight(1f))
+                        CountTab("Change PIN", null, false, Modifier.width(200.dp).focusRequester(pinFocus), {}) { model.changePin() }
+                    }
                     Shelf("locked", locked, onPick = { model.toggleLock(it) }, dimmed = true)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Heading("Hidden", hiddenChannels.size, if (hiddenOpen || hiddenChannels.isEmpty()) null else "PIN")
                         if (hiddenOpen && hiddenChannels.size > 1) {
                             Spacer(Modifier.weight(1f))
-                            CountTab("Restore all", hiddenChannels.size, false, Modifier.padding(top = 14.dp).width(220.dp), {}) { refocus = "hidden"; model.restoreHidden() }
+                            CountTab("Restore all", hiddenChannels.size, false, Modifier.width(200.dp), {}) { refocus = "hidden"; model.restoreHidden() }
                         }
                     }
                     // Before the PIN nothing of them shows, not even dim logos (owner, 8 Dec): only how many, and the way in.
                     if (hiddenOpen || hiddenChannels.isEmpty()) Shelf("hidden", hiddenChannels, onPick = { model.unhideChannel(it.key) })
-                    else CountTab("Show list", null, false, Modifier.padding(vertical = 8.dp).width(220.dp).focusRequester(shelfFocus.getValue("hidden")), {}) {
+                    else CountTab("Show list", null, false, Modifier.padding(vertical = 4.dp).width(200.dp).focusRequester(shelfFocus.getValue("hidden")), {}) {
                         model.protect { hiddenOpen = true }
                     }
                     Heading("Sections", hiddenSections.size)
                     if (hiddenSections.isEmpty()) Text(t("Nothing here yet"), Modifier.padding(vertical = 8.dp), color = Muted, fontSize = 14.sp)
-                    else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
+                    else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)) {
                         itemsIndexed(hiddenSections, key = { _, entry -> "${entry.first}:${entry.second}" }) { i, (mode, token, title) ->
                             // OK shows the section again in the Live TV list.
                             CountTab(title, null, false, Modifier.widthIn(min = 140.dp).then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue("sections")) else Modifier), {}) {
@@ -3479,7 +3483,6 @@ private fun SettingsContent(
                             }
                         }
                     }
-                    Spacer(Modifier.height(24.dp))
                 }
                 // Live (owner's pick 4 of 4, 8 Dec): moving over a name puts that backdrop behind the whole screen at once;
                 // OK keeps it; leaving the list without OK (Back, a tab) brings back the one kept.
