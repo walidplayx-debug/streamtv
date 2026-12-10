@@ -1,4 +1,4 @@
-# PROJECT_CONTEXT: STV (streamtv)
+successfully downloaded text file (SHA: ce23853f4e7d4b4080f63eab0d009a916f7eadd2)# PROJECT_CONTEXT: STV (streamtv)
 
 A standalone reference for continuing work on this project in a new conversation.
 Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (version 537) and 2026-12-07 night (section 5c).
@@ -474,3 +474,8 @@ Waiting on the owner for:
   not clearly answered; not built;
 - Settings in one style (section 7) — postponed by him;
 - seeing on the TV: posters two whole rows + ▲ CH ▼, the import name with "Loading…", Parental shelves, backgrounds list.
+
+Latest (streaming-import branch, not on main yet): importing a file streams it into the cache in
+batches of 1,000 instead of holding the whole playlist in memory; the import row shows how many
+channels are in, and the live channels already read show on screen while the rest imports. A
+failed import clears the half-written cache, so the next start loads the saved playlist again.

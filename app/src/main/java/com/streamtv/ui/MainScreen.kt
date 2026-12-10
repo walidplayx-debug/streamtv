@@ -1,4 +1,4 @@
-package com.streamtv.ui
+successfully downloaded text file (SHA: 7e20eedd2370da6582e395f468d28cf8aeda7a32)package com.streamtv.ui
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
@@ -3228,7 +3228,7 @@ private fun SettingsContent(
                         Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
                         // A file being imported (from the phone, say) shows by its own name until it joins the list
                         // (owner, 8 Dec: "Loading…" showed on the playlist already playing).
-                        state.importing?.let { Text("$it  ·  ${t("Loading…")}", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        state.importing?.let { Text("$it  ·  ${t("Loading…")}" + if (state.imported > 0) "  ·  ${state.imported}" else "", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         for (item in state.playlists.filter { details == null || it.url == details }) {
                             val active = item.url == state.playlistUrl
                             val detail = if (!active) null else if (state.loading && state.importing == null) t("Loading…")
