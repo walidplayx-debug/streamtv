@@ -37,4 +37,19 @@ class GroupCountryTest {
         assertEquals(emptySet<String>(), found["WS ⚡ World Sport ™️"])
         assertEquals(setOf("IN"), found["İN ⚡ Sport"])
     }
+    @Test fun classifierAliasesPlaceCountriesNotKnownToTheLegacyNameTable() {
+        val sections = channelSections(channels("Afagnstan", 2), GroupMode.Country, "en")
+        assertEquals(listOf("__country:AF"), sections.map { it.token })
+    }
+
+    @Test fun recognizedProvidersArePrioritizedBeforeRegionsAndCountries() {
+        val live = channels("Unknown News", 1) + channels("Egypt", 1) + channels("Gulf", 1) +
+            channels("Netflix", 1) + channels("beIN Sports", 1) + channels("OSN", 1)
+        val sections = channelSections(live, GroupMode.Provider, "en")
+        assertEquals(
+            listOf("beIN Sports", "OSN", "Netflix", "Gulf", "Egypt", "Unknown News"),
+            sections.map { it.title }
+        )
+    }
+
 }
