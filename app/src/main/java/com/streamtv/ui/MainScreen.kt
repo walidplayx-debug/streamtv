@@ -3305,8 +3305,8 @@ private fun SettingsContent(
                         }
                         state.playlists.firstOrNull { it.url == details }?.let { playing ->
                             Text(playing.url, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
-                            // Equal parts, short words.
-                            Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // Equal parts, short words. Room around them: the frame clips, and the focused one grows (owner, 10 Dec).
+                            Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 3.dp, end = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 FocusPill("Rename", false, Modifier.weight(1f).then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
                                 if (playing.url.startsWith("http")) FocusPill("Edit link", false, Modifier.weight(1f).then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
                                 FocusPill("Remove", false, Modifier.weight(1f)) {
