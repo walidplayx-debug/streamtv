@@ -106,7 +106,7 @@ object DefaultClassificationRegistry {
         SO: somalia
         TR: turkey, turkish, تركيا, تركي, تركية
         IR: iran, iranian, إيران, إيرانية
-        IN: india, indian, هندي, هندية
+        IN: india, هندي, هندية
         KR: korea, korean, كوري, كورية
         KU: kurdistan
         DE: germany, deutschland, germany movies, المانية, ألمانية
