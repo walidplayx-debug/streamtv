@@ -18,7 +18,7 @@ class GroupCountryTest {
     @Test fun aPlaylistWithoutCountriesShowsItsCategories() {
         val live = channels("ViP ⚡ AMAZON PRIME", 10) + channels("بي ان سبورت ➤ beIN SD", 10) + channels("VIP ⚡ JORDAN", 1)
         val sections = channelSections(live, GroupMode.Country, "en")
-        assertEquals(listOf("Amazon Prime", "beIN SD", "Jordan"), sections.map { it.title })
+        assertEquals(listOf("beIN SD", "Amazon Prime", "Jordan"), sections.map { it.title })
     }
 
     @Test fun wordsInsideOtherWordsAreNoCountry() {
@@ -37,4 +37,19 @@ class GroupCountryTest {
         assertEquals(emptySet<String>(), found["WS ⚡ World Sport ™️"])
         assertEquals(setOf("IN"), found["İN ⚡ Sport"])
     }
+    @Test fun classifierAliasesPlaceCountriesNotKnownToTheLegacyNameTable() {
+        val sections = channelSections(channels("Afagnstan", 2), GroupMode.Country, "en")
+        assertEquals(listOf("__country:AF"), sections.map { it.token })
+    }
+
+    @Test fun recognizedProvidersArePrioritizedBeforeRegionsAndCountries() {
+        val live = channels("Unknown News", 1) + channels("Egypt", 1) + channels("Gulf", 1) +
+            channels("Netflix", 1) + channels("beIN Sports", 1) + channels("OSN", 1)
+        val sections = channelSections(live, GroupMode.Provider, "en")
+        assertEquals(
+            listOf("beIN Sports", "OSN", "Netflix", "Gulf", "Egypt", "Unknown News"),
+            sections.map { it.title }
+        )
+    }
+
 }

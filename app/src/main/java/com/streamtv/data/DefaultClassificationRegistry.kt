@@ -3,7 +3,7 @@ package com.streamtv.data
 /**
  * The shipped alias lists for [PlaylistClassifier]. Brands, places and words only: nothing here is
  * tied to one IPTV provider's playlist layout. Add an alias to the line of its id.
- * Not wired into the app yet.
+ * Shared by the provider and country grouping paths; aliases remain data, not provider-specific logic.
  */
 object DefaultClassificationRegistry {
 
@@ -106,7 +106,7 @@ object DefaultClassificationRegistry {
         SO: somalia
         TR: turkey, turkish, تركيا, تركي, تركية
         IR: iran, iranian, إيران, إيرانية
-        IN: india, indian, هندي, هندية
+        IN: india, هندي, هندية
         KR: korea, korean, كوري, كورية
         KU: kurdistan
         DE: germany, deutschland, germany movies, المانية, ألمانية
