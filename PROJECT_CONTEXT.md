@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: ce23853f4e7d4b4080f63eab0d009a916f7eadd2)# PROJECT_CONTEXT: STV (streamtv)
+# PROJECT_CONTEXT: STV (streamtv)
 
 A standalone reference for continuing work on this project in a new conversation.
 Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (version 537) and 2026-12-07 night (section 5c).
