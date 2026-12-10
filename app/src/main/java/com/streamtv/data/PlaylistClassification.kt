@@ -79,18 +79,18 @@ class PlaylistClassifier(
         val languages = match(registry.languages, normalized).map { it.id }.toSet()
         val attributes = attributes(normalized).copy(languageHints = languages)
 
+        // Technical attributes (4K, HEVC, dubbed, language hints) describe a group but do not
+        // identify its semantic category. An attribute-only name such as "H265" remains reviewable.
+        val hasSemanticMatch = providers.isNotEmpty() || countries.isNotEmpty() ||
+            regions.isNotEmpty() || genres.isNotEmpty()
         val reasons = buildList {
             if (countries.size > 1) add("More than one country alias matched")
             if (providers.size > 1) add("More than one provider alias matched")
-            if (providers.isEmpty() && countries.isEmpty() && regions.isEmpty() && genres.isEmpty() && attributes == ClassificationAttributes()) {
-                add("No registered classification matched")
-            }
+            if (!hasSemanticMatch) add("No provider, country, region, or genre matched")
         }
-        val recognized = providers.isNotEmpty() || countries.isNotEmpty() ||
-            regions.isNotEmpty() || genres.isNotEmpty() || attributes != ClassificationAttributes()
         val confidence = when {
             countries.size > 1 || providers.size > 1 -> ClassificationConfidence.Low
-            !recognized -> ClassificationConfidence.Unknown
+            !hasSemanticMatch -> ClassificationConfidence.Unknown
             providers.isNotEmpty() || countries.size == 1 || regions.size == 1 -> ClassificationConfidence.High
             else -> ClassificationConfidence.Medium
         }
@@ -102,7 +102,7 @@ class PlaylistClassifier(
             genres = genres,
             attributes = attributes,
             confidence = confidence,
-            needsReview = reasons.isNotEmpty() && (countries.size > 1 || providers.size > 1 || !recognized),
+            needsReview = reasons.isNotEmpty(),
             reviewReasons = reasons
         )
     }
