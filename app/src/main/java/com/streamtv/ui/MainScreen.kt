@@ -3393,8 +3393,10 @@ private fun SettingsContent(
                 }
                 // A list of rows now (owner, 9 Dec, Gemini's look; the wheel is gone): the ring marks the chosen language.
                 "Language" -> {
-                    for ((code, name) in AppLanguages) CardRow(name, chosen = code == state.language) { model.setLanguage(code) }
-                    Spacer(Modifier.height(12.dp))
+                    // Two to a row, so all ten are in view (owner, 10 Dec).
+                    for (pair in AppLanguages.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((code, name) in pair) CardRow(name, Modifier.weight(1f), chosen = code == state.language) { model.setLanguage(code) }
+                    }
                 }
                 // Tabs + logo tiles (owner's pick, 6 Dec): the focused tab's channels show under it at once.
                 // Down or OK enters them, Back returns to its tab.
@@ -3486,10 +3488,13 @@ private fun SettingsContent(
                     var kept by remember { mutableIntStateOf(Backdrops.chosen) }
                     DisposableEffect(Unit) { onDispose { Backdrops.chosen = kept } }
                     Column(Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) Backdrops.chosen = kept }) {
-                        for (i in 0 until Backdrops.count) BackdropRow(i, kept == i, onFocus = { Backdrops.chosen = i }) {
-                            kept = i
-                            Backdrops.chosen = i
-                            context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
+                        // Two to a row, so all are in view (owner, 10 Dec).
+                        for (pair in (0 until Backdrops.count).chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (i in pair) BackdropRow(i, kept == i, Modifier.weight(1f), onFocus = { Backdrops.chosen = i }) {
+                                kept = i
+                                Backdrops.chosen = i
+                                context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
+                            }
                         }
                     }
                 }
