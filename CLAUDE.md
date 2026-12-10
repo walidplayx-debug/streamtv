@@ -45,7 +45,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   style. When asked to change these, change size or spacing, not the style.
 - **One block for every page (owner, 7 Dec):** as tall as 5 rows of tiles (20 in view, none cut),
   centred; the panel is exactly as tall as the tiles, first row's top to last row's bottom (owner, 8 Dec). Every Settings page is one glass card
-  (`SettingsCard`, owner, 9 Dec, Gemini's look): close to the panel, as tall as its glass, the section's icon and name on top.
+  (`SettingsCard`, owner, 9 Dec, Gemini's look): close to the panel, then 10% smaller from every side (owner, 10 Dec), the section's icon and name on top.
 - **Grids:** a list of 20 or fewer never moves; a longer one never scrolls past its last row.
   Movies/Series: 4 posters a row with names under them (named shelves were tried and dropped).
 - **Tips never cover content:** above the player's channel bar, under the channel grid.

@@ -3500,7 +3500,9 @@ private fun SettingsCard(section: String, modifier: Modifier = Modifier, content
             val h = (constraints.maxHeight * 1.056f - 21.dp.toPx()).toInt()
             val card = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
             layout(card.width, constraints.maxHeight) { card.place(0, (constraints.maxHeight - h) / 2 + 1.dp.roundToPx()) }
-        }.clip(shape).background(PanelGlass).background(PanelShine).border(1.dp, PanelEdge, shape).padding(horizontal = 18.dp, vertical = 14.dp)
+        }
+            // 10% smaller from every side, like a zoom out, from its middle (owner, 10 Dec).
+            .graphicsLayer { scaleX = .9f; scaleY = .9f }.clip(shape).background(PanelGlass).background(PanelShine).border(1.dp, PanelEdge, shape).padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (section == "Language") Globe(White, Modifier.size(24.dp))
