@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 7e20eedd2370da6582e395f468d28cf8aeda7a32)package com.streamtv.ui
+package com.streamtv.ui
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
