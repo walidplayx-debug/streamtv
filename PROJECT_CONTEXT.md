@@ -116,6 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 10 Dec (41) — Owner's notes («بلش»): (1) Search's tab colour is his swatch `#FC5506` (was `#F28C28`; `TabColours`).
+  (2) **Search results no longer slide up** when the focus comes in from the keyboard: `SearchResults` grid is a focus group
+  whose `enter` lands on the row the glide keeps (first row of results, the second once scrolled; panel's side, the
+  last of the row in Arabic) — the same idea as `topRowInView` on Movies; tiles and posters carry a requester
+  (`requesters`, `tracked`), headings none. (3) **Not changed, not understood:** Arabic Movies/Series, from the side list
+  the focus goes to the top-left poster instead of the top-right one. `PosterGrid.topRowInView` already picks the
+  last of the top row when `panelOnRight`, so the cause is not found by reading; needs his exact steps (which key,
+  first list or inside a language folder). Not seen on the TV.
 - 9 Dec (40) — Settings inside the card in Gemini's spirit (owner: "the glass alone is not it; redo the inside"): one soft
   rounded row everywhere (14 dp, light fill, no frames, no capsules): `CardRow` (name, value at the end, ring for the chosen
   one) for **Language** (a list of the ten languages; the wheel and `LanguageWheel` are gone) and **About**

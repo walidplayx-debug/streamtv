@@ -3020,6 +3020,7 @@ private class SearchFound(val channels: List<Channel>, val movies: List<Channel>
  * Search's results in one grid of 20 parts: a channel tile takes 5 (four a row, as on Live TV), a poster 4 (five a
  * row, smaller than on the Movies page); "Live TV", "Movies" and "Series" headings span the row.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun SearchResults(
     found: SearchFound, state: TvState, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit,
@@ -3033,9 +3034,29 @@ private fun SearchResults(
     val gridState = rememberLazyGridState()
     var focusedKey by remember { mutableStateOf<String?>(null) }
     GlideToFocus(gridState, focusedKey, lastRowAtBottom = false)
+    // Coming in sideways from the keyboard the focus lands on the row the glide keeps (the first row of results, or the
+    // second once the grid is scrolled), on the panel's side, so the results no longer slide up (owner, 10 Dec; the same
+    // as Live TV and Movies). Headings carry no requester, so only tiles and posters count.
+    val requesters = remember { HashMap<String, FocusRequester>() }
+    fun requesterOf(key: Any) = (key as? String)?.let { requesters[it] }
+    fun inView(): FocusRequester {
+        val shown = gridState.layoutInfo.visibleItemsInfo.filter { it.offset.y >= 0 && requesterOf(it.key) != null }
+        val rows = shown.map { it.row }.distinct()
+        val row = if (gridState.firstVisibleItemIndex > 0) rows.getOrNull(1) ?: rows.firstOrNull() else rows.firstOrNull()
+        val inRow = shown.filter { it.row == row }
+        // The panel is on the right in Arabic; the grid itself is laid left to right.
+        val target = if (language == "ar") inRow.lastOrNull() else inRow.firstOrNull()
+        return target?.let { requesterOf(it.key) } ?: FocusRequester.Default
+    }
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Fixed(20), state = gridState, modifier = Modifier.fillMaxSize().padding(end = 22.dp),
+            columns = GridCells.Fixed(20), state = gridState,
+            modifier = Modifier.fillMaxSize().padding(end = 22.dp).focusProperties {
+                enter = { direction ->
+                    if (direction == FocusDirection.Left || direction == FocusDirection.Right) inView()
+                    else focusedKey?.let { requesters[it] } ?: FocusRequester.Default
+                }
+            }.focusGroup(),
             contentPadding = PaddingValues(start = 8.dp, top = 6.dp, end = 8.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -3043,7 +3064,8 @@ private fun SearchResults(
                 Text(t(label), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
             }
             // The grid glides to the focused item by its key in the grid ("c:", "m:", "s:" + the channel's key).
-            fun Modifier.tracked(channel: Channel, part: String) = then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier)
+            fun Modifier.tracked(channel: Channel, part: String) = focusRequester(requesters.getOrPut(part + channel.key) { FocusRequester() })
+                .then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier)
                 .onFocusChanged { if (it.hasFocus) focusedKey = part + channel.key }
             for (part in found.order) when (part) {
             'c' -> if (found.channels.isNotEmpty()) {
