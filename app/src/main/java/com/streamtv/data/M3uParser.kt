@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: bdfc1c8833d374b8d7938f2e30f92e81fda2ab48)package com.streamtv.data
+package com.streamtv.data
 
 private fun displayTitle(line: String): String {
     var quote: Char? = null
