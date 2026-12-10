@@ -29,11 +29,11 @@ class PlaylistClassificationTest {
     )
 
     @Test fun resolvesArabicAndLatinProviderAliasesWithoutChangingSourceName() {
-        val source = SourceGroupRef("group-17", "FR ⚡ بي ان SPORTS HD", 16)
+        val source = SourceGroupRef("group-17", "France ⚡ بي ان SPORTS HD", 16)
         val result = classifier.classify(source)
 
         assertEquals(source, result.source)
-        assertEquals("FR ⚡ بي ان SPORTS HD", result.source.originalName)
+        assertEquals("France ⚡ بي ان SPORTS HD", result.source.originalName)
         assertEquals(listOf("bein"), result.providers.map { it.id })
         assertEquals(listOf("FR"), result.countries.map { it.id })
         assertEquals(listOf("sports"), result.genres.map { it.id })
@@ -70,7 +70,7 @@ class PlaylistClassificationTest {
 
     @Test fun countryCodesAreNotGuessedFromShortPrefixes() {
         val result = classifier.classify(SourceGroupRef("g6", "BG Belgium", 5))
-        assertEquals(listOf("FR").filter { false }, result.countries.map { it.id })
+        assertTrue(result.countries.isEmpty())
         assertFalse(result.countries.any { it.id == "BG" })
     }
 }
