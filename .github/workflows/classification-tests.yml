@@ -4,7 +4,10 @@ on:
   pull_request:
     paths:
       - 'app/src/main/java/com/streamtv/data/*Classification*.kt'
+      - 'app/src/main/java/com/streamtv/data/DefaultClassificationRegistry.kt'
+      - 'app/src/main/java/com/streamtv/ui/ChannelGrouping.kt'
       - 'app/src/test/java/com/streamtv/data/PlaylistClassification*.kt'
+      - 'app/src/test/java/com/streamtv/ui/GroupCountryTest.kt'
       - 'app/src/test/resources/classification/**'
       - '.github/workflows/classification-tests.yml'
 
