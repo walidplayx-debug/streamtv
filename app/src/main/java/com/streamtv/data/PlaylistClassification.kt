@@ -55,7 +55,8 @@ data class PlaylistClassificationRegistry(
     val providers: List<ClassificationDefinition> = emptyList(),
     val countries: List<ClassificationDefinition> = emptyList(),
     val regions: List<ClassificationDefinition> = emptyList(),
-    val genres: List<ClassificationDefinition> = emptyList()
+    val genres: List<ClassificationDefinition> = emptyList(),
+    val languages: List<ClassificationDefinition> = emptyList()
 )
 
 /**
@@ -75,12 +76,13 @@ class PlaylistClassifier(
         val countries = match(registry.countries, normalized)
         val regions = match(registry.regions, normalized)
         val genres = match(registry.genres, normalized)
-        val attributes = attributes(normalized)
+        val languages = match(registry.languages, normalized).map { it.id }.toSet()
+        val attributes = attributes(normalized).copy(languageHints = languages)
 
         val reasons = buildList {
             if (countries.size > 1) add("More than one country alias matched")
             if (providers.size > 1) add("More than one provider alias matched")
-            if (providers.isEmpty() && countries.isEmpty() && regions.isEmpty() && genres.isEmpty()) {
+            if (providers.isEmpty() && countries.isEmpty() && regions.isEmpty() && genres.isEmpty() && attributes == ClassificationAttributes()) {
                 add("No registered classification matched")
             }
         }
