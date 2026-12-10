@@ -69,13 +69,13 @@ class M3uBatchReaderTest {
     }
 
     @Test fun batchReaderStripsByteOrderMark() {
-        val (batches, _) = readAll("﻿#EXTM3U\n#EXTINF:-1,A\nhttps://x/a\n", 10)
+        val (batches, _) = readAll("\uFEFF#EXTM3U\n#EXTINF:-1,A\nhttps://x/a\n", 10)
         assertEquals(listOf("A"), batches.flatten().map { it.name })
     }
 
     @Test fun guideUrlIsReadFromHeader() {
         val reader = M3uBatchReader("#EXTM3U url-tvg=\"https://x/guide.xml\"\n#EXTINF:-1,A\nhttps://x/a\n".lineSequence())
-        assertEquals(emptyList<Channel>(), reader.nextBatch(10).let { it } .let { list -> list }) // first batch holds the channel
+        assertEquals(listOf("A"), reader.nextBatch(10).map { it.name })
         assertEquals("https://x/guide.xml", reader.guideUrl)
     }
 
