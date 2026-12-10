@@ -23,7 +23,7 @@ class CountryRunsTest {
         assertEquals(null, regions["مصر ➤ Egypt"])
         assertEquals(null, regions["Netflix"])
         // Closed: the headings and what is under none, in the provider's order.
-        assertEquals(listOf("OSN", "Germany", "Cinema", "Egypt"), shownSections(list, heads, regions, null).map { it.title })
+        assertEquals(listOf("OSN", "Netflix", "Germany", "France", "Egypt"), shownSections(list, heads, regions, null).map { it.title })
     }
 
     @Test fun foldingTwiceChangesNothing() {
