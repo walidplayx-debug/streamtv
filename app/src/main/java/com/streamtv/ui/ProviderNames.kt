@@ -257,7 +257,7 @@ fun sectionCase(name: String): String = name.split(' ').joinToString(" ") { word
     }
 }
 
-internal val qualityWords = setOf("hd", "fhd", "uhd", "sd", "4k", "8k", "hdr", "hevc", "h265", "h264", "720p", "1080p", "2160p", "480p", "360p", "720", "1080", "tv")
+private val qualityWords = setOf("hd", "fhd", "uhd", "sd", "4k", "8k", "hdr", "hevc", "h265", "h264", "720p", "1080p", "2160p", "480p", "360p", "720", "1080", "tv")
 
 /**
  * The name on each channel's tile. Beyond [tidyName], the words every channel of a provider's
