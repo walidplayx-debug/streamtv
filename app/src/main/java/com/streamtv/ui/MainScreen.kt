@@ -603,6 +603,9 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density * 1.1f, density.fontScale)) {
     val shape = RoundedCornerShape(22.dp)
+    // 5% larger again (owner, 11 Dec), grown from near the tiles' side so that edge stays put and the rest goes outward:
+    // a share of .21 from the outer side keeps the edge at .94 of the width, where ×.88 from the middle had it.
+    val pivot = if (LocalLayoutDirection.current == LayoutDirection.Rtl) .79f else .21f
     Column(
         // Level with the first row of tiles or posters (their grids keep 12 dp above it for the focus growth).
         // No shadow: through the see-through glass it showed as a pale block.
@@ -614,7 +617,10 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
             layout(panel.width, constraints.maxHeight) { panel.place(0, -extra / 2) }
         }
             // Scaled inside this layout, from its middle, so nothing reaching past the tiles is cut off.
-            .graphicsLayer { scaleX = .88f; scaleY = .88f; alpha = 1f - .35f * faint }
+            .graphicsLayer {
+                scaleX = .924f; scaleY = .924f; alpha = 1f - .35f * faint
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(pivot, .5f)
+            }
             .onFocusChanged { focusedIn = it.hasFocus }
             .padding(top = 12.dp, bottom = 8.dp).clip(shape).background(PanelGlass).background(PanelShine)
             .border(1.dp, PanelEdge, shape).padding(10.dp)
