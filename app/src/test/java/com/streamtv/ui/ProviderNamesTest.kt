@@ -50,8 +50,8 @@ class ProviderNamesTest {
 
     @Test fun sectionsThatWouldReadTheSameKeepTheirOtherHalf() {
         val names = listOf("بي ان سبورت ➤ beIN SD", "بي ان سبورت ➤ beIN HD", "اخبار ➤ News")
-        assertEquals(listOf("beIN SD", "beIN HD", "اخبار"), sectionTitles(names, "ar"))
-        assertEquals(listOf("beIN SD", "beIN HD", "News"), sectionTitles(names, "en"))
+        assertEquals(listOf("Bein SD", "Bein HD", "اخبار"), sectionTitles(names, "ar"))
+        assertEquals(listOf("Bein SD", "Bein HD", "News"), sectionTitles(names, "en"))
         // True duplicates stay in the app's language rather than mixing both.
         assertEquals(listOf("MBC", "MBC"), sectionTitles(listOf("ام بي سي ➤ MBC", "ام بي سي  ➤ MBC VIP"), "en"))
     }
@@ -151,6 +151,8 @@ class ProviderNamesTest {
     /** Owner, 8 Dec: "BEIN SPORTS HD" reads "Bein Sports HD"; quality marks and short names stay in capitals. */
     @Test fun listNamesInCapitalsGetOnlyTheirFirstLetterLarge() {
         assertEquals("Bein Sports HD", sectionCase("BEIN SPORTS HD"))
+        assertEquals("Bein Sports HD", sectionCase("beIN Sports HD"))
+        assertEquals("Bein SD", sectionCase("beIN SD"))
         assertEquals("Bein Entertainment", sectionCase("BEIN ENTERTAINMENT"))
         assertEquals("Bein Sports 4k", sectionCase("BEIN SPORTS 4k"))
         assertEquals("Bein Sports FHD", sectionCase("BEIN SPORTS FHD"))

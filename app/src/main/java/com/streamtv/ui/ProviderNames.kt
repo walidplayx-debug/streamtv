@@ -246,11 +246,15 @@ fun sectionHalves(names: List<String>, appLanguage: String): List<String> {
  * A list's name as the side lists write it (owner, 8 Dec): a word in capitals gets only its first letter large,
  * "BEIN SPORTS HD" -> "Bein Sports HD". Quality marks (HD, SD, FHD, 4K…) and short capital words, which are mostly
  * names (MBC, OSN, TV), stay as they are; words already in mixed case and other scripts are left alone.
+ * "beIN" is the one mixed-case exception: the owner writes it "Bein", so every spelling of it reads that way.
  */
 fun sectionCase(name: String): String = name.split(' ').joinToString(" ") { word ->
+    if (word.equals("bein", ignoreCase = true)) "Bein"
+    else {
     val letters = word.filter { it.isLetter() }
     val capitals = letters.length > 3 && letters.all { it in 'A'..'Z' || it in 'À'..'Þ' }
     if (!capitals || word.lowercase() in qualityWords) word else word.first() + word.drop(1).lowercase()
+    }
 }
 
 private val qualityWords = setOf("hd", "fhd", "uhd", "sd", "4k", "8k", "hdr", "hevc", "h265", "h264", "720p", "1080p", "2160p", "480p", "360p", "720", "1080", "tv")

@@ -26,6 +26,12 @@ class TitleOriginTest {
         assertEquals("Shows", origin("x", "بودكاست عربي"))
     }
 
+    @Test fun anArabActorsListIsArabic() {
+        assertEquals("Arabic", origin("El Erhabi", "Adel Imam"))
+        assertEquals("Arabic", origin("Keda Reda", "Ahmed Helmy"))
+        assertEquals("Foreign", origin("Top Gun", "Tom Cruise"))
+    }
+
     @Test fun kidsAndShowsComeBeforeTheCountry() {
         assertEquals("Kids & anime", origin("x", "شاهد أطفال – SH Kids"))
         assertEquals("Shows", origin("x", "مطبخ رمضان 2026 – Cooking 26"))
