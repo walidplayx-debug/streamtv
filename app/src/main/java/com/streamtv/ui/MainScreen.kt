@@ -1026,7 +1026,8 @@ private fun LiveContent(
             LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp).wholeRows(groupsState), verticalArrangement = Arrangement.spacedBy(if (mode == GroupMode.Enhanced) 1.dp else 2.dp),
                 contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = if (moving != null || movingRegion != null) 64.dp else 6.dp)) {
                 if (!drilled) {
-                    item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true, slim = mode == GroupMode.Enhanced) { model.setSearchQuery("__favorites") } }
+                    // Favorites keeps its size in every mode: the slim rows shrank its green indicator (owner, 11 Dec).
+                    item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
                 }
                 if (!drilled && !noAll) item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
                 // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
