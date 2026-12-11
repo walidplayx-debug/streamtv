@@ -29,11 +29,11 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **Channel tiles take a colour that lets the logo show.** People find channels by logo, not by
   long names; keep the tiles as they are.
 - **Background (owner, 7–8 Dec):** grey lit from the middle (`pageBackdrop`) by default; Settings › Backgrounds offers the
-  drawn backdrops he picked (live preview, OK keeps). **No photos** (owner, 8 Dec: they did not suit the app).
+  drawn backdrops he picked (changes on OK only, owner, 11 Dec). **No photos** (owner, 8 Dec: they did not suit the app).
 - **No top bar (owner, 7 Dec):** each page has a black glass side panel (`GlassPanel`) with the tabs as soft
   squares at its top; the open one stretched, in its own colour (`TabColours`) only while the focus is on the tabs;
   OK changes page; a tab in focus turns white with a dark icon and lifts (owner, 8 Dec). The panel is drawn ×1.1
-  (owner's "zoom"), side margins 33 dp. On Live TV and Search a channel's options (long OK), and the PIN they ask for, show inside the panel, same glass, pushed across sideways (`PanelSwap`; a fade was not felt, a turning card was dropped). Arranging Favourites works like a phone's home screen: the focused tile wiggles, no frame. Remote drawings show a generic remote (arrows, OK in the middle), never one brand's marks. Search's tab colour is orange. **Panel size is fixed (owner, 8 Dec):** always the smaller size (`GlassPanel` ×0.88 inside its own layout), tiles, posters and search results ×1.06 toward it; nothing grows or shrinks when the focus moves, only the panel's see-through changes (clear with the focus in it, fainter beside it).
+  (owner's "zoom"), side margins 33 dp. On Live TV and Search a channel's options (long OK), and the PIN they ask for, show inside the panel, same glass, pushed across sideways (`PanelSwap`; a fade was not felt, a turning card was dropped). Arranging Favourites works like a phone's home screen: the focused tile wiggles, no frame. Remote drawings show a generic remote (arrows, OK in the middle), never one brand's marks. Search's tab colour is orange. **Panel size is fixed (owner, 8 Dec; 5% larger since 11 Dec, grown outward, so a little taller than the tiles):** always the one size (`GlassPanel` ×0.924 inside its own layout), tiles, posters and search results ×1.06 toward it; nothing grows or shrinks when the focus moves, only the panel's see-through changes (clear with the focus in it, fainter beside it).
 - **No decorative animation.** The opening is the still wordmark with three mint dots lighting in
   turn while loading. A movement that stutters on a TV is worse than none.
 - **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing".
@@ -44,7 +44,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **The glass panel and its tab squares stay as they are**; error and option cards keep their
   style. When asked to change these, change size or spacing, not the style.
 - **One block for every page (owner, 7 Dec):** as tall as 5 rows of tiles (20 in view, none cut),
-  centred; the panel is exactly as tall as the tiles, first row's top to last row's bottom (owner, 8 Dec). Every Settings page is one glass card
+  centred; the panel reaches a little past the first row's top and the last row's bottom (owner, 11 Dec). Every Settings page is one glass card
   (`SettingsCard`, owner, 9 Dec, Gemini's look): close to the panel, then 10% smaller from every side (owner, 10 Dec), the section's icon and name on top.
 - **Grids:** a list of 20 or fewer never moves; a longer one never scrolls past its last row.
   Movies/Series: 4 posters a row with names under them (named shelves were tried and dropped).

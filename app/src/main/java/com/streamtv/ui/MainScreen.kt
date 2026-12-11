@@ -3884,7 +3884,9 @@ private fun FocusRow(
         .border(if (lifted) 2.dp else 0.dp, if (lifted) White.copy(alpha = .85f) else Color.Transparent, RoundedCornerShape(15.dp))
         .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else if (chip) White.copy(alpha = .055f) else Color.Transparent))
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
-        .padding(horizontal = 16.dp, vertical = if (compact) 6.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
+        // One height for every compact row, Favorites' own (owner, 11 Dec): the larger ▸ made those rows' highlight thicker.
+        .then(if (compact) Modifier.height(36.dp) else Modifier)
+        .padding(horizontal = 16.dp, vertical = if (compact) 0.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
         // A name too long for the row, while focused, runs slowly so it can be read whole, as on Apple TV (owner, 8 Dec);
         // only the focused row moves, and only when its name does not fit. The others keep their "…".

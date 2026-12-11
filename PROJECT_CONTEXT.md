@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 11 Dec (53) — Owner's four: (1) Live TV grid reaches 24 dp under the block so the last row's shadow fades (rows under it
+  are not drawn). (2) Side panel 5% larger (×0.924), grown outward, tiles' side edge unmoved. (3) Backgrounds change on OK
+  only, no preview. (4) Every compact side-list row is 36 dp, as Favorites. Not seen on the TV.
 - 11 Dec (52) — Owner: the way out of arranging Favourites was not found. While arranging, the tab squares take no focus
   (they caught the arrow from the top row and stopped it, read from the code), so it reaches **Done**; "Or press Back"
   written under Done. Not seen on the TV.
