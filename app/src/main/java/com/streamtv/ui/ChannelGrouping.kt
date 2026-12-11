@@ -101,7 +101,10 @@ private fun enhancedSections(live: List<Channel>, appLanguage: String): List<Cha
     val byCategory = categoryCountries(groups.keys)
     val brands = groups.keys.associateWith { brandOf(it) }
     val whole = groups.keys.filter { brands[it] != null && byCategory[it].isNullOrEmpty() }.toSet()
-    val packages = groups.filterKeys { it in whole }.map { (group, list) -> ChannelSection(group, titles.getValue(group), list, brand = brands[group]) }
+    val packages = groups.filterKeys { it in whole }.map { (group, list) ->
+        val title = titles.getValue(group)
+        ChannelSection(group, if (brands[group] == "bein") sportsBeinTitle(title, list) else title, list, brand = brands[group])
+    }
     val rest = live.filter { it.group.ifBlank { "Other" } !in whole }
     val byCountry = ranked(rest, { code -> CountryLanguage[code].let { if (it == appLanguage) 0 else if (it == "ar") 1 else 2 } }) { countriesOf(it, byCategory) }
     val countries = byCountry.filter { it.first != OTHER }.flatMap { (code, list) ->
@@ -128,7 +131,9 @@ fun byPackage(sections: List<ChannelSection>): Pair<List<ChannelSection>, Map<St
     val heads = HashMap<String, String>()
     for ((brand, list) in packages) {
         if (list.size < 2) { out += list; continue }
-        val name = brandName(brand)
+        // "Bein Sports" when the whole package is sports (owner, 11 Dec): the provider wrote only
+        // "bein" and the channels inside are sports channels; a mixed package keeps the brand name.
+        val name = if (brand == "bein" && list.all(::isSportsBeinSection)) "Bein Sports" else brandName(brand)
         heads[list.first().token] = name
         out += list.map { it.folded(name) }
     }
@@ -171,6 +176,34 @@ private fun brandOf(group: String): String? =
                 if ("bein" in compact || "بيان" in compact) "bein" else ""
             }
     }.ifEmpty { null }
+
+/** A channel whose name says sports: "beIN Sports 1", "بي ان سبورت 2". */
+private fun isSportsChannel(name: String): Boolean {
+    val lower = name.lowercase()
+    return "sport" in lower || "سبورت" in name
+}
+
+/** At least half the channels are sports channels. */
+private fun isSportsList(channels: List<Channel>): Boolean =
+    channels.isNotEmpty() && channels.count { isSportsChannel(it.name) } * 2 >= channels.size
+
+/**
+ * A bare "Bein" title — the brand alone, maybe with a quality word — whose channels are sports
+ * channels reads "Bein Sports": the provider wrote only "bein", the owner writes "Bein Sports"
+ * (owner, 11 Dec). "Bein" -> "Bein Sports", "Bein HD" -> "Bein Sports HD".
+ */
+internal fun sportsBeinTitle(title: String, channels: List<Channel>): String {
+    val words = title.split(' ').filter { it.isNotEmpty() }
+    val bare = words.isNotEmpty() && words.all { it.equals("Bein", ignoreCase = true) || it.lowercase() in qualityWords }
+    if (!bare || !isSportsList(channels)) return title
+    return (listOf("Bein", "Sports") + words.filter { it.lowercase() in qualityWords }).joinToString(" ")
+}
+
+/** A section of the bein package that is sports: its title says so, or it is bare "Bein" with sports channels inside. */
+private fun isSportsBeinSection(section: ChannelSection): Boolean {
+    val lower = section.title.lowercase()
+    return "sport" in lower || "سبورت" in section.title || sportsBeinTitle(section.title, section.channels) != section.title
+}
 
 /** Arab actors, by the classifier's person id: a list named after one of them is Arabic, whatever its titles' letters say. */
 private val arabActorIds = setOf(
