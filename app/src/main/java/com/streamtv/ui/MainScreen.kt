@@ -2678,9 +2678,9 @@ private fun ChannelGrid(
             else -> { if (event.type == KeyEventType.KeyDown) page(direction); true }
         }
     }) {
-        // The grid reaches 24 dp under the block, room for the last row's shadow to fade out: cut at the block's edge
-        // it showed as a hard line on light backdrops (owner, 11 Dec).
-        val under = with(LocalDensity.current) { 24.dp.roundToPx() }
+        // The grid reaches past the screen's bottom edge (48 dp under the block), so the last row's shadow is never cut
+        // in view: it showed as a hard line on light backdrops, still did with 24 dp (owner, 11 Dec).
+        val under = with(LocalDensity.current) { 56.dp.roundToPx() }
         // A row scrolled out above is not drawn: its tiles' shadows showed as a faint line over the first row (owner, 7 Dec).
         // Nor a row under the block, which would now show in that room.
         val outside by remember(under) { derivedStateOf {
