@@ -1209,8 +1209,7 @@ private fun LiveContent(
                     "All channels", { model.setSearchQuery("__all") }, picture = { RemoteRing(Modifier.size(96.dp), middleLit = true, held = true) })
             }
             else ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen,
-                arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone,
-                leftToRight = query == "__favorites")
+                arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone)
         }
     }
 }
@@ -2454,7 +2453,7 @@ private fun ChannelGrid(
     onLift: (String) -> Unit = {},
     onLifted: (List<String>?) -> Unit = {},
     onArrangeDone: () -> Unit = {},
-    /** The tiles run left to right in every language (Favourites: the viewer places them by eye). */
+    /** The tiles run left to right in every language when set; no list sets it now (owner, 12 Dec: the first tile sits by the panel in both languages). */
     leftToRight: Boolean = false
 ) {
     if (channels.isEmpty()) {
