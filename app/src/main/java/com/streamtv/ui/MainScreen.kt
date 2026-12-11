@@ -1038,7 +1038,7 @@ private fun LiveContent(
                 }
                 if (!drilled && !noAll) item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
                 // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
-                if (!drilled) item { Text(t(mode.heading), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 3.dp)) }
+                if (!drilled) item { ListHeading(mode.heading) }
                 items(shown, key = { it.token }) { item ->
                     val held = remember { booleanArrayOf(false) }
                     val lifted = moving == item.token
@@ -1479,7 +1479,7 @@ private fun LibraryContent(
                     }
                     if (shelves.isNotEmpty()) {
                         items(shelfRows, key = { if (it is Shelf) it.key else "h:$it" }) { row ->
-                            if (row is String) Text(t(row), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp))
+                            if (row is String) ListHeading(row)
                             else if (row is Shelf) {
                                 val head = row.key.substringBefore('/')
                                 val inner = head != row.key
@@ -1509,7 +1509,7 @@ private fun LibraryContent(
                             }
                         }
                     } else {
-                    item { Text(t("BY PROVIDER"), color = Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 16.dp, bottom = 5.dp)) }
+                    item { ListHeading("BY PROVIDER") }
                     items(genres.toList(), key = { it.first }) { (genre, list) ->
                         FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre).then(chosen(genre)), compact = true) { ui.search = ""; ui.section = genre }
                     }
@@ -3901,6 +3901,13 @@ private fun FocusRow(
             )
         } else Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 16.sp)
     }
+}
+
+/** The side list's order ("By country", "By provider"): a small word taking little room (owner, 11 Dec). */
+@Composable
+private fun ListHeading(text: String) {
+    Text(t(text), color = Muted, fontSize = 9.sp, lineHeight = 12.sp, letterSpacing = .6.sp, fontWeight = FontWeight.Medium,
+        modifier = Modifier.padding(start = 16.dp, top = 5.dp, bottom = 2.dp))
 }
 
 /** A compact row of the Movies / Series glass menu. */
