@@ -36,10 +36,10 @@ fun List<Channel>.inFavoriteOrder(order: List<String>): List<Channel> {
 }
 
 /**
- * A favourite carried from [from] to [to] trades places with the one there; nothing else moves (owner, 7 Dec: with
- * inserts, a channel just put down slid away when the next was brought beside it).
+ * A favourite carried from [from] to [to] goes in there and the ones between step one place toward where it was,
+ * keeping their own order, like a queue (owner, 11 Dec; it traded places with the one under it before).
  */
-fun <T> List<T>.withSwapped(from: Int, to: Int): List<T> = toMutableList().also { java.util.Collections.swap(it, from, to) }
+fun <T> List<T>.withMoved(from: Int, to: Int): List<T> = toMutableList().also { it.add(to, it.removeAt(from)) }
 
 /** The last channel watched, saved by its [Channel.key]; older versions saved the shared id. */
 fun List<Channel>.lastWatched(saved: String): Channel? = firstOrNull { it.key == saved } ?: firstOrNull { it.id == saved }

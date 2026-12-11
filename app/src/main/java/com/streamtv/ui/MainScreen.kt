@@ -126,7 +126,7 @@ import com.streamtv.data.ChannelKind
 import com.streamtv.data.kind
 import com.streamtv.data.hasFavorite
 import com.streamtv.data.inFavoriteOrder
-import com.streamtv.data.withSwapped
+import com.streamtv.data.withMoved
 import com.streamtv.data.detectedLanguage
 import com.streamtv.data.EpgProgram
 import com.streamtv.data.Episode
@@ -2564,7 +2564,7 @@ private fun ChannelGrid(
     }
     // While a favourite is moved, the grid shows the order as it is being made.
     var liftOrder by remember(liftKey) { mutableStateOf(if (liftKey != null) channels.map { it.key } else null) }
-    // The order before the lift: each step shows the carried favourite swapped with the one under it, from this.
+    // The order before the lift: each step shows the carried favourite moved from its place there to the new one.
     val liftBase = remember(liftKey) { liftOrder }
     val shownChannels = remember(liftOrder, channels) {
         liftOrder?.let { keys -> val byKey = channels.associateBy { it.key }; keys.mapNotNull { byKey[it] } } ?: channels
@@ -2621,11 +2621,11 @@ private fun ChannelGrid(
             val to = (at + step).coerceIn(0, keys.lastIndex)
             val from = liftBase?.indexOf(liftKey) ?: -1
             if (at >= 0 && from >= 0 && to != at) {
-                // The grid keeps its first tile in view by key: when that tile was swapped away, the whole grid jumped a
+                // The grid keeps its first tile in view by key: when that tile moved away, the whole grid jumped a
                 // row and the carried channel went out of sight (owner, 7 Dec). The grid stays where it was instead.
                 val keepIndex = gridState.firstVisibleItemIndex
                 val keepOffset = gridState.firstVisibleItemScrollOffset
-                liftOrder = liftBase!!.withSwapped(from, to)
+                liftOrder = liftBase!!.withMoved(from, to)
                 pageScope.launch {
                     gridState.scrollToItem(keepIndex, keepOffset)
                     withFrameNanos { }
