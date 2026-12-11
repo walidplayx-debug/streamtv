@@ -145,9 +145,9 @@ fun byPackage(sections: List<ChannelSection>): Pair<List<ChannelSection>, Map<St
 
 private fun ChannelSection.folded(under: String) = ChannelSection(token, title, channels, flag, country, brand, within, under)
 
-/** Package names not written as their id with a capital. */
+/** Package names not written as their id with a capital. "Bein" is how the owner writes it. */
 private val BrandNames = mapOf(
-    "bein" to "beIN", "osn" to "OSN", "mbc" to "MBC", "stc" to "STC", "tod" to "TOD", "art" to "ART", "rtl" to "RTL",
+    "bein" to "Bein", "osn" to "OSN", "mbc" to "MBC", "stc" to "STC", "tod" to "TOD", "art" to "ART", "rtl" to "RTL",
     "hbo" to "HBO", "wwe" to "WWE", "dazn" to "DAZN", "viu" to "VIU", "iqiyi" to "iQIYI", "adtv" to "ADTV",
     "alkass" to "Al Kass", "aljazeera" to "Al Jazeera", "almajd" to "Al Majd", "amazon" to "Amazon Prime",
     "apple" to "Apple TV", "blutv" to "Blu TV", "noorplay" to "Noor Play", "hilalplay" to "Hilal Play", "watchit" to "Watch It"
@@ -162,8 +162,26 @@ private val groupClassifier by lazy { PlaylistClassifier(DefaultClassificationRe
 private val groupBrandCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
 private fun brandOf(group: String): String? =
-    groupBrandCache.getOrPut(group) { groupClassifier.classify(SourceGroupRef(group, group, 0)).providers.firstOrNull()?.id.orEmpty() }
-        .ifEmpty { null }
+    groupBrandCache.getOrPut(group) {
+        groupClassifier.classify(SourceGroupRef(group, group, 0)).providers.firstOrNull()?.id.orEmpty()
+            .ifEmpty {
+                // Provider spellings with no space ("BEINSPORTS", "BeinSports") or "Be in" never match
+                // the "bein" phrase: the letters, with nothing between them, still say it.
+                val compact = group.lowercase().filter { it.isLetterOrDigit() }
+                if ("bein" in compact || "بيان" in compact) "bein" else ""
+            }
+    }.ifEmpty { null }
+
+/** Arab actors, by the classifier's person id: a list named after one of them is Arabic, whatever its titles' letters say. */
+private val arabActorIds = setOf(
+    "mahmoud_abdel_aziz", "karim_abdel_aziz", "tamer_hosny", "mohamed_ramadan", "mohamed_emam",
+    "mohamed_saad", "ahmed_helmy", "ahmed_elsakka", "mohamed_henedy", "adel_emam", "ahmed_zaki",
+    "souad_hosny", "abdel_halim", "mahmoud_yassin", "nour_elsherif", "ismail_yassin",
+    "naglaa_fathy", "nadia_elgendy", "duraid_lahham"
+)
+
+internal fun isArabActorGroup(group: String): Boolean =
+    groupClassifier.classify(SourceGroupRef(group, group, 0)).people.any { it.id in arabActorIds }
 
 private fun ranked(live: List<Channel>, rank: (String) -> Int, keys: (Channel) -> Set<String>): List<Pair<String, List<Channel>>> {
     val groups = HashMap<String, MutableList<Channel>>()
@@ -178,7 +196,10 @@ private fun ranked(live: List<Channel>, rank: (String) -> Int, keys: (Channel) -
  * category is read: in channel names such prefixes are too often words ("TV: ...").
  */
 private val prefixCode = Regex("""^\W*([A-Za-z]{2,3})\s*[|:\]]""")
-private fun prefixOf(channel: Channel): String? = prefixCode.find(channel.group)?.groupValues?.get(1)?.lowercase()
+/** The code in front of a category, read once per category: thousands of channels share one. */
+private val prefixCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+private fun prefixOf(channel: Channel): String? =
+    prefixCache.getOrPut(channel.group) { prefixCode.find(channel.group)?.groupValues?.get(1)?.lowercase().orEmpty() }.ifEmpty { null }
 
 /** Public playlists (iptv-org) end each channel id with its country: "BBCNews.uk@SD", "AlJazeera.qa". */
 private val idCountry = Regex("""\.([a-z]{2})(?:@|$)""", RegexOption.IGNORE_CASE)
@@ -267,6 +288,9 @@ internal fun categoryLanguage(group: String, names: List<String>): String? {
     val tokens = lower.split(nonLetters).toSet()
     // Dubbed in Arabic ("تركي مدبلج") is heard in Arabic.
     if ("مدبلج" in lower) return "ar"
+    // A list named after an Arab actor ("Adel Imam", "Ahmed Helmy") is Arabic even when its
+    // titles are written in Latin letters, or it would land in the English folder.
+    if (isArabActorGroup(group)) return "ar"
     vodLanguageWords.firstOrNull { (_, keys) -> keys.any { if (it.length <= 3 && it.all { c -> c in 'a'..'z' }) it in tokens else it in lower } }?.let { return it.first }
     prefixCode.find(group)?.groupValues?.get(1)?.lowercase()?.let { prefix ->
         if (prefix == "uk" || prefix == "us" || prefix == "gb") return "en"
@@ -340,9 +364,13 @@ internal fun languageName(code: String, shownIn: Locale): String =
 private val countryCodes: Set<String> by lazy { Locale.getISOCountries().toSet() }
 
 private fun countriesOf(channel: Channel, byCategory: Map<String, Set<String>>? = null): Set<String> {
-    val tagged = channel.country.split(';', ',', '/').map { it.trim().uppercase() }
-        .map { if (it == "UK") "GB" else it }.filter { it in countryCodes }.toSet()
-    if (tagged.isNotEmpty()) return tagged
+    // A channel with no country tag skips the split: most channels of a big playlist have none,
+    // and the answer then comes from its id, its group's prefix or its group, all read once per group.
+    if (channel.country.isNotBlank()) {
+        val tagged = channel.country.split(';', ',', '/').map { it.trim().uppercase() }
+            .map { if (it == "UK") "GB" else it }.filter { it in countryCodes }.toSet()
+        if (tagged.isNotEmpty()) return tagged
+    }
     // Only a real channel id ("Name.cc"), not the stand-in made from the name and address.
     if ('/' !in channel.id && '|' !in channel.id) idCountry.find(channel.id)?.groupValues?.get(1)?.uppercase()?.let { code ->
         val country = if (code == "UK") "GB" else code

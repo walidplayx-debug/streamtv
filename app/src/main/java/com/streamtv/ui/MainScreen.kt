@@ -1016,17 +1016,17 @@ private fun LiveContent(
             // OK or Back on it closes the region.
             val openHead = if (drilled) shown.firstOrNull { it.token in regionHeads }?.token else null
             if (openHead != null) {
-                FocusRow(openRegion.orEmpty(), shown.filter { it.within == null }.sumOf { it.channels.size }.toString(), false, compact = true,
+                FocusRow(openRegion.orEmpty(), shown.filter { it.within == null }.sumOf { it.channels.size }.toString(), false, compact = true, slim = mode == GroupMode.Enhanced,
                     modifier = Modifier.padding(end = 8.dp).focusRequester(sectionFocus.getOrPut(openHead) { FocusRequester() }),
                     leading = { Text(if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›" else "‹", color = Muted, fontSize = 18.sp) }
                 ) { closeRegion(openHead) }
             }
             // While moving, room under the last entry, so even it can sit above the "to move" line.
             // Side room for the focused row's growth (it was cut on both sides, owner, 7 Dec), and a little under the last row.
-            LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp).wholeRows(groupsState), verticalArrangement = Arrangement.spacedBy(2.dp),
+            LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp).wholeRows(groupsState), verticalArrangement = Arrangement.spacedBy(if (mode == GroupMode.Enhanced) 1.dp else 2.dp),
                 contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = if (moving != null || movingRegion != null) 64.dp else 6.dp)) {
                 if (!drilled) {
-                    item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
+                    item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true, slim = mode == GroupMode.Enhanced) { model.setSearchQuery("__favorites") } }
                 }
                 if (!drilled && !noAll) item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
                 // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
@@ -1041,8 +1041,8 @@ private fun LiveContent(
                     head?.takeIf { !drilled }?.let { region ->
                         val open = region == openRegion
                         val headHeld = remember { booleanArrayOf(false) }
-                        FocusRow(region, if (open) shown.filter { it.within == null }.sumOf { it.channels.size }.toString() else "", false, compact = true, lifted = movingRegion == region,
-                            modifier = Modifier.padding(top = if (open) 0.dp else 6.dp).focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() })
+                        FocusRow(region, if (open) shown.filter { it.within == null }.sumOf { it.channels.size }.toString() else "", false, compact = true, slim = mode == GroupMode.Enhanced, lifted = movingRegion == region,
+                            modifier = Modifier.padding(top = if (open) 0.dp else if (mode == GroupMode.Enhanced) 2.dp else 6.dp).focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() })
                                 .onGloballyPositioned { rowBounds["region:$region"] = it.boundsInWindow() }
                                 .onPreviewKeyEvent { event ->
                                     val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
@@ -1135,7 +1135,7 @@ private fun LiveContent(
                                 else -> Hints.offer(context, "section_list", "Prefer this section higher? Hold OK and arrange the list your way", HintPlace.UnderGrid)
                             }
                         },
-                        lifted = lifted, compact = true
+                        lifted = lifted, compact = true, slim = mode == GroupMode.Enhanced
                     ) { if (!lifted) model.setSearchQuery(item.token) }
                     }
                 }
@@ -3320,13 +3320,11 @@ private fun SettingsContent(
                         exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
                     }.focusGroup().onFocusChanged { groupFocused = it.hasFocus }) {
                     ChoiceFrame {
-                        // Two to a row: in four the word "Language" was cut (owner, 10 Dec).
-                        for (pair in GroupMode.entries.chunked(2)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                for (choice in pair) {
-                                    ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f)) { model.setGroupMode(choice.key) }
-                                }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        // All five in one row, so every way of ordering is in view without scrolling
+                        // and no name is cut: the boxes are slimmer than the two-to-a-row ones were.
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (choice in GroupMode.entries) {
+                                ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f), compact = true) { model.setGroupMode(choice.key) }
                             }
                         }
                     }
@@ -3683,20 +3681,20 @@ private fun CountTab(label: String, count: Int?, open: Boolean, modifier: Modifi
 
 /** A box to pick one of several (a language): a ring before each, filled on the chosen one. */
 @Composable
-private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modifier, centred: Boolean = false, onClick: () -> Unit) {
+private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modifier, centred: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.height(44.dp).clip(RoundedCornerShape(14.dp))
+        modifier.height(if (compact) 40.dp else 44.dp).clip(RoundedCornerShape(14.dp))
             // A soft rounded block (owner, 9 Dec, Gemini's look); the ring says which one is chosen.
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = if (compact) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioMark(chosen, ink = if (focused) OnFocus else null)
-        Spacer(Modifier.width(12.dp))
-        Text(label, Modifier.weight(1f), color = if (focused) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = 17.sp,
+        RadioMark(chosen, ink = if (focused) OnFocus else null, size = if (compact) 14.dp else 16.dp)
+        Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
+        Text(label, Modifier.weight(1f), color = if (focused) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = if (compact) 15.sp else 17.sp,
             fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
             textAlign = if (centred) TextAlign.Center else TextAlign.Start, overflow = TextOverflow.Ellipsis)
     }
@@ -3858,6 +3856,8 @@ private fun FocusRow(
     lifted: Boolean = false,
     /** Lower rows with smaller text (the Settings sections). */
     compact: Boolean = false,
+    /** Even lower rows ("Enhanced": more sections on screen, like the other modes). */
+    slim: Boolean = false,
     /** The trailing text sits in a small rounded chip (the Settings list). */
     chip: Boolean = false,
     onClick: () -> Unit
@@ -3870,12 +3870,12 @@ private fun FocusRow(
         .border(if (lifted) 2.dp else 0.dp, if (lifted) White.copy(alpha = .85f) else Color.Transparent, RoundedCornerShape(15.dp))
         .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else if (chip) White.copy(alpha = .055f) else Color.Transparent))
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
-        .padding(horizontal = 16.dp, vertical = if (compact) 6.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(horizontal = 16.dp, vertical = if (slim) 3.dp else if (compact) 6.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
         // A name too long for the row, while focused, runs slowly so it can be read whole, as on Apple TV (owner, 8 Dec);
         // only the focused row moves, and only when its name does not fit. The others keep their "…".
         Text(t(title), Modifier.weight(1f, fill = !alert).then(if (focused) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000, delayMillis = 1200, velocity = 36.dp) else Modifier),
-            color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .58f), fontSize = if (slim) 16.sp else if (compact) 17.sp else 19.sp, fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1, softWrap = false, overflow = if (focused) TextOverflow.Clip else TextOverflow.Ellipsis)
         // The update dot sits right beside the word, as on the Settings tab.
         if (alert) { Spacer(Modifier.width(8.dp)); AlertBadge(); Spacer(Modifier.weight(1f)) } else if (chip) {

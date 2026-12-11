@@ -15,7 +15,7 @@ object DefaultClassificationRegistry {
 
     private val providers = defs(
         """
-        bein: bein, بي ان سبورت
+        bein: bein, bein sports, beinsports, بي ان, بي ان سبورت
         alkass: al kass, الكأس
         tod: tod, تود
         alwan: alwan, الوان
@@ -221,25 +221,25 @@ object DefaultClassificationRegistry {
         best_actors: best actors, الممثلون الأفضل
         vin_diesel: vin diesel, فان ديزل
         prabhas: prabhas, برابهاس
-        mahmoud_abdel_aziz: محمود عبد العزيز
-        karim_abdel_aziz: كريم عبد العزيز
-        tamer_hosny: تامر حسني
-        mohamed_ramadan: محمد رمضان
-        mohamed_emam: محمد إمام
-        mohamed_saad: محمد سعد
-        ahmed_helmy: أحمد حلمي
-        ahmed_elsakka: احمد السقا
-        mohamed_henedy: محمد هنيدي
-        adel_emam: عادل امام
-        ahmed_zaki: أحمد ذكي, أحمد زكي
-        souad_hosny: سعاد حسني
-        abdel_halim: عبد الحليم حافظ
-        mahmoud_yassin: محمود ياسين
-        nour_elsherif: نور الشريف
-        ismail_yassin: إسماعيل ياسين
-        naglaa_fathy: نجلاء فتحي
-        nadia_elgendy: نادية الجندي
-        duraid_lahham: دريد لحام
+        mahmoud_abdel_aziz: mahmoud abdel aziz, محمود عبد العزيز
+        karim_abdel_aziz: karim abdel aziz, كريم عبد العزيز
+        tamer_hosny: tamer hosny, تامر حسني
+        mohamed_ramadan: mohamed ramadan, محمد رمضان
+        mohamed_emam: mohamed emam, mohamed imam, محمد إمام
+        mohamed_saad: mohamed saad, محمد سعد
+        ahmed_helmy: ahmed helmy, أحمد حلمي
+        ahmed_elsakka: ahmed el sakka, ahmed elsakka, احمد السقا
+        mohamed_henedy: mohamed henedy, mohamed henidy, محمد هنيدي
+        adel_emam: adel emam, adel imam, عادل امام
+        ahmed_zaki: ahmed zaki, أحمد ذكي, أحمد زكي
+        souad_hosny: souad hosny, سعاد حسني
+        abdel_halim: abdel halim hafez, abdelhalim hafez, عبد الحليم حافظ
+        mahmoud_yassin: mahmoud yassin, محمود ياسين
+        nour_elsherif: nour el sherif, nour elsherif, نور الشريف
+        ismail_yassin: ismail yassin, إسماعيل ياسين
+        naglaa_fathy: naglaa fathy, نجلاء فتحي
+        nadia_elgendy: nadia el gendy, nadia elgendy, نادية الجندي
+        duraid_lahham: duraid lahham, دريد لحام
         amitabh_bachchan: أميتاب بتشان
         sylvester_stallone: سيلفستر ستالون
         will_smith: ويل سميث

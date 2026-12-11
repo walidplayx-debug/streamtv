@@ -119,9 +119,13 @@ internal object TitleOrigins {
 
     private fun ofGroup(group: String): String? = synchronized(cache) {
         cache.getOrPut(group) {
+            // A list named after an Arab actor is Arabic even when its titles are in Latin letters.
+            if (isArabActorGroup(group)) "Arabic"
+            else {
             val lower = group.lowercase()
             val tokens = lower.split(Regex("[^\\p{L}]+")).toSet()
             words.firstOrNull { (_, keys) -> keys.any { if (it in shortWords) it in tokens else it in lower } }?.first
+            }
         }
     }
 

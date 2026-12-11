@@ -22,7 +22,17 @@ class EnhancedGroupingTest {
             listOf("VİP ⚡ BEIN SPORTS HD", "VİP ⚡ BEIN SPORTS SD", "VİP ⚡ OSN"),
             list.take(3).map { it.token }
         )
-        assertEquals("beIN", heads["VİP ⚡ BEIN SPORTS HD"])
+        assertEquals("Bein", heads["VİP ⚡ BEIN SPORTS HD"])
+    }
+
+    /** The owner writes it "Bein Sports": every provider spelling of it folds under that one name. */
+    @Test fun beinIsRecognisedHoweverTheProviderSpellsIt() {
+        val variants = listOf(
+            "VİP ⚡ BEIN SPORTS HD", "beIN Sports SD", "بي ان سبورت ➤ beIN 4K", "BeinSports News", "BEINSPORTS XTRA"
+        ).map { channel(it) }
+        val folded = byPackage(channelSections(variants, GroupMode.Enhanced, "en"))
+        assertEquals(listOf("Bein"), folded.second.values.distinct())
+        assertEquals(5, folded.first.size)
     }
 
     @Test fun aCountrysPackageSitsUnderTheCountryAndIsCountedInIt() {
@@ -45,5 +55,18 @@ class EnhancedGroupingTest {
         assertEquals(false, "VİP ⚡ BEIN SPORTS SD" in shown)
         assertEquals(true, "VİP ⚡ OSN" in shown)
         assertEquals(false, "__country:DE:sky" in shown)
+    }
+
+    /** A big playlist (500 groups, 10 channels each) still groups the same way in Enhanced. */
+    @Test fun aBigPlaylistStillGroupsInEnhanced() {
+        val channels = (0 until 500).flatMap { g ->
+            val group = if (g % 10 == 0) "VİP ⚡ BEIN SPORTS $g" else if (g % 5 == 0) "DE ⚡ Germany $g" else "Group $g"
+            (0 until 10).map { i -> Channel(id = "c$g-$i", name = "x", url = "http://x/$g/$i", group = group) }
+        }
+        val sections = channelSections(channels, GroupMode.Enhanced, "en")
+        assertEquals(5000, sections.sumOf { it.channels.size })
+        val folded = byPackage(sections)
+        assertEquals("Bein", folded.second["VİP ⚡ BEIN SPORTS 0"])
+        assertEquals(setOf("Bein", "Europe", "Other"), folded.second.values.toSet())
     }
 }
