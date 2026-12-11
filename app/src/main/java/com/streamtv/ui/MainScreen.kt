@@ -3553,13 +3553,13 @@ internal fun CardRow(title: String, modifier: Modifier = Modifier, value: String
 
 /** One backdrop in Settings › Backgrounds: a small picture of it and its name; the ring says which one is kept. */
 @Composable
-private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
+private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
         modifier.fillMaxWidth().padding(vertical = 3.dp).height(48.dp).clip(RoundedCornerShape(14.dp))
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
-            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }.clickable(onClick = press)
+            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(start = 8.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
