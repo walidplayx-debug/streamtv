@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 11 Dec (47) — Owner: a fifth "Group channels by" choice, "Enhanced" (محسّن): as "Country", but a package that names no
+  country (beIN, OSN) stays whole at the top in the provider's order, folded under its name; a country's packages are
+  listed under it (indented, still counted in the country); other categories of no country are under "Other". No moving
+  in this mode, only hiding. `byPackage`, tested. Not seen on the TV.
+- 10 Dec (not by this session) — PRs #15/#16 merged: a shipped classifier (`data/PlaylistClassification*.kt`,
+  `DefaultClassificationRegistry.kt`) now feeds "Provider" (packages ranked first) and "Country". PR #17 is open.
 - 10 Dec (46) — Owner's four: (1) the playlist's Rename / Edit link / Remove have room inside their frame
   (`animateContentSize` clipped the focused one). (2) "Group channels by" is two to a row ("Language" was cut).
   (3) Locked tiles use the Parental control section's icon (24 dp); `LockGlyph` removed. (4) The open Edit closes when
