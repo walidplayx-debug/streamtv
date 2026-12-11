@@ -1663,6 +1663,9 @@ private fun PosterGrid(
                 val columnGap = ((maxWidth - 44.dp - posterWidth * PosterColumns) / (PosterColumns - 1)).coerceAtLeast(12.dp)
                 // Posters held back by the width leave height over: it goes between the rows, so a third never peeks.
                 val rowGap = (maxHeight - 32.dp - (posterWidth * 1.5f + nameRoom) * 2).coerceAtLeast(24.dp)
+                // A third row's top edge showed under the two (owner, 11 Dec): a poster starting at the bottom is not drawn,
+                // and fades in as the grid brings it up.
+                val fade = with(LocalDensity.current) { 48.dp.toPx() }
                 LazyVerticalGrid(
                     // Four posters a row, each with its name under it (owner, 7 Dec: "simple").
                     columns = GridCells.Fixed(PosterColumns),
@@ -1703,7 +1706,11 @@ private fun PosterGrid(
                     gridItems(titles, key = { it.key }) { item ->
                         PosterCard(
                             item, favorites.hasFavorite(item),
-                            Modifier.focusRequester(posterFocus.getOrPut(item.key) { FocusRequester() }).then(when (item.key) {
+                            Modifier.graphicsLayer {
+                                val info = gridState.layoutInfo
+                                val at = info.visibleItemsInfo.firstOrNull { it.key == item.key }
+                                alpha = if (at == null) 1f else ((info.viewportSize.height - fade - at.offset.y) / fade).coerceIn(0f, 1f)
+                            }.focusRequester(posterFocus.getOrPut(item.key) { FocusRequester() }).then(when (item.key) {
                                 pageTarget -> Modifier.focusRequester(pageFocus)
                                 restoreKey -> Modifier.focusRequester(restoreFocus)
                                 else -> Modifier
