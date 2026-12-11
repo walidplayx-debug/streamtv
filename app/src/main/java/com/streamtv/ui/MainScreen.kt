@@ -3470,16 +3470,14 @@ private fun SettingsContent(
                         }
                     }
                 }
-                // Live (owner's pick 4 of 4, 8 Dec): moving over a name puts that backdrop behind the whole screen at once;
-                // OK keeps it; leaving the list without OK (Back, a tab) brings back the one kept.
+                // The backdrop changes on OK only (owner, 11 Dec: changing with every step over the names was tiring).
                 "Backgrounds" -> {
                     val context = LocalContext.current
                     var kept by remember { mutableIntStateOf(Backdrops.chosen) }
-                    DisposableEffect(Unit) { onDispose { Backdrops.chosen = kept } }
-                    Column(Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) Backdrops.chosen = kept }) {
+                    Column(Modifier.fillMaxWidth()) {
                         // Two to a row, so all are in view (owner, 10 Dec).
                         for (pair in (0 until Backdrops.count).chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (i in pair) BackdropRow(i, kept == i, Modifier.weight(1f), onFocus = { Backdrops.chosen = i }) {
+                            for (i in pair) BackdropRow(i, kept == i, Modifier.weight(1f)) {
                                 kept = i
                                 Backdrops.chosen = i
                                 context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
