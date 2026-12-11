@@ -2672,10 +2672,15 @@ private fun ChannelGrid(
             else -> { if (event.type == KeyEventType.KeyDown) page(direction); true }
         }
     }) {
+        // The grid reaches 24 dp under the block, room for the last row's shadow to fade out: cut at the block's edge
+        // it showed as a hard line on light backdrops (owner, 11 Dec).
+        val under = with(LocalDensity.current) { 24.dp.roundToPx() }
         // A row scrolled out above is not drawn: its tiles' shadows showed as a faint line over the first row (owner, 7 Dec).
-        val outAbove by remember { derivedStateOf {
+        // Nor a row under the block, which would now show in that room.
+        val outside by remember(under) { derivedStateOf {
             val info = gridState.layoutInfo
-            info.visibleItemsInfo.filter { it.offset.y + it.size.height <= info.viewportStartOffset }.mapTo(HashSet()) { it.key }
+            val end = info.viewportSize.height - under - info.beforeContentPadding
+            info.visibleItemsInfo.filter { it.offset.y + it.size.height <= info.viewportStartOffset || it.offset.y >= end }.mapTo(HashSet()) { it.key }
         } }
         // While arranging, the focused tile (or the one carried) wiggles, saying it can be moved (owner, 7 Dec).
         val wiggle = if (arranging) rememberInfiniteTransition(label = "wiggle").animateFloat(-1.6f, 1.6f,
@@ -2686,7 +2691,11 @@ private fun ChannelGrid(
             // lists; a wider grid fits more tiles of the same size instead of stretching them.
             columns = GridCells.FixedSize(112.dp),
             state = gridState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().layout { measurable, constraints ->
+                val height = constraints.maxHeight + under
+                val grid = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                layout(grid.width, constraints.maxHeight) { grid.place(0, 0) }
+            },
             // Room around the grid so the enlarged, focused tile is never cut off.
             // The free room under the last row lets every row glide up to the focus height.
             contentPadding = PaddingValues(start = if (mirrored) 20.dp else 16.dp, top = 12.dp, bottom = maxHeight, end = if (mirrored) 16.dp else 20.dp),
@@ -2699,7 +2708,7 @@ private fun ChannelGrid(
                 val lifted = channel.key == liftKey
                 val wiggling = wiggle != null && (lifted || channel.key == focusedKey)
                 CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
-                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outAbove) 0f else 1f }
+                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outside) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
                     .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle?.value ?: 0f } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) })
                 }
