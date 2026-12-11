@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 11 Dec (52) — Owner: the way out of arranging Favourites was not found. While arranging, the tab squares take no focus
+  (they caught the arrow from the top row and stopped it, read from the code), so it reaches **Done**; "Or press Back"
+  written under Done. Not seen on the TV.
+- 11 Dec (51) — Owner: carrying a favourite is a **queue** again, not a swap (replaces 8 Dec (4)): it goes in at the new
+  place and the ones between step one place, keeping their order (`withMoved`, tested). Do not bring the swap back.
 - 11 Dec (50) — Owner: keep "Enhanced" after all. It is back exactly as in (47)/(48); "Provider" and "Country" stay as
   before PR #16. Not seen on the TV.
 - 11 Dec (49) — Owner: cancel "Enhanced" (removed).

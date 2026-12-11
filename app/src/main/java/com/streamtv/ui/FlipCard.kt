@@ -622,6 +622,8 @@ fun ArrangeHelp(lifted: Boolean, onDone: () -> Unit) {
         } else Box(Modifier.width(200.dp).onFocusChanged { doneFocused = it.hasFocus }) {
             CardChoice(t("Done"), danger = false, enabled = true, modifier = Modifier.focusRequester(done), onClick = onDone)
         }
+        // Said outright: the way out was not found (owner, 11 Dec).
+        if (!lifted) Text(t("Or press Back"), Modifier.padding(top = 8.dp), color = CardMuted, fontSize = 14.sp, maxLines = 1)
     }
 }
 

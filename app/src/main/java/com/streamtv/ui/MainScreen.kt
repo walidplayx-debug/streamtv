@@ -665,7 +665,9 @@ private fun TabStrip() {
             val start = if (!fresh) target else if (open) 1f else if (item == tabs.move.before) 3.6f else 1f
             val weight = remember { Animatable(start) }
             LaunchedEffect(target) { weight.animateTo(target, tween(260, easing = FastOutSlowInEasing)) }
-            TabSquare(item, open, onTabs, weight.value > 2.2f, Modifier.weight(weight.value).then(if (open) Modifier.focusRequester(tabs.focus) else Modifier),
+            TabSquare(item, open, onTabs, weight.value > 2.2f, Modifier.weight(weight.value).then(if (open) Modifier.focusRequester(tabs.focus) else Modifier)
+                // Locked (arranging Favourites): no square takes the focus, so the arrow from the tiles reaches Done.
+                .focusProperties { canFocus = !tabs.locked },
                 alert = item == "Settings" && UpdateNotice.available) { tabs.onSelect(item) }
         }
     }
