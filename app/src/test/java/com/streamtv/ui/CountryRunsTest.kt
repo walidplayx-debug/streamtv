@@ -14,7 +14,7 @@ class CountryRunsTest {
     @Test fun aCountrysCategoriesFoldUnderItsNameInTheProvidersOrder() {
         val sections = channelSections(live, GroupMode.Provider, "en")
         val (list, heads) = byCountryRuns(sections, "en")
-        assertEquals(listOf("OSN", "Netflix", "Cinema", "Enfants", "France", "Egypt", "Germany", "Sky Sport"), list.map { it.title })
+        assertEquals(listOf("OSN", "Cinema", "Enfants", "France", "Egypt", "Netflix", "Germany", "Sky Sport"), list.map { it.title })
         assertEquals(mapOf("FR ⚡ CINEMA" to "France", "DE ⚡ Germany™️" to "Germany"), heads)
         val regions = regionsOf(list, heads)
         assertEquals("France", regions["FR ⚡ FRANCE ™️"])
@@ -23,7 +23,7 @@ class CountryRunsTest {
         assertEquals(null, regions["مصر ➤ Egypt"])
         assertEquals(null, regions["Netflix"])
         // Closed: the headings and what is under none, in the provider's order.
-        assertEquals(listOf("OSN", "Netflix", "Cinema", "Egypt", "Germany"), shownSections(list, heads, regions, null).map { it.title })
+        assertEquals(listOf("OSN", "Cinema", "Egypt", "Netflix", "Germany"), shownSections(list, heads, regions, null).map { it.title })
     }
 
     @Test fun foldingTwiceChangesNothing() {

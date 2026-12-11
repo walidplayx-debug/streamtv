@@ -2,10 +2,8 @@ package com.streamtv.ui
 
 import androidx.compose.ui.Modifier
 import com.streamtv.data.Channel
-import com.streamtv.data.ClassificationConfidence
 import com.streamtv.data.DefaultClassificationRegistry
 import com.streamtv.data.PlaylistClassifier
-import com.streamtv.data.PlaylistGroupClassification
 import com.streamtv.data.SourceGroupRef
 import com.streamtv.data.detectedLanguage
 import androidx.compose.foundation.layout.size
@@ -55,19 +53,11 @@ class ChannelSection(
  */
 fun channelSections(live: List<Channel>, mode: GroupMode, appLanguage: String): List<ChannelSection> = when (mode) {
     GroupMode.Provider -> {
-        val sourceGroups = live.groupBy { it.group.ifBlank { "Other" } }.toList()
-        // The classifier gives recognized providers first priority, then named regions, then
-        // country categories. Ties keep the playlist's original group order.
-        val countries = categoryCountries(sourceGroups.map { it.first })
-        val groups = sourceGroups.withIndex().sortedWith(
-            compareBy<IndexedValue<Pair<String, List<Channel>>>> { sectionPriority(it.value.first, countries).first }
-                .thenBy { sectionPriority(it.value.first, countries).second }
-                .thenBy { it.index }
-        ).map { it.value }
-        // Display cleanup remains the existing pipeline; source group names/tokens are untouched.
-        val countriesByGroup = countries
+        val groups = live.groupBy { it.group.ifBlank { "Other" } }.toList()
+        // Shown without the provider's decoration ("VIP ⚡", "عربي ➤ English"); saved by the name itself.
+        val countries = categoryCountries(groups.map { it.first })
         groups.zip(sectionTitles(groups.map { it.first }, appLanguage)).map { (group, title) ->
-            ChannelSection(group.first, title, group.second, country = countriesByGroup[group.first]?.singleOrNull())
+            ChannelSection(group.first, title, group.second, country = countries[group.first]?.singleOrNull())
         }
     }
     GroupMode.Language -> {
@@ -109,7 +99,7 @@ private fun enhancedSections(live: List<Channel>, appLanguage: String): List<Cha
     val groups = live.groupBy { it.group.ifBlank { "Other" } }
     val titles = groups.keys.zip(sectionTitles(groups.keys.toList(), appLanguage)).toMap()
     val byCategory = categoryCountries(groups.keys)
-    val brands = groups.keys.associateWith { classifyGroup(it).providers.firstOrNull()?.id }
+    val brands = groups.keys.associateWith { brandOf(it) }
     val whole = groups.keys.filter { brands[it] != null && byCategory[it].isNullOrEmpty() }.toSet()
     val packages = groups.filterKeys { it in whole }.map { (group, list) -> ChannelSection(group, titles.getValue(group), list, brand = brands[group]) }
     val rest = live.filter { it.group.ifBlank { "Other" } !in whole }
@@ -167,33 +157,13 @@ private fun brandName(id: String) = BrandNames[id] ?: id.replaceFirstChar { it.u
 
 private const val OTHER = "zz"
 
-// One shared classifier for the existing grouping paths. Its result is metadata only: it never
-// rewrites a channel, its source group name, identity, or playlist order.
+// "Enhanced" only: which package a category belongs to. A playlist's few hundred categories are each read once.
 private val groupClassifier by lazy { PlaylistClassifier(DefaultClassificationRegistry.registry) }
-private val groupClassificationCache = java.util.concurrent.ConcurrentHashMap<String, PlaylistGroupClassification>()
+private val groupBrandCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-private fun classifyGroup(group: String): PlaylistGroupClassification =
-    groupClassificationCache.getOrPut(group) {
-        groupClassifier.classify(SourceGroupRef(sourceId = group, originalName = group, originalOrder = 0))
-    }
-
-/** Provider groups first (in registry priority), then regions, then country categories, then unknown. */
-private fun sectionPriority(group: String, countries: Map<String, Set<String>>): Pair<Int, Int> {
-    val result = classifyGroup(group)
-    val hasCountry = !countries[group].isNullOrEmpty()
-    val providerRank = result.providers.minOfOrNull { match ->
-        DefaultClassificationRegistry.registry.providers.indexOfFirst { it.id == match.id }.takeIf { it >= 0 } ?: Int.MAX_VALUE
-    }
-    // A provider category that also belongs to a country stays inside that country's run, so
-    // country headings remain contiguous. Standalone provider groups take the first positions.
-    if (!hasCountry && providerRank != null) return 0 to providerRank
-    val regionRank = result.regions.minOfOrNull { match ->
-        DefaultClassificationRegistry.registry.regions.indexOfFirst { it.id == match.id }.takeIf { it >= 0 } ?: Int.MAX_VALUE
-    }
-    if (!hasCountry && regionRank != null) return 1 to regionRank
-    if (hasCountry) return 2 to 0
-    return 3 to 0
-}
+private fun brandOf(group: String): String? =
+    groupBrandCache.getOrPut(group) { groupClassifier.classify(SourceGroupRef(group, group, 0)).providers.firstOrNull()?.id.orEmpty() }
+        .ifEmpty { null }
 
 private fun ranked(live: List<Channel>, rank: (String) -> Int, keys: (Channel) -> Set<String>): List<Pair<String, List<Channel>>> {
     val groups = HashMap<String, MutableList<Channel>>()
@@ -416,13 +386,7 @@ private fun groupCountries(group: String): Set<String> {
     // A provider has a few hundred categories and tens of thousands of channels: each is read once.
     return groupCountryCache.getOrPut(group) {
         val text = countryText(group)
-        val legacyMatches = countryWords.filterKeys { text.contains(" $it ") }.values
-        // Only explicit, high-confidence country names are accepted from the new engine.
-        // Prefix-only hints remain with the existing multi-category validation below.
-        val classifiedMatches = classifyGroup(group).countries
-            .filter { it.confidence == ClassificationConfidence.High && it.id in countryCodes }
-            .map { it.id }
-        (legacyMatches + classifiedMatches).toSet()
+        countryWords.filterKeys { text.contains(" $it ") }.values.toSet()
     }
 }
 

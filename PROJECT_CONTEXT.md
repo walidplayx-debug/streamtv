@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 11 Dec (48) — Owner: "put everything back as it was, keep your update". The wiring of PR #16 into "Provider" and
+  "Country" is reverted (provider order again, countries as before); the classifier only serves "Enhanced". Open PR #17
+  builds on the reverted wiring: do not merge it.
 - 11 Dec (47) — Owner: a fifth "Group channels by" choice, "Enhanced" (محسّن): as "Country", but a package that names no
   country (beIN, OSN) stays whole at the top in the provider's order, folded under its name; a country's packages are
   listed under it (indented, still counted in the country); other categories of no country are under "Other". No moving
