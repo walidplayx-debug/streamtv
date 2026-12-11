@@ -369,7 +369,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun setGroupMode(mode: String) {
         // The old choice in the side list belongs to the old sections; start again from the top.
-        _state.value = _state.value.copy(groupMode = mode, searchQuery = "")
+        // A region opened in the old mode belongs to its headings too: leaving it open drilled the
+        // new mode's list into a heading that is not there (owner, 11 Dec: Language stopped working
+        // after switching from a mode with an open region).
+        _state.value = _state.value.copy(groupMode = mode, searchQuery = "", openRegion = null)
         viewModelScope.launch { preferences.saveGroupMode(mode) }
     }
     fun setLanguage(code: String) {
