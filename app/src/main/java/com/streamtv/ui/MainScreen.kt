@@ -815,7 +815,6 @@ private fun LiveContent(
     val grouped = when (mode) {
         GroupMode.Country -> byRegion(draft ?: arranged)
         GroupMode.Language -> foldLanguages(draft ?: arranged)
-        GroupMode.Enhanced -> byPackage(draft ?: arranged)
         // A provider's categories stay in its order; a country's that follow one another fold under its name.
         GroupMode.Provider -> byCountryRuns(draft ?: arranged, state.language)
         else -> null
@@ -1016,7 +1015,7 @@ private fun LiveContent(
             // OK or Back on it closes the region.
             val openHead = if (drilled) shown.firstOrNull { it.token in regionHeads }?.token else null
             if (openHead != null) {
-                FocusRow(openRegion.orEmpty(), shown.filter { it.within == null }.sumOf { it.channels.size }.toString(), false, compact = true,
+                FocusRow(openRegion.orEmpty(), shown.sumOf { it.channels.size }.toString(), false, compact = true,
                     modifier = Modifier.padding(end = 8.dp).focusRequester(sectionFocus.getOrPut(openHead) { FocusRequester() }),
                     leading = { Text(if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›" else "‹", color = Muted, fontSize = 18.sp) }
                 ) { closeRegion(openHead) }
@@ -1041,7 +1040,7 @@ private fun LiveContent(
                     head?.takeIf { !drilled }?.let { region ->
                         val open = region == openRegion
                         val headHeld = remember { booleanArrayOf(false) }
-                        FocusRow(region, if (open) shown.filter { it.within == null }.sumOf { it.channels.size }.toString() else "", false, compact = true, lifted = movingRegion == region,
+                        FocusRow(region, if (open) shown.sumOf { it.channels.size }.toString() else "", false, compact = true, lifted = movingRegion == region,
                             modifier = Modifier.padding(top = if (open) 0.dp else 6.dp).focusRequester(sectionFocus.getOrPut(item.token) { FocusRequester() })
                                 .onGloballyPositioned { rowBounds["region:$region"] = it.boundsInWindow() }
                                 .onPreviewKeyEvent { event ->
@@ -1062,8 +1061,7 @@ private fun LiveContent(
                                         !ok -> false
                                         // Held OK on a region's heading: its menu, to move the whole region.
                                         event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> { headHeld[0] = false; false }
-                                        // "Enhanced" builds its own order: nothing to move there.
-                                        event.type == KeyEventType.KeyDown -> { if (!headHeld[0]) { headHeld[0] = true; if (mode != GroupMode.Enhanced) regionMenu = region }; true }
+                                        event.type == KeyEventType.KeyDown -> { if (!headHeld[0]) { headHeld[0] = true; regionMenu = region }; true }
                                         event.type == KeyEventType.KeyUp && headHeld[0] -> { headHeld[0] = false; true }
                                         else -> false
                                     }
@@ -1124,12 +1122,12 @@ private fun LiveContent(
                             }
                         },
                         // No room kept for an unseen ▸: the names line up with "All channels" above (owner, 8 Dec).
-                        leading = flagLead ?: item.within?.let { { Spacer(Modifier.width(18.dp)) } },
+                        leading = flagLead,
                         onFocus = {
                             val at = shown.indexOf(item)
                             focusedSection[0] = at
                             // Only worth suggesting for an entry a little way down: the first ones are already on top.
-                            if (at >= 3 && mode != GroupMode.Enhanced) when (mode) {
+                            if (at >= 3) when (mode) {
                                 GroupMode.Country -> Hints.offer(context, "section_country", "Want this country first? Hold OK and move it up", HintPlace.UnderGrid)
                                 GroupMode.Language -> Hints.offer(context, "section_language", "Want this language first? Hold OK and move it up", HintPlace.UnderGrid)
                                 else -> Hints.offer(context, "section_list", "Prefer this section higher? Hold OK and arrange the list your way", HintPlace.UnderGrid)
@@ -1155,7 +1153,7 @@ private fun LiveContent(
                     atEnd = false, pin = null, question = null,
                     onPinSubmit = {}, onPinCancel = {}, onQuestionCancel = {},
                     onDismiss = { menuFor = null }, onIdle = { menuFor = null }, options = null,
-                    menu = CardMenu(t(picked.title), listOfNotNull(Triple("Move section", "move", "move").takeIf { mode != GroupMode.Enhanced }, Triple("Hide this section", "hide", "hide")), rowBounds[picked.token]) { id ->
+                    menu = CardMenu(t(picked.title), listOf(Triple("Move section", "move", "move"), Triple("Hide this section", "hide", "hide")), rowBounds[picked.token]) { id ->
                         menuFor = null
                         if (id == "move") { draft = sections; moving = picked.token }
                         else model.hideSection(mode.key, picked.token)
@@ -3326,7 +3324,6 @@ private fun SettingsContent(
                                 for (choice in pair) {
                                     ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f)) { model.setGroupMode(choice.key) }
                                 }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                     }

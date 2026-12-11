@@ -2,9 +2,6 @@ package com.streamtv.ui
 
 import androidx.compose.ui.Modifier
 import com.streamtv.data.Channel
-import com.streamtv.data.DefaultClassificationRegistry
-import com.streamtv.data.PlaylistClassifier
-import com.streamtv.data.SourceGroupRef
 import com.streamtv.data.detectedLanguage
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,9 +17,7 @@ enum class GroupMode(val key: String, val label: String, val heading: String) {
     Provider("provider", "Provider", "BY PROVIDER"),
     Language("language", "Language", "BY LANGUAGE"),
     Country("country", "Country", "BY COUNTRY"),
-    Genre("genre", "Genre", "BY GENRE"),
-    /** Countries as in "Country", with the packages kept whole: those of no country first (owner, 11 Dec). */
-    Enhanced("enhanced", "Enhanced", "ENHANCED");
+    Genre("genre", "Genre", "BY GENRE");
 
     companion object {
         fun of(key: String) = entries.firstOrNull { it.key == key } ?: Provider
@@ -33,13 +28,7 @@ enum class GroupMode(val key: String, val label: String, val heading: String) {
 class ChannelSection(
     val token: String, val title: String, val channels: List<Channel>, val flag: String? = null,
     /** For a provider's category: the one country it is for, when that is known ("FR ⚡ CINEMA": FR). */
-    val country: String? = null,
-    /** "Enhanced": the package this entry belongs to (its id), */
-    val brand: String? = null,
-    /** the country whose entry it sits under (a package of that country; its channels are in that entry too), */
-    val within: String? = null,
-    /** and the heading it is folded under. */
-    val fold: String? = null
+    val country: String? = null
 )
 
 /**
@@ -86,84 +75,9 @@ fun channelSections(live: List<Channel>, mode: GroupMode, appLanguage: String): 
         for (channel in live) for (genre in genresOf(channel)) byGenre.getOrPut(genre) { mutableListOf() } += channel
         (Genres.map { it.first } + "Other").mapNotNull { name -> byGenre[name]?.let { ChannelSection("__genre:$name", name, it) } }
     }
-    GroupMode.Enhanced -> enhancedSections(live, appLanguage)
 }
-
-/**
- * The entries of "Enhanced", flat ([byPackage] folds them): the categories of a package that names no
- * country (beIN, OSN), in the provider's order; then the countries as "Country" lists them, each
- * followed by its own packages; then the other categories that name no country.
- */
-private fun enhancedSections(live: List<Channel>, appLanguage: String): List<ChannelSection> {
-    val shownIn = Locale.forLanguageTag(appLanguage)
-    val groups = live.groupBy { it.group.ifBlank { "Other" } }
-    val titles = groups.keys.zip(sectionTitles(groups.keys.toList(), appLanguage)).toMap()
-    val byCategory = categoryCountries(groups.keys)
-    val brands = groups.keys.associateWith { brandOf(it) }
-    val whole = groups.keys.filter { brands[it] != null && byCategory[it].isNullOrEmpty() }.toSet()
-    val packages = groups.filterKeys { it in whole }.map { (group, list) -> ChannelSection(group, titles.getValue(group), list, brand = brands[group]) }
-    val rest = live.filter { it.group.ifBlank { "Other" } !in whole }
-    val byCountry = ranked(rest, { code -> CountryLanguage[code].let { if (it == appLanguage) 0 else if (it == "ar") 1 else 2 } }) { countriesOf(it, byCategory) }
-    val countries = byCountry.filter { it.first != OTHER }.flatMap { (code, list) ->
-        val own = LinkedHashMap<String, MutableList<Channel>>()
-        for (channel in list) brands[channel.group.ifBlank { "Other" }]?.let { own.getOrPut(it) { mutableListOf() } += channel }
-        listOf(ChannelSection("__country:$code", countryName(code, shownIn), list, flag = code)) +
-            own.map { (brand, channels) -> ChannelSection("__country:$code:$brand", brandName(brand), channels, brand = brand, within = code) }
-    }
-    val unplaced = byCountry.firstOrNull { it.first == OTHER }?.second.orEmpty().groupBy { it.group.ifBlank { "Other" } }
-    val others = groups.keys.mapNotNull { group -> unplaced[group]?.let { ChannelSection(group, titles.getValue(group), it) } }
-    return packages + countries + others
-}
-
-/**
- * [enhancedSections] folded: a package with several categories under its name, countries under their
- * region with their packages after them, and the rest under "Other". Hidden entries are simply absent.
- */
-fun byPackage(sections: List<ChannelSection>): Pair<List<ChannelSection>, Map<String, String>> {
-    val packages = sections.filter { it.brand != null && it.within == null }.groupBy { it.brand!! }
-    val (regional, regionHeads) = byRegion(sections.filter { it.flag != null })
-    val within = sections.filter { it.within != null }.groupBy { it.within!! }
-    val others = sections.filter { it.flag == null && it.brand == null }
-    val out = ArrayList<ChannelSection>(sections.size)
-    val heads = HashMap<String, String>()
-    for ((brand, list) in packages) {
-        if (list.size < 2) { out += list; continue }
-        val name = brandName(brand)
-        heads[list.first().token] = name
-        out += list.map { it.folded(name) }
-    }
-    var region = ""
-    for (country in regional) {
-        regionHeads[country.token]?.let { region = it; heads[country.token] = it }
-        out += country.folded(region)
-        out += within[country.flag].orEmpty().map { it.folded(region) }
-    }
-    others.firstOrNull()?.let { heads[it.token] = "Other" }
-    out += others.map { it.folded("Other") }
-    return out to heads
-}
-
-private fun ChannelSection.folded(under: String) = ChannelSection(token, title, channels, flag, country, brand, within, under)
-
-/** Package names not written as their id with a capital. */
-private val BrandNames = mapOf(
-    "bein" to "beIN", "osn" to "OSN", "mbc" to "MBC", "stc" to "STC", "tod" to "TOD", "art" to "ART", "rtl" to "RTL",
-    "hbo" to "HBO", "wwe" to "WWE", "dazn" to "DAZN", "viu" to "VIU", "iqiyi" to "iQIYI", "adtv" to "ADTV",
-    "alkass" to "Al Kass", "aljazeera" to "Al Jazeera", "almajd" to "Al Majd", "amazon" to "Amazon Prime",
-    "apple" to "Apple TV", "blutv" to "Blu TV", "noorplay" to "Noor Play", "hilalplay" to "Hilal Play", "watchit" to "Watch It"
-)
-
-private fun brandName(id: String) = BrandNames[id] ?: id.replaceFirstChar { it.uppercase() }
 
 private const val OTHER = "zz"
-
-// "Enhanced" only: which package a category belongs to. A playlist's few hundred categories are each read once.
-private val groupClassifier by lazy { PlaylistClassifier(DefaultClassificationRegistry.registry) }
-private val groupBrandCache = java.util.concurrent.ConcurrentHashMap<String, String>()
-
-private fun brandOf(group: String): String? =
-    groupBrandCache.getOrPut(group) { groupClassifier.classify(SourceGroupRef(group, group, 0)).providers.firstOrNull()?.id.orEmpty() }
-        .ifEmpty { null }
 
 private fun ranked(live: List<Channel>, rank: (String) -> Int, keys: (Channel) -> Set<String>): List<Pair<String, List<Channel>>> {
     val groups = HashMap<String, MutableList<Channel>>()
@@ -531,7 +445,6 @@ fun regionsOf(sections: List<ChannelSection>, heads: Map<String, String>): Map<S
     var current: String? = null
     var currentCountry: String? = null
     for (section in sections) {
-        section.fold?.let { result[section.token] = it; continue }
         heads[section.token]?.let { current = it; currentCountry = section.country }
         val placed = section.flag != null || (section.token.startsWith("__lang:") && section.token != "__lang:$OTHER") ||
             (section.country != null && section.country == currentCountry)

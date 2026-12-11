@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 11 Dec (49) — Owner: cancel "Enhanced". The mode is removed; the side list is exactly as in (46). The classifier
+  files stay in `data/`, used by nothing. A saved "enhanced" choice falls back to "Provider".
 - 11 Dec (48) — Owner: "put everything back as it was, keep your update". The wiring of PR #16 into "Provider" and
   "Country" is reverted (provider order again, countries as before); the classifier only serves "Enhanced". Open PR #17
   builds on the reverted wiring: do not merge it.
