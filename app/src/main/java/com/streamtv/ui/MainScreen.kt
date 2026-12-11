@@ -2221,10 +2221,9 @@ private fun PosterCard(
             Spacer(Modifier.height(7.dp))
             val lines = remember(channel.name) { posterTitle(channel.name).split('\n') }
             // One name takes up to two lines; of two names each keeps its own line.
-            // A second line starts where the first did, on the side the name's language starts (owner, 9 Dec: Arabic
-            // names ran from the left, "أطفال" under the end of "شهادة معاملة").
+            // Every line in the middle under its poster (owner, 11 Dec).
             for (line in lines) Text(line, Modifier.fillMaxWidth(), color = if (focused) White else White.copy(alpha = .78f), fontSize = 14.sp,
-                fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, textAlign = TextAlign.Start,
+                fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, textAlign = TextAlign.Center,
                 style = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Content),
                 maxLines = 3 - lines.size, minLines = 3 - lines.size, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
         }
