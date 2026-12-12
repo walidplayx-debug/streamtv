@@ -140,7 +140,7 @@ fun Modifier.pageBackdrop(): Modifier = drawBehind { Backdrops.draw(this, Backdr
  */
 object Backdrops {
     /** Their names in Settings, in this order. */
-    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Coffee", "Dusk", "Clouds", "Steel")
+    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Coffee", "Dusk", "Clouds", "Steel", "Aurora", "Facets")
     val count = names.size
     var chosen by mutableIntStateOf(0)
 
@@ -192,6 +192,35 @@ object Backdrops {
             6 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
             // Calm steel blue, darker at the edges.
             7 -> lit(Color(0xFF45566E), Color(0xFF3A495E), Color(0xFF232C38))
+            // Aurora (12 Dec, a kind not there before): soft slanted bands of teal and violet light over deep navy.
+            8 -> {
+                drawRect(Color(0xFF0B1220))
+                drawRect(Brush.linearGradient(
+                    0f to Color.Transparent, .26f to Color(0xFF2BB3A6).copy(alpha = .32f), .40f to Color.Transparent,
+                    .56f to Color(0xFF7B5CD6).copy(alpha = .28f), .72f to Color.Transparent,
+                    start = Offset(0f, 0f), end = Offset(size.width, size.height)
+                ))
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .35f))))
+            }
+            // Facets (12 Dec): large charcoal triangles in close greys, like a cut stone; still.
+            9 -> {
+                val shades = listOf(Color(0xFF23252A), Color(0xFF27292F), Color(0xFF2B2E34), Color(0xFF2F3238), Color(0xFF33363D))
+                val cols = 5; val rows = 3
+                val w = size.width / cols; val h = size.height / rows
+                for (r in 0 until rows) for (c in 0 until cols) {
+                    val x = c * w; val y = r * h
+                    // Each cell cut corner to corner, the cut turning every other cell.
+                    val flip = (r + c) % 2 == 0
+                    drawPath(Path().apply {
+                        moveTo(x, y); lineTo(x + w, y); lineTo(if (flip) x else x + w, y + h); close()
+                    }, shades[(r * 3 + c * 2) % shades.size])
+                    drawPath(Path().apply {
+                        moveTo(x, y + h); lineTo(x + w, y + h); lineTo(if (flip) x + w else x, y); close()
+                    }, shades[(r * 3 + c * 2 + 2) % shades.size])
+                }
+                drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = .05f), Color.Transparent),
+                    center = Offset(size.width * .5f, size.height * .4f), radius = size.width * .6f))
+            }
             else -> lit(Color(0xFF555558), Color(0xFF3A3A3D), Color(0xFF242426))
         }
     }
