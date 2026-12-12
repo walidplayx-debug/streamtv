@@ -349,6 +349,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var closeCard by remember { mutableStateOf(false) }
     if (closeCard && prompt == null) SideEffect { closeCard = false; if (!state.playing) returnKey = backTo(optionsFor?.key); optionsFor = null }
     val cardChannel = if (closeCard && prompt == null) null else optionsFor
+    SideEffect { OptionsMark.key = cardChannel?.key }
     val onLiveList = !state.playing && state.tab == "Live TV"
     // On Live TV and Search (not over the video) the options take the side panel's place, in the same glass (owner, 7 Dec).
     val inPanel = !state.playing && (state.tab == "Live TV" || state.tab == "Search")
@@ -2804,9 +2805,9 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
                 focused -> ActivePalette.current.tileFocused
                 else -> ActivePalette.current.tile
             }))
-            // No white frame. The focused tile also takes a green ring (owner, 12 Dec: size alone was hard to see from the
-            // sofa); not while arranging Favourites, where the focused tile wiggles without a frame.
-            .then(if (focused && ring) Modifier.border(3.dp, FocusBrush, RoundedCornerShape(10.dp))
+            // No white frame. Only the tile whose options are open (long OK) takes the green ring, so it is clear which channel
+            // they change (owner, 12 Dec: a ring on every focused tile was not liked); never while arranging Favourites.
+            .then(if (ring && OptionsMark.key == channel.key) Modifier.border(3.dp, FocusBrush, RoundedCornerShape(10.dp))
                 else Modifier.border(1.dp, White.copy(alpha = if (light) (if (focused) .30f else .18f) else if (focused) .16f else .07f), RoundedCornerShape(10.dp)))
             .onFocusChanged {
                 focused = it.isFocused
@@ -2881,6 +2882,9 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         }
     }
 }
+
+/** The channel whose options are open (long OK); its tile keeps the green ring meanwhile (owner, 12 Dec). */
+private object OptionsMark { var key by mutableStateOf<String?>(null) }
 
 /** A favourite's mark: a star engraved into the tile itself, nothing laid over it. */
 @Composable

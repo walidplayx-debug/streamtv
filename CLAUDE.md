@@ -39,7 +39,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing".
   The "STV" wordmark in the corner stays as it is.
 - **Focus colour:** always green, medium (the Appearance section was removed on 5 Dec); text on a
-  light focus is dark. The focused channel tile has a green ring (owner, 12 Dec), none while arranging Favourites. The open tab or list entry, when not focused: a faint flat fill, no glass, no frame.
+  light focus is dark. Only the channel whose options are open (long OK) has a green ring (owner, 12 Dec: a ring on every focused tile was dropped), none while arranging Favourites. The open tab or list entry, when not focused: a faint flat fill, no glass, no frame.
   The open tab in the panel, when focused: grows a little on a shadow, no frame (owner, 7 Dec).
 - **The glass panel and its tab squares stay as they are**; error and option cards keep their
   style. When asked to change these, change size or spacing, not the style.

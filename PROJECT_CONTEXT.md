@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (63) — Owner: the green ring on every focused tile is gone (he did not like it); only the channel whose options
+  are open (long OK) shows it while they are open, so he sees which channel they change (`OptionsMark` in `MainScreen.kt`).
+  Not seen on the TV.
 - 12 Dec (62) — Owner's six pictures: a tile without a logo writes some names anew (`nameFace` / `FaceLines` in
   `ChannelLogo.kt`, tested in `NameFaceTest`): two long English words, grey over white from the left ("Rashid" /
   "Almajed"); two words, Arabic or one under 4 letters, one line in the middle ("راشد الماجد", "Sky عربية", "BBC News");
