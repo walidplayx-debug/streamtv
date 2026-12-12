@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (69) — (1) Back from a channel near a long list's end, the grid opened past its last row and slid back
+  (owner's video): `restoreStartIndex` caps the opening row at the last five rows (`RestoreStartTest`). (2) Player bar:
+  EPG always last at the edge, sound then subtitles appear to its left as the stream reports them, so it never moves.
+  Neither seen on the TV.
 - 12 Dec (68) — Owner saw the grey info bar on the TV and liked it; then: no "More" button (options stay on a held OK),
   EPG first, then sound, then CC; the bar 5% shorter (`fillMaxWidth(.6175f)`); the pills' marks dimmed (.78); the
   progress line a little toward the buttons. A channel with no buttons leaves the right side empty: owner said it does

@@ -184,9 +184,10 @@ fun PlayerScreen(
         channelGuide(channel, programs).filter { it.endEpochMillis > guideOpenedAt }
     }
     // Sound, subtitles and the TV guide appear only when the channel provides them.
-    // The guide first, then sound and subtitles; no "More" (owner, 12 Dec: the options stay on a held OK).
-    val trackButtons = listOfNotNull("guide".takeIf { guide.isNotEmpty() }, "audio".takeIf { liveSounds.size > 1 },
-        "subtitles".takeIf { liveSubtitles.isNotEmpty() })
+    // The guide always last, at the bar's edge; sound and subtitles, which come from the stream a moment later, appear
+    // beside it without moving it (owner, 12 Dec). No "More": the options stay on a held OK.
+    val trackButtons = listOfNotNull("subtitles".takeIf { liveSubtitles.isNotEmpty() }, "audio".takeIf { liveSounds.size > 1 },
+        "guide".takeIf { guide.isNotEmpty() })
     // Where each icon sits across the screen, so its menu opens right above it.
     val trackButtonX = remember { mutableStateMapOf<String, Float>() }
     // The button under the remote (-1: none), and the menu open above them ("audio", "subtitles" or null).
@@ -738,7 +739,7 @@ fun PlayerScreen(
         ) {
             // The owner's grey card (12 Dec, from a picture he chose): flat grey, 25% see-through, soft corners, a thin
             // rim lighter below; the number alone in green, a thin line, the name and what is on; on the right the
-            // buttons as grey pills of one size, the guide first.
+            // buttons as grey pills of one size, the guide at the edge.
             val shape = RoundedCornerShape(20.dp)
             val card = Modifier.fillMaxSize()
                 .clip(shape)
@@ -780,7 +781,7 @@ fun PlayerScreen(
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                // The guide, then sound and subtitles with the language in use.
+                // Subtitles and sound with the language in use, then the guide at the edge.
                 trackButtons.forEachIndexed { index, name ->
                     val lit = trackButton == index || trackMenu == name
                     // A grey pill, its marks a little dimmed (owner, 12 Dec: they glared); under the remote white with dark marks.
