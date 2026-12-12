@@ -18,6 +18,12 @@ class RegionTest {
         assertNull(regionOf(null))
     }
 
+    // Western Sahara sat alone under "More countries" (owner, 12 Dec): every country has its region.
+    @Test fun everyCountryHasARegion() {
+        assertEquals("Arab countries", regionOf("EH"))
+        assertEquals(emptyList<String>(), java.util.Locale.getISOCountries().filter { it != "AQ" && regionOf(it) == null })
+    }
+
     @Test fun regionsFollowTheirFirstCountryAndKeepTheOrderWithin() {
         val (list, heads) = byRegion(listOf(country("GB"), country("SA"), country("FR"), country("EG"), other))
         assertEquals(listOf("GB", "FR", "SA", "EG", "Other"), list.map { it.title })

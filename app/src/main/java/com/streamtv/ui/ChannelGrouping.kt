@@ -455,12 +455,12 @@ fun CountryFlag(code: String, modifier: Modifier = Modifier) {
 }
 
 private val Regions: List<Pair<String, Set<String>>> = listOf(
-    "Arab countries" to "SA AE IQ LB PS QA JO EG SY KW MA TN DZ LY YE OM BH SD MR SO DJ KM",
-    "Europe" to "GB IE FR DE IT ES PT NL BE LU CH AT LI MC SM VA AD MT GR CY TR AL MK RS ME BA HR SI HU CZ SK PL RO BG MD UA BY RU LT LV EE FI SE NO DK IS FO XK GE AM AZ GI IM JE GG AX",
-    "Americas" to "US CA MX GT BZ SV HN NI CR PA CU DO HT JM PR TT BB BS AG DM GD KN LC VC AW CW SX BQ VG VI KY BM TC GP MQ GF CO VE EC PE BO CL AR UY PY BR SR GY FK",
+    "Arab countries" to "SA AE IQ LB PS QA JO EG SY KW MA TN DZ LY YE OM BH SD MR SO DJ KM EH",
+    "Europe" to "GB IE FR DE IT ES PT NL BE LU CH AT LI MC SM VA AD MT GR CY TR AL MK RS ME BA HR SI HU CZ SK PL RO BG MD UA BY RU LT LV EE FI SE NO DK IS FO XK GE AM AZ GI IM JE GG AX SJ",
+    "Americas" to "US CA MX GT BZ SV HN NI CR PA CU DO HT JM PR TT BB BS AG DM GD KN LC VC AW CW SX BQ VG VI KY BM TC GP MQ GF CO VE EC PE BO CL AR UY PY BR SR GY FK GL PM BL MF AI MS GS",
     "Asia" to "CN HK MO TW JP KR KP MN IN PK BD LK NP BT MV AF IR IL KZ UZ TM KG TJ TH VN LA KH MM MY SG ID PH BN TL",
-    "Africa" to "NG GH KE ZA ET TZ UG RW BI CD CG CM CI SN ML BF NE TD CF GA GQ GN GW SL LR TG BJ GM CV ST AO ZM ZW MW MZ MG MU SC NA BW LS SZ ER SS RE YT",
-    "Oceania" to "AU NZ FJ PG WS TO VU SB KI NR TV PF NC GU FM MH PW AS CK"
+    "Africa" to "NG GH KE ZA ET TZ UG RW BI CD CG CM CI SN ML BF NE TD CF GA GQ GN GW SL LR TG BJ GM CV ST AO ZM ZW MW MZ MG MU SC NA BW LS SZ ER SS RE YT SH IO TF BV",
+    "Oceania" to "AU NZ FJ PG WS TO VU SB KI NR TV PF NC GU FM MH PW AS CK CC CX NF NU PN TK WF MP UM HM"
 ).map { (name, codes) -> name to codes.split(' ').toSet() }
 
 /** The world region of a country code, for the headings of the country list (unknown codes: null). */
