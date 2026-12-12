@@ -288,7 +288,9 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         SingleFieldScreen(
             title = "Rename channel", hint = "Channel name", initial = target.name, pin = false, error = null, saveLabel = "Save",
             onSave = { name -> model.renameChannel(target, name); renaming = null },
-            onCancel = { renaming = null }
+            onCancel = { renaming = null },
+            // Only for a channel renamed before (owner, 12 Dec); an empty name did the same, unseen.
+            onOriginal = if (target.key in state.names) ({ model.renameChannel(target, ""); renaming = null }) else null
         )
         return
     }

@@ -461,7 +461,9 @@ private fun serve(client: java.net.Socket, into: java.io.File, progress: (Long) 
 @Composable
 fun SingleFieldScreen(
     title: String, hint: String, initial: String, pin: Boolean, error: String?, saveLabel: String,
-    onSave: (String) -> Unit, onCancel: () -> Unit
+    onSave: (String) -> Unit, onCancel: () -> Unit,
+    /** When given, an "Original name" button puts the playlist's own name back (a channel renamed before). */
+    onOriginal: (() -> Unit)? = null
 ) {
     var value by remember { mutableStateOf(initial) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -499,6 +501,7 @@ fun SingleFieldScreen(
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 EntryButton(saveLabel, primary = true, modifier = Modifier.focusRequester(saveButton)) { keyboard?.hide(); onSave(value) }
+                if (onOriginal != null) EntryButton("Original name") { keyboard?.hide(); onOriginal() }
                 EntryButton("Cancel") { keyboard?.hide(); onCancel() }
                 error?.let { Text(t(it), color = Color(0xFFFF8B7B), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
