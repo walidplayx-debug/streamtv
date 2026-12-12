@@ -2831,7 +2831,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         val small = mark != null && !channel.logo.isNullOrBlank() && labelWidth > roomWidth
         if (small && mark != null) {
             ChannelLogo(
-                name, channel.logo, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 8.dp).width(44.dp).height(28.dp),
+                name, channel.logo, Modifier.align(Alignment.TopStart).padding(start = if (quality != null) 36.dp else 10.dp, top = 8.dp).width(44.dp).height(28.dp),
                 fontSize = 12.sp, corner = 4.dp, placeholder = Brush.linearGradient(channelGradient(channel.name)), onNeedsLight = { light = it }
             )
             Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 40.dp, bottom = 6.dp)) {
@@ -2854,8 +2854,8 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         if (mark != null) SportLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 6.dp).height(22.dp))
         }
         // The same channel in another quality: a small badge in the corner where reading starts
-        // (top left, top right in Arabic), beside the small picture when there is one; the star keeps the other one.
-        if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = if (small) 60.dp else 6.dp))
+        // (top left, top right in Arabic), always there (owner, 12 Dec): a small picture moves over for it; the star keeps the other one.
+        if (quality != null) QualityBadge(quality, Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 6.dp))
         if (favorite) FavoriteStar(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 7.dp).size(17.dp))
         }
         // A locked channel: a black veil over the whole tile (the logo shows faintly through it)
