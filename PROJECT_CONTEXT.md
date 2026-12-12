@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (57) — Owner: the player's channel list and info bar are **back as they were** before (56): notes (3) and (4)
+  below are undone. Do not bring them back unasked.
 - 12 Dec (56) — Owner's five notes, none seen on the TV yet: (1) By country, opening a region also chooses its first
   country (the tiles showed the old list). (2) Every country code has a region (`everyCountryHasARegion`); Western Sahara
   is under Arab countries. (3) The player's channel list has the side panel's size and place (305 × 472 dp). (4) The
