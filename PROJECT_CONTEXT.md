@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (67) — Live player info bar redesigned from pictures the owner chose (grey card): flat grey 25% see-through
+  (`BarGrey`), 20 dp corners, thin rim lighter below; the number alone in green, a thin line, the name and what is on now
+  (the group without a guide) with its progress line; no logo; on the right grey pills of one size (sound + language,
+  CC + language, EPG) and "More" (•••, the channel's options, as a held OK) always last at the edge, alone when nothing
+  else. Still ×0.9. The sound/subtitle/guide menus take the same grey card. Not seen on the TV.
 - 12 Dec (66) — Owner chose to keep the live player's info bar as it is (several redesigns shown in pictures, all
   dropped: do not bring them back unasked), only: drawn 10% smaller (shrunk whole, `graphicsLayer` .9 from the bottom
   centre), and the side panel's glass (`PanelGlass` +10% opacity, `PanelShine`, `PanelEdge`). Not seen on the TV.

@@ -184,8 +184,9 @@ fun PlayerScreen(
         channelGuide(channel, programs).filter { it.endEpochMillis > guideOpenedAt }
     }
     // Sound, subtitles and the TV guide appear only when the channel provides them.
+    // "More" (the channel's options, as a held OK) is always there, last; alone when there is nothing else (owner, 12 Dec).
     val trackButtons = listOfNotNull("audio".takeIf { liveSounds.size > 1 }, "subtitles".takeIf { liveSubtitles.isNotEmpty() },
-        "guide".takeIf { guide.isNotEmpty() })
+        "guide".takeIf { guide.isNotEmpty() }, "more")
     // Where each icon sits across the screen, so its menu opens right above it.
     val trackButtonX = remember { mutableStateMapOf<String, Float>() }
     // The button under the remote (-1: none), and the menu open above them ("audio", "subtitles" or null).
@@ -582,6 +583,9 @@ fun PlayerScreen(
                             val step = if ((event.key == Key.DirectionRight) != rtl) 1 else -1
                             trackButton = (trackButton + step).coerceIn(0, (trackButtons.size - 1).coerceAtLeast(0))
                         }
+                        ok && first && trackButtons.getOrNull(trackButton) == "more" -> {
+                            trackButton = -1; overlayState = OverlayState.None; onOptions()
+                        }
                         ok && first -> trackButtons.getOrNull(trackButton)?.let { name ->
                             pressedButton = name
                             trackMenu = name
@@ -735,98 +739,81 @@ fun PlayerScreen(
             exit = fadeOut(animationSpec = tween(220)) +
                 slideOutVertically(animationSpec = tween(220)) { it / 3 }
         ) {
+            // The owner's grey card (12 Dec, from a picture he chose): flat grey, 25% see-through, soft corners, a thin
+            // rim lighter below; the number alone in green, a thin line, the name and what is on; on the right the
+            // buttons as grey pills of one size, "More" always last at the edge (alone when there is nothing else).
+            val shape = RoundedCornerShape(20.dp)
             val card = Modifier.fillMaxSize()
-                .clip(RoundedCornerShape(28.dp))
-                // The side panel's glass (owner, 12 Dec), 10% less see-through than the panel's own over the picture.
-                .background(PanelGlass.copy(alpha = PanelGlass.alpha + .10f)).background(PanelShine)
-                .border(1.dp, PanelEdge, RoundedCornerShape(28.dp))
-                .padding(horizontal = 20.dp)
+                .clip(shape)
+                .background(BarGrey)
+                .border(1.dp, Brush.verticalGradient(listOf(PlayerWhite.copy(alpha = .10f), PlayerWhite.copy(alpha = .22f))), shape)
+                .padding(horizontal = 16.dp)
             Row(card, verticalAlignment = Alignment.CenterVertically) {
-                // "Ch" centred over the number; a longer number widens the column smoothly.
-                Column(
-                    // Room for three digits, so the bar keeps still while zapping; only a fourth widens it.
-                    Modifier.widthIn(min = 64.dp).animateContentSize(spring(dampingRatio = .85f, stiffness = 420f)),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("Ch", color = PlayerMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-                        style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
-                    Spacer(Modifier.height(4.dp))
-                    // The number in the red of the logo's S: a touch of colour in the bar.
-                    Text((currentChannelIndex + 1).toString(), color = ActivePalette.current.number, fontSize = 30.sp,
-                        lineHeight = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-                        // Digits have no tails: without the font's spare room above and below, "Ch" and the number sit in the middle of the bar.
+                // Room for three digits, so the bar keeps still while zapping; only a fourth widens it.
+                Box(Modifier.widthIn(min = 44.dp).animateContentSize(spring(dampingRatio = .85f, stiffness = 420f)), contentAlignment = Alignment.Center) {
+                    Text((currentChannelIndex + 1).toString(), color = ActivePalette.current.number, fontSize = 26.sp,
+                        lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                         style = androidx.compose.ui.text.TextStyle(
                             fontFeatureSettings = "tnum",
-                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
-                            lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
-                                androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
-                            )
+                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)
                         ))
                 }
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.width(1.dp).height(34.dp).background(PlayerWhite.copy(alpha = .16f)))
                 Spacer(Modifier.width(14.dp))
-                Box(Modifier.width(1.dp).height(46.dp).background(PlayerWhite.copy(alpha = .22f)))
-                Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                     // The provider's decoration left out ("SY : Syria TV 4K" -> "Syria TV 4K", "سوريا ➤ Syria" -> one half).
                     val language = LocalAppLanguage.current
-                    Text(channelDisplayName(tidyName(channel.name, language)), color = PlayerWhite, fontSize = 18.sp,
+                    Text(channelDisplayName(tidyName(channel.name, language)), color = PlayerWhite, fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    // The group (and the quality, when both fit), never wider than its room; the buttons
-                    // follow it a short, fixed step away.
-                    Text(barLabel(tidyName(channel.group, language), channelQuality(channel.name)), Modifier.widthIn(max = BarLabelWidth),
-                        color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.width(10.dp))
-                    // "More" in its fixed place, then sound and subtitles with the language in use, then the guide.
-                    trackButtons.forEachIndexed { index, name ->
-                        val lit = trackButton == index || trackMenu == name
-                        // Quiet until the remote comes: dimmer marks and a fainter frame.
-                        val ink = if (lit) ActivePalette.current.onLit else PlayerMuted.copy(alpha = .65f)
-                        val code = when (name) {
-                            // Off: the icon alone, as subtitles are mostly off.
-                            "subtitles" -> if (subtitlesShown) liveSubtitles.indexOfFirst { it.isSelected }.let { trackCode(liveSubtitles.getOrNull(it), it) } else ""
-                            "audio" -> liveSounds.indexOfFirst { it.isSelected }.let { trackCode(liveSounds.getOrNull(it), it) }
-                            else -> ""
-                        }
-                        if (index > 0) Spacer(Modifier.width(8.dp))
-                        // Every button the same size in the same thin frame, its content in the middle; under
-                        // the remote the frame itself fills (nothing outside it) and grows 5%, and sinks
-                        // for a moment when pressed.
-                        val scale by animateFloatAsState(if (pressedButton == name) .95f else if (trackButton == index) 1.05f else 1f,
-                            spring(stiffness = 500f), label = "barButton")
-                        Row(
-                            Modifier.onGloballyPositioned { val x = it.positionInRoot().x + it.size.width / 2f; if (trackButtonX[name] != x) trackButtonX[name] = x }
-                                .graphicsLayer { scaleX = scale; scaleY = scale }
-                                .size(width = BarButtonWidth, height = 20.dp).clip(RoundedCornerShape(4.dp))
-                                .background(if (lit) ActivePalette.current.lit else Color.Transparent)
-                                .border(.75.dp, ink.copy(alpha = if (lit) .45f else .22f), RoundedCornerShape(4.dp)),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            when (name) {
-                                "guide" -> BarLetters("EPG", ink)
-                                "subtitles" -> BarLetters("CC", ink)
-                                // Smaller beside a language, so both fit the button.
-                                else -> TrackGlyph(name, ink, if (code.isNotEmpty()) 13.dp else 16.dp)
+                        // What is on now; without a guide, the group (and the quality) as before.
+                        Text(current?.title ?: barLabel(tidyName(channel.group, language), channelQuality(channel.name)),
+                            Modifier.widthIn(max = BarLabelWidth), color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // How far the programme on now has gone: a thin line of fixed length. Without a guide, nothing.
+                        if (current != null) {
+                            val progress = ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
+                                (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
+                            Spacer(Modifier.width(14.dp))
+                            Box(Modifier.width(BarProgressWidth).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
+                                Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
                             }
-                            if (code.isNotEmpty()) Text(code, Modifier.padding(start = 3.dp), color = ink, fontSize = 11.sp, lineHeight = 11.sp, maxLines = 1,
-                                style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
                         }
-                    }
-                    // How far the programme on now has gone: a thin, faint line of fixed length, always
-                    // the same distance after the last button. Without a guide, nothing.
-                    if (current != null) {
-                        val progress = ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
-                            (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
-                        Spacer(Modifier.width(14.dp))
-                        Box(Modifier.width(BarProgressWidth).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
-                            Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
-                        }
-                    }
                     }
                 }
-                Spacer(Modifier.width(14.dp))
-                ChannelLogo(channel.name, channel.logo, Modifier.size(width = 64.dp, height = 44.dp), fontSize = 18.sp)
+                Spacer(Modifier.width(12.dp))
+                // Sound and subtitles with the language in use, the guide, then "More" at the edge.
+                trackButtons.forEachIndexed { index, name ->
+                    val lit = trackButton == index || trackMenu == name
+                    // A grey pill; under the remote it turns white with dark marks.
+                    val ink = if (lit) BarInk else PlayerWhite
+                    val code = when (name) {
+                        // Off: the icon alone, as subtitles are mostly off.
+                        "subtitles" -> if (subtitlesShown) liveSubtitles.indexOfFirst { it.isSelected }.let { trackCode(liveSubtitles.getOrNull(it), it) } else ""
+                        "audio" -> liveSounds.indexOfFirst { it.isSelected }.let { trackCode(liveSounds.getOrNull(it), it) }
+                        else -> ""
+                    }
+                    if (index > 0) Spacer(Modifier.width(6.dp))
+                    val scale by animateFloatAsState(if (pressedButton == name) .95f else 1f, spring(stiffness = 500f), label = "barButton")
+                    Row(
+                        Modifier.onGloballyPositioned { val x = it.positionInRoot().x + it.size.width / 2f; if (trackButtonX[name] != x) trackButtonX[name] = x }
+                            .graphicsLayer { scaleX = scale; scaleY = scale }
+                            .size(width = BarButtonWidth, height = 30.dp).clip(CircleShape)
+                            .background(if (lit) PlayerWhite else PlayerWhite.copy(alpha = .12f)),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        when (name) {
+                            "guide" -> BarLetters("EPG", ink)
+                            "subtitles" -> BarLetters("CC", ink)
+                            // Smaller beside a language, so both fit the pill.
+                            else -> TrackGlyph(name, ink, if (code.isNotEmpty()) 13.dp else 16.dp)
+                        }
+                        if (code.isNotEmpty()) Text(code, Modifier.padding(start = 4.dp), color = ink, fontSize = 12.sp, lineHeight = 12.sp,
+                            fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
+                    }
+                }
             }
         }
 
@@ -1175,7 +1162,10 @@ private val GuideWheelRow = 34.dp
 
 /** The most room of the group under the channel's name, every button's size, and the length of the programme line. */
 private val BarLabelWidth = 110.dp
-private val BarButtonWidth = 40.dp
+private val BarButtonWidth = 58.dp
+/** The info bar's grey, 25% see-through (owner, 12 Dec), and the marks on a pill under the remote. */
+private val BarGrey = Color(0xBF202022)
+private val BarInk = Color(0xFF1A1A1C)
 private val BarProgressWidth = 80.dp
 
 /** A bar mark made of letters ("EPG", "CC"), drawn inside the button's frame. */
@@ -1239,8 +1229,9 @@ private fun TrackWheel(title: String, rows: List<MenuRow>, focused: Int) {
     val shift by animateDpAsState(TrackWheelRow * (visible / 2 - focused).coerceIn(visible - rows.size, 0), tween(160), label = "trackWheel")
     Column(
         Modifier.width(TrackWheelWidth).clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(Color(0xE626282D), Color(0xE6101115), Color(0xE6222429))))
-            .border(1.dp, PlayerWhite.copy(alpha = .16f), RoundedCornerShape(20.dp))
+            // The info bar's grey card (owner, 12 Dec).
+            .background(BarGrey)
+            .border(1.dp, Brush.verticalGradient(listOf(PlayerWhite.copy(alpha = .10f), PlayerWhite.copy(alpha = .22f))), RoundedCornerShape(20.dp))
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -1282,8 +1273,9 @@ private fun GuideWheel(programs: List<EpgProgram>, focused: Int, reminded: Set<L
     CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
     Column(
         Modifier.width(GuideWheelWidth).clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(Color(0xE626282D), Color(0xE6101115), Color(0xE6222429))))
-            .border(1.dp, PlayerWhite.copy(alpha = .16f), RoundedCornerShape(20.dp))
+            // The info bar's grey card (owner, 12 Dec).
+            .background(BarGrey)
+            .border(1.dp, Brush.verticalGradient(listOf(PlayerWhite.copy(alpha = .10f), PlayerWhite.copy(alpha = .22f))), RoundedCornerShape(20.dp))
             .padding(vertical = 8.dp)
     ) {
         Text(t("TV guide"), Modifier.align(Alignment.CenterHorizontally), color = PlayerMuted, fontSize = 11.sp, maxLines = 1)
