@@ -1083,6 +1083,9 @@ private fun LiveContent(
                             onFocus = { focusedSection[0] = shown.indexOf(item) }
                         ) {
                             model.setOpenRegion(if (open) "" else region)
+                            // By country: the tiles show the region's first country at once, so going into them
+                            // does not fall back to Favorites (owner, 12 Dec).
+                            if (!open && mode == GroupMode.Country) model.setSearchQuery(item.token)
                             // Opened: straight to its first country, without a jump through the list; the
                             // region's heading sits at the top, its countries under it (owner, 6 Dec).
                             if (!open) listScope.launch {
