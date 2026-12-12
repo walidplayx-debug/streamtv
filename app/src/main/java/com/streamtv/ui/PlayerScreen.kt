@@ -96,6 +96,8 @@ private val PlayerMuted get() = ActivePalette.current.overlayMuted
 private val PlayerGlass get() = ActivePalette.current.panel
 private val PlayerGlassBorder = Color(0x33FFFFFF)
 private const val InfoBarMillis = 4000L
+/** On the bar's small buttons or their menu, left alone this long, the bar closes. */
+private const val TrackIdleMillis = 10_000L
 /** With a guide, the info bar turns over to its back after this long. */
 private const val ListIdleMillis = 8000L
 private const val StallMillis = 15000L
@@ -467,12 +469,12 @@ fun PlayerScreen(
             if (overlayState == OverlayState.InfoBar) .30f else .27f
         )
     }
-    // The bar stays up while the remote is on the sound/subtitle buttons or their menu.
+    // On the small buttons or their menu the bar stays longer, and goes with them after 10 s without a key (owner, 12 Dec).
     val onTrackButtons = trackButton >= 0 || trackMenu != null
     LaunchedEffect(overlayState, infoBarTick, onTrackButtons) {
-        if (overlayState == OverlayState.InfoBar && !onTrackButtons) {
-            delay(InfoBarMillis)
-            if (overlayState == OverlayState.InfoBar) overlayState = OverlayState.None
+        if (overlayState == OverlayState.InfoBar) {
+            delay(if (onTrackButtons) TrackIdleMillis else InfoBarMillis)
+            if (overlayState == OverlayState.InfoBar) { trackButton = -1; trackMenu = null; overlayState = OverlayState.None }
         }
     }
     // The list stays open after choosing a channel and closes only when left alone for a while.
@@ -560,6 +562,7 @@ fun PlayerScreen(
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 if (listOpen) listTick++
                 // On the sound/subtitle buttons or their menu, the keys move there (Back goes through back()).
+                if (onTrackButtons) infoBarTick++
                 if (event.key != Key.Back && onTrackButtons) {
                     val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
                     val first = event.nativeKeyEvent.repeatCount == 0
