@@ -86,6 +86,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntOffset
@@ -190,6 +191,8 @@ fun PlayerScreen(
         "guide".takeIf { guide.isNotEmpty() })
     // Where each icon sits across the screen, so its menu opens right above it.
     val trackButtonX = remember { mutableStateMapOf<String, Float>() }
+    // The info bar's left and right edges across the screen: its menus open flush with its end (owner, 12 Dec).
+    var barEdges by remember { mutableStateOf(0f to 0f) }
     // The button under the remote (-1: none), and the menu open above them ("audio", "subtitles" or null).
     var trackButton by remember { mutableIntStateOf(-1) }
     // The button just pressed with OK, sunk for a moment.
@@ -742,6 +745,7 @@ fun PlayerScreen(
             // buttons as grey pills of one size, the guide at the edge.
             val shape = RoundedCornerShape(20.dp)
             val card = Modifier.fillMaxSize()
+                .onGloballyPositioned { val b = it.boundsInRoot(); if (barEdges != b.left to b.right) barEdges = b.left to b.right }
                 .clip(shape)
                 .background(BarGrey)
                 .border(1.dp, Brush.verticalGradient(listOf(PlayerWhite.copy(alpha = .10f), PlayerWhite.copy(alpha = .22f))), shape)
@@ -824,7 +828,8 @@ fun PlayerScreen(
         AnimatedVisibility(
             visible = overlayState == OverlayState.InfoBar && trackMenu != null,
             modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.BottomLeft).padding(bottom = 112.dp)
-                .absoluteOffset { IntOffset(((trackButtonX[shown[0]] ?: 0f) - wheelHalf).roundToInt().coerceAtLeast(0), 0) },
+                // Flush with the bar's end, where EPG sits (its left end in Arabic), instead of centred on the button.
+                .absoluteOffset { IntOffset((if (rtl) barEdges.first else barEdges.second - 2 * wheelHalf).roundToInt().coerceAtLeast(0), 0) },
             enter = fadeIn(tween(160)), exit = fadeOut(tween(140))
         ) {
             val language = LocalAppLanguage.current
@@ -1162,8 +1167,8 @@ private val GuideWheelRow = 34.dp
 /** The most room of the group under the channel's name, every button's size, and the length of the programme line. */
 private val BarLabelWidth = 110.dp
 private val BarButtonWidth = 58.dp
-/** The info bar's grey, 25% see-through (owner, 12 Dec), and the marks on a pill under the remote. */
-private val BarGrey = Color(0xBF202022)
+/** The info bar's grey, 15% see-through (owner, 12 Dec: 25% was too clear), and the marks on a pill under the remote. */
+private val BarGrey = Color(0xD9202022)
 private val BarInk = Color(0xFF1A1A1C)
 private val BarProgressWidth = 80.dp
 
