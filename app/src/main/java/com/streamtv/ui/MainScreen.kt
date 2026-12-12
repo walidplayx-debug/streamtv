@@ -2448,6 +2448,17 @@ private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusReque
     }
 }
 
+/**
+ * The first tile in view when the grid opens back from channel [index]: its row second from the top, as the glide
+ * would put it, but never past the last [rows] rows (owner, 12 Dec: near the end the grid opened over empty room,
+ * then slid back). A list that fits in view, or no tile, starts at the top.
+ */
+internal fun restoreStartIndex(index: Int, size: Int, columns: Int, rows: Int = 5): Int {
+    if (index < 0 || size <= columns * rows) return 0
+    val lastTop = ((size + columns - 1) / columns - rows).coerceAtLeast(0)
+    return ((index / columns - 1).coerceAtLeast(0)).coerceAtMost(lastTop) * columns
+}
+
 /** How many tiles fit in a row of the channel grid, as last measured (a grid shown again starts from it). */
 private object GridColumns { var last = 4 }
 
@@ -2494,7 +2505,7 @@ private fun ChannelGrid(
     val restoreIndex = remember(channels, restoreKey) { if (restoreKey == null) -1 else channels.indexOfFirst { it.key == restoreKey } }
     // Back from a channel, the grid opens with that tile's row already where the glide would put it
     // (the second row), so nothing slides after the screen is shown.
-    val startRow = if (restoreIndex >= 0 && channels.size > GridColumns.last * 5) (restoreIndex - restoreIndex % GridColumns.last - GridColumns.last).coerceAtLeast(0) else 0
+    val startRow = restoreStartIndex(restoreIndex, channels.size, GridColumns.last)
     val topRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.roundToPx() }
     val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = startRow, initialFirstVisibleItemScrollOffset = if (startRow > 0) topRoom else 0)
     SideEffect {
