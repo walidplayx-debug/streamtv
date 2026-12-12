@@ -102,7 +102,8 @@ fun HintOverlay() {
                 .padding(
                     // Above the player's channel bar, or beside the side list (which is on the start side).
                     bottom = if (Hints.place == HintPlace.AboveBar) 116.dp else 34.dp,
-                    start = if (Hints.place == HintPlace.UnderGrid) 310.dp else 0.dp,
+                    // Clear of the side panel (about 341 dp wide since 12 Dec): it touched the panel's edge (owner, 12 Dec).
+                    start = if (Hints.place == HintPlace.UnderGrid) 360.dp else 0.dp,
                     end = if (Hints.place == HintPlace.UnderGrid) 40.dp else 0.dp
                 )
                 .focusRequester(focus).focusable()

@@ -576,9 +576,10 @@ fun VodPlayerScreen(
                 exit = fadeOut(tween(280))
             ) {
                 Box(Modifier.fillMaxSize()) {
+                    // Taller and deeper (owner, 12 Dec): on a bright scene, a letterboxed film's title and bar were hard to read.
                     Box(
-                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.45f)
-                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000), Color(0xD9000000))))
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.55f)
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000), Color(0xE6000000))))
                     )
                     Column(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth()

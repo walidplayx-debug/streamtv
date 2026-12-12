@@ -116,6 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (61) — Owner approved the six fixes of the UI review (before/after pictures sent in chat, from the emulator):
+  (1) the focused channel tile has a green ring (3 dp, focus green; none while arranging Favourites), and the
+  under-grid tip starts 360 dp from the start side, clear of the panel; (2) Down from the Movies/Series tab goes to
+  the open section (`TabDown`; it stayed on the tab); (3) on a title page the line over the similar posters says
+  "Similar" until the remote is on a poster (it named the first poster); (4) the film player's bottom fade is taller and
+  deeper; (5) Settings › Playlist: Edit is a small button inside the playlist row, and M3U/Xtream/File/Phone/Reload sit
+  in one frame; (6) Search with nothing typed: an icon and "Start typing to search" in the middle; the field's
+  placeholder is brighter while focused. Seen on the emulator after the build (see below), not yet on the TV.
 - 12 Dec (60) — Owner: a general pass (bugs, smoothness, clean code). A big file import wrote the screen's state from a
   background thread and could drop a change made meanwhile (a favourite, a hidden channel): now `_state.update`. Removed
   dead code: `StackRow` (unused), a second "move" icon that never drew, two checks that were always true. Nothing changes

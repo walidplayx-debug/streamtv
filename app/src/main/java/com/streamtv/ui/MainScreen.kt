@@ -580,6 +580,8 @@ private class Tabs(val tab: String, val move: TabMove, val onSelect: (String) ->
 private class TabMove(var now: String) { var before = now; var at = 0L; var refocus = false }
 private val LocalTabs = staticCompositionLocalOf<Tabs?> { null }
 private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings")
+/** Where Down from the tabs goes on a page that names one (Movies, Series: the open section); null: the nearest below. */
+private object TabDown { var target: FocusRequester? = null }
 
 /**
  * A page's side panel (owner, 7 Dec): black glass with a soft shine from its top corner, the tabs at
@@ -653,6 +655,11 @@ private fun TabStrip() {
     var onTabs by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().height(36.dp).onFocusChanged { onTabs = it.hasFocus; tabs.onFocus(it.hasFocus) }
+            // Down from Movies or Series stayed on the tab (seen on the emulator, 12 Dec): it goes to the open section.
+            .onPreviewKeyEvent { event ->
+                event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown &&
+                    TabDown.target?.let { runCatching { it.requestFocus() }.isSuccess } == true
+            }
             // Coming in from anywhere lands on the open tab, not the nearest square (owner, 8 Dec: Settings or Search lit
             // beside the open one); Left and Right stop at the row's ends, only Down leaves it.
             .focusProperties {
@@ -1413,6 +1420,7 @@ private fun LibraryContent(
         fun Modifier.centred(key: String) = onFocusChanged { if (it.hasFocus) centreKey = key }
         // The entry whose titles the grid shows (Action, Top rated…): Back from a poster comes back to it.
         val chosenFocus = remember { FocusRequester() }
+        DisposableEffect(chosenFocus) { TabDown.target = chosenFocus; onDispose { if (TabDown.target === chosenFocus) TabDown.target = null } }
         val menuScope = rememberCoroutineScope()
         val shelfFocus = remember { HashMap<String, FocusRequester>() }
         val shelfBack = remember { booleanArrayOf(false) }
@@ -1592,6 +1600,8 @@ private fun PosterGrid(
     onBack: (() -> Boolean)? = null,
     /** The poster under the remote, named in the side panel instead of a line above the grid. */
     onFocusTitle: ((Channel) -> Unit)? = null,
+    /** The line above the grid while the remote is not on a poster (the title page: "Similar"). */
+    idleHeading: String? = null,
     onOpen: (Channel) -> Unit
 ) {
     val backArmed = remember { booleanArrayOf(false) }
@@ -1637,12 +1647,14 @@ private fun PosterGrid(
             // The title under the remote, named once above the grid: the posters carry no names,
             // so twice as many fit on the screen.
             val current = remember(titles, focusedKey) { titles.firstOrNull { it.key == focusedKey } ?: titles.first() }
+            var inGrid by remember { mutableStateOf(false) }
             if (onFocusTitle != null) LaunchedEffect(current) { onFocusTitle(current) }
             if (onFocusTitle == null) Row(Modifier.fillMaxWidth().height(38.dp).padding(start = 12.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Name and group share the room before the count; a short name used to leave a gap at
                 // the row's end and pull the count inwards.
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(posterTitle(current.name).replace("\n", " · "), Modifier.weight(1f, fill = false), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                // Away from the posters (on Play), the line said the first poster's name as if it were chosen (owner, 12 Dec).
+                Text(if (idleHeading != null && !inGrid) t(idleHeading) else posterTitle(current.name).replace("\n", " · "), Modifier.weight(1f, fill = false), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(12.dp))
                 val saved = positions[current.key]
@@ -1670,7 +1682,7 @@ private fun PosterGrid(
                     // Four posters a row, each with its name under it (owner, 7 Dec: "simple").
                     columns = GridCells.Fixed(PosterColumns),
                     state = gridState,
-                    modifier = Modifier.fillMaxSize().focusProperties {
+                    modifier = Modifier.fillMaxSize().onFocusChanged { inGrid = it.hasFocus }.focusProperties {
                         enter = { direction ->
                             if (direction == FocusDirection.Left || direction == FocusDirection.Right) topRowInView()
                             else focusedKey?.let { posterFocus[it] } ?: FocusRequester.Default
@@ -1838,7 +1850,7 @@ private fun TitleDetails(
         // the scroll bar and ▲ CH ▼ as on the Movies page (owner, 8 Dec: rows cut at the top, names left over them).
         val others = remember(parts, more) { parts + more }
         if (others.isNotEmpty()) Box(Modifier.weight(1f).fillMaxHeight()) {
-            PosterGrid(others, "page:" + item.key, state.favorites, state.positions, restoreKey = null, onRestored = {}, onOpen = onOpen)
+            PosterGrid(others, "page:" + item.key, state.favorites, state.positions, restoreKey = null, onRestored = {}, idleHeading = "Similar", onOpen = onOpen)
         }
     }
 }
@@ -2733,7 +2745,7 @@ private fun ChannelGrid(
                 CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outside) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
-                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle.value } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) })
+                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle.value } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }, ring = wiggle == null)
                 }
             }
         }
@@ -2770,7 +2782,7 @@ private fun ChannelKeyHint(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, locked: Boolean = false) {
+private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, locked: Boolean = false, ring: Boolean = true) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -2792,8 +2804,10 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
                 focused -> ActivePalette.current.tileFocused
                 else -> ActivePalette.current.tile
             }))
-            // No white frame: the tile is picked out by its size and its lighter face.
-            .border(1.dp, White.copy(alpha = if (light) (if (focused) .30f else .18f) else if (focused) .16f else .07f), RoundedCornerShape(10.dp))
+            // No white frame. The focused tile also takes a green ring (owner, 12 Dec: size alone was hard to see from the
+            // sofa); not while arranging Favourites, where the focused tile wiggles without a frame.
+            .then(if (focused && ring) Modifier.border(3.dp, FocusBrush, RoundedCornerShape(10.dp))
+                else Modifier.border(1.dp, White.copy(alpha = if (light) (if (focused) .30f else .18f) else if (focused) .16f else .07f), RoundedCornerShape(10.dp)))
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) {
@@ -3012,7 +3026,7 @@ private fun SearchContent(
                     } else {
                         Text(
                             if (text.isEmpty()) t("Search channels") else text, Modifier.weight(1f),
-                            color = (if (barFocused) OnFocus else White).copy(alpha = if (text.isEmpty()) .6f else 1f), fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            color = (if (barFocused) OnFocus else White).copy(alpha = if (text.isEmpty()) (if (barFocused) .85f else .6f) else 1f), fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -3052,9 +3066,14 @@ private fun SearchContent(
         }) {
             // Channels as tiles, then films and series as posters of a middle size, each under its own heading (owner, 8 Dec).
             val total = found.channels.size + found.movies.size + found.series.size
-            if (total == 0) Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
-                Text(if (q.isNotEmpty()) "0 ${t("results")}" else t("Start typing to search"), color = Muted, fontSize = 16.sp, maxLines = 1)
+            // Nothing yet: said once in the middle of the empty room, not small in its corner (owner, 12 Dec).
+            if (total == 0) Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Box(Modifier.size(56.dp).clip(CircleShape).background(White.copy(alpha = .08f)), contentAlignment = Alignment.Center) {
+                    Image(rememberVectorPainter(remember { tabIcon("Search") }), contentDescription = null, modifier = Modifier.size(26.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(if (q.isNotEmpty()) "0 ${t("results")}" else t("Start typing to search"), color = White.copy(alpha = .9f), fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
             // A new search starts at the top.
             else key(q) { SearchResults(found, state, restoreKey, onRestored, onOptions, onOpenTitle) { channel ->
@@ -3322,9 +3341,11 @@ private fun SettingsContent(
                         Text(t("Add a playlist"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
                     }
+                    // The five sit together in one frame, as the tab squares do in the panel (owner, 12 Dec).
                     Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        Modifier.fillMaxWidth().background(White.copy(alpha = .04f), RoundedCornerShape(18.dp))
+                            .border(1.dp, White.copy(alpha = .10f), RoundedCornerShape(18.dp)).padding(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FocusPill("M3U", false, Modifier.weight(1f)) { if (!state.loading) onEntry("playlist") }
@@ -3595,10 +3616,12 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
     var focused by remember { mutableStateOf(false) }
     var editFocused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onOpen)
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Edit sits inside the playlist's own row, a small button at its end (owner, 12 Dec: outside it, it read as stray text).
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(44.dp).clip(RoundedCornerShape(14.dp))
+        .background(White.copy(alpha = if (active) .12f else .07f)), verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
-                .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (active) .12f else .07f)))
+                .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(Color.Transparent))
                 .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -3611,15 +3634,15 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             // The playing list's channel counts, at the far end of the row.
             detail?.let { Text(it, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        Spacer(Modifier.width(4.dp))
-        // Edit: rename, change the link or remove this playlist. A word at the row's end, lit under the remote.
+        // Edit: rename, change the link or remove this playlist. A small button at the row's end, lit under the remote.
         Box(
-            editModifier.fillMaxHeight().clip(RoundedCornerShape(14.dp)).background(if (editFocused) ActivePalette.current.lit else Color.Transparent)
+            editModifier.padding(5.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+                .background(if (editFocused) ActivePalette.current.lit else White.copy(alpha = .10f))
                 .onFocusChanged { editFocused = it.isFocused }.clickable(onClick = onEdit)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(t("Edit"), color = if (editFocused) OnFocus else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(t("Edit"), color = if (editFocused) OnFocus else White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
