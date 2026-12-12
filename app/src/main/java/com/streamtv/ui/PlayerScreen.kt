@@ -154,6 +154,9 @@ fun PlayerScreen(
     }
     var buffering by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
+    // Whether this channel has shown a picture since it was opened: opening gets ten seconds
+    // to answer (below); a channel that already played keeps the patient reconnects.
+    var played by remember { mutableStateOf(false) }
     var audioWarning by remember { mutableStateOf(false) }
     var autoRetries by remember { mutableIntStateOf(0) }
     var overlayState by remember { mutableStateOf(OverlayState.InfoBar) }
@@ -323,6 +326,7 @@ fun PlayerScreen(
     LaunchedEffect(channel.url) {
         retryJob[0]?.cancel()
         failed = false
+        played = false
         audioWarning = false
         liveSounds = emptyList(); liveTextTracks = emptyList(); captionsSeen = false
         trackButton = -1; trackMenu = null
@@ -371,7 +375,7 @@ fun PlayerScreen(
                 when (playbackState) {
                     Player.STATE_BUFFERING -> buffering = true
                     Player.STATE_READY -> {
-                        buffering = false; failed = false; autoRetries = 0
+                        buffering = false; failed = false; autoRetries = 0; played = true
                         val hasAudio = player.currentTracks.groups.any { it.type == C.TRACK_TYPE_AUDIO }
                         if (!hasAudio) audioWarning = true
                     }
@@ -412,6 +416,20 @@ fun PlayerScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // Opening a channel: ten seconds to show a picture, then the card says it does not answer
+    // instead of the spinner turning for the better part of a minute (owner, 12 Dec). The retries
+    // above still run inside those ten seconds; a channel that already played is not on this clock.
+    LaunchedEffect(channel.url, failed) {
+        if (!played && !failed) {
+            delay(10_000)
+            if (!played) {
+                retryJob[0]?.cancel()
+                player.stop()
+                buffering = false
+                failed = true
+            }
+        }
     }
     // A stream that buffers forever is treated like a broken one.
     LaunchedEffect(player, channel.url, buffering, failed, autoRetries) {
