@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (71) — Player bar, owner's photo: the programme's progress line moved from beside "what is on" to under the
+  buttons, as wide as them edge to edge (only EPG: as wide as EPG; the owner did not answer that question). OK on the
+  bar now lands on the button at the edge (EPG), not the first (CC). Not seen on the TV.
 - 12 Dec (70) — Player: the guide, sound and subtitle menus open flush with the info bar's end (where EPG sits; its
   left end in Arabic) instead of centred on the button, same size; bar and menus 15% see-through (`BarGrey`, was 25%).
   A logo in the bar was drawn (several places) and dropped by the owner. Not seen on the TV.

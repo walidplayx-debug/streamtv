@@ -555,8 +555,8 @@ fun PlayerScreen(
                             okShort[0] -> {
                                 okShort[0] = false
                                 // Short press only shows the info bar; favourites are in the hold-OK options.
-                                // With the bar already up, it goes to the sound/subtitle buttons above it.
-                                if (overlayState == OverlayState.InfoBar && trackButtons.isNotEmpty()) trackButton = 0 else showInfoBar()
+                                // With the bar already up, it goes to the buttons, on EPG at the edge first (owner, 12 Dec).
+                                if (overlayState == OverlayState.InfoBar && trackButtons.isNotEmpty()) trackButton = trackButtons.size - 1 else showInfoBar()
                                 true
                             }
                             else -> false
@@ -768,23 +768,14 @@ fun PlayerScreen(
                     val language = LocalAppLanguage.current
                     Text(channelDisplayName(tidyName(channel.name, language)), color = PlayerWhite, fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        // What is on now; without a guide, the group (and the quality) as before.
-                        Text(current?.title ?: barLabel(tidyName(channel.group, language), channelQuality(channel.name)),
-                            Modifier.widthIn(max = BarLabelWidth), color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        // How far the programme on now has gone: a thin line of fixed length. Without a guide, nothing.
-                        if (current != null) {
-                            val progress = ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
-                                (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
-                            // A little toward the buttons (owner, 12 Dec), the same length.
-                            Spacer(Modifier.width(26.dp))
-                            Box(Modifier.width(BarProgressWidth).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
-                                Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
-                            }
-                        }
-                    }
+                    // What is on now; without a guide, the group (and the quality) as before.
+                    Text(current?.title ?: barLabel(tidyName(channel.group, language), channelQuality(channel.name)),
+                        Modifier.widthIn(max = BarLabelWidth), color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(12.dp))
+                // The buttons, and under them how far the programme on now has gone, edge to edge (owner, 12 Dec).
+                Column(Modifier.width(IntrinsicSize.Max)) {
+                Row {
                 // Subtitles and sound with the language in use, then the guide at the edge.
                 trackButtons.forEachIndexed { index, name ->
                     val lit = trackButton == index || trackMenu == name
@@ -816,6 +807,17 @@ fun PlayerScreen(
                             fontWeight = FontWeight.SemiBold, maxLines = 1,
                             style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
                     }
+                }
+                }
+                // Without a guide, nothing.
+                if (current != null) {
+                    val progress = ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
+                        (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
+                        Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
+                    }
+                }
                 }
             }
         }
@@ -1170,7 +1172,6 @@ private val BarButtonWidth = 58.dp
 /** The info bar's grey, 15% see-through (owner, 12 Dec: 25% was too clear), and the marks on a pill under the remote. */
 private val BarGrey = Color(0xD9202022)
 private val BarInk = Color(0xFF1A1A1C)
-private val BarProgressWidth = 80.dp
 
 /** A bar mark made of letters ("EPG", "CC"), drawn inside the button's frame. */
 @Composable
