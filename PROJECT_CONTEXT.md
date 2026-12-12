@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (68) — Owner saw the grey info bar on the TV and liked it; then: no "More" button (options stay on a held OK),
+  EPG first, then sound, then CC; the bar 5% shorter (`fillMaxWidth(.6175f)`); the pills' marks dimmed (.78); the
+  progress line a little toward the buttons. A channel with no buttons leaves the right side empty: owner said it does
+  not matter. Not seen on the TV.
 - 12 Dec (67) — Live player info bar redesigned from pictures the owner chose (grey card): flat grey 25% see-through
   (`BarGrey`), 20 dp corners, thin rim lighter below; the number alone in green, a thin line, the name and what is on now
   (the group without a guide) with its progress line; no logo; on the right grey pills of one size (sound + language,

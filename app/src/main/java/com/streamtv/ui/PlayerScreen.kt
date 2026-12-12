@@ -184,9 +184,9 @@ fun PlayerScreen(
         channelGuide(channel, programs).filter { it.endEpochMillis > guideOpenedAt }
     }
     // Sound, subtitles and the TV guide appear only when the channel provides them.
-    // "More" (the channel's options, as a held OK) is always there, last; alone when there is nothing else (owner, 12 Dec).
-    val trackButtons = listOfNotNull("audio".takeIf { liveSounds.size > 1 }, "subtitles".takeIf { liveSubtitles.isNotEmpty() },
-        "guide".takeIf { guide.isNotEmpty() }, "more")
+    // The guide first, then sound and subtitles; no "More" (owner, 12 Dec: the options stay on a held OK).
+    val trackButtons = listOfNotNull("guide".takeIf { guide.isNotEmpty() }, "audio".takeIf { liveSounds.size > 1 },
+        "subtitles".takeIf { liveSubtitles.isNotEmpty() })
     // Where each icon sits across the screen, so its menu opens right above it.
     val trackButtonX = remember { mutableStateMapOf<String, Float>() }
     // The button under the remote (-1: none), and the menu open above them ("audio", "subtitles" or null).
@@ -583,9 +583,6 @@ fun PlayerScreen(
                             val step = if ((event.key == Key.DirectionRight) != rtl) 1 else -1
                             trackButton = (trackButton + step).coerceIn(0, (trackButtons.size - 1).coerceAtLeast(0))
                         }
-                        ok && first && trackButtons.getOrNull(trackButton) == "more" -> {
-                            trackButton = -1; overlayState = OverlayState.None; onOptions()
-                        }
                         ok && first -> trackButtons.getOrNull(trackButton)?.let { name ->
                             pressedButton = name
                             trackMenu = name
@@ -731,8 +728,8 @@ fun PlayerScreen(
         // guide is behind its "EPG" button (a list above the bar), so the bar itself never turns over.
         if (overlayState != OverlayState.ChannelList) AnimatedVisibility(
             visible = overlayState == OverlayState.InfoBar,
-            // Drawn 10% smaller, all of it shrunk together, nothing cut; still 32 dp off the bottom (owner, 12 Dec).
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp).fillMaxWidth(.65f).height(72.dp)
+            // Drawn 10% smaller, all of it shrunk together, nothing cut; still 32 dp off the bottom; 5% shorter since (owner, 12 Dec).
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp).fillMaxWidth(.6175f).height(72.dp)
                 .graphicsLayer { scaleX = .9f; scaleY = .9f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) },
             enter = fadeIn(animationSpec = tween(260)) +
                 slideInVertically(animationSpec = spring(dampingRatio = .82f, stiffness = 360f)) { it / 2 },
@@ -741,7 +738,7 @@ fun PlayerScreen(
         ) {
             // The owner's grey card (12 Dec, from a picture he chose): flat grey, 25% see-through, soft corners, a thin
             // rim lighter below; the number alone in green, a thin line, the name and what is on; on the right the
-            // buttons as grey pills of one size, "More" always last at the edge (alone when there is nothing else).
+            // buttons as grey pills of one size, the guide first.
             val shape = RoundedCornerShape(20.dp)
             val card = Modifier.fillMaxSize()
                 .clip(shape)
@@ -774,7 +771,8 @@ fun PlayerScreen(
                         if (current != null) {
                             val progress = ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
                                 (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
-                            Spacer(Modifier.width(14.dp))
+                            // A little toward the buttons (owner, 12 Dec), the same length.
+                            Spacer(Modifier.width(26.dp))
                             Box(Modifier.width(BarProgressWidth).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
                                 Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
                             }
@@ -782,11 +780,11 @@ fun PlayerScreen(
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                // Sound and subtitles with the language in use, the guide, then "More" at the edge.
+                // The guide, then sound and subtitles with the language in use.
                 trackButtons.forEachIndexed { index, name ->
                     val lit = trackButton == index || trackMenu == name
-                    // A grey pill; under the remote it turns white with dark marks.
-                    val ink = if (lit) BarInk else PlayerWhite
+                    // A grey pill, its marks a little dimmed (owner, 12 Dec: they glared); under the remote white with dark marks.
+                    val ink = if (lit) BarInk else PlayerWhite.copy(alpha = .78f)
                     val code = when (name) {
                         // Off: the icon alone, as subtitles are mostly off.
                         "subtitles" -> if (subtitlesShown) liveSubtitles.indexOfFirst { it.isSelected }.let { trackCode(liveSubtitles.getOrNull(it), it) } else ""
