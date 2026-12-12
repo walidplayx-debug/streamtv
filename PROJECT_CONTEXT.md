@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (58) — Owner's photos: (1) the HD/SD badge is always in the tile's first corner; a shared provider picture moves
+  beside it. (2) By country, "Other" shows no count. (3) The side panel is 12 dp wider toward the screen's edge (all
+  pages); its height and its side by the tiles are unchanged. Not seen on the TV.
 - 12 Dec (57) — Owner: the player's channel list and info bar are **back as they were** before (56): notes (3) and (4)
   below are undone. Do not bring them back unasked.
 - 12 Dec (56) — Owner's five notes, none seen on the TV yet: (1) By country, opening a region also chooses its first
