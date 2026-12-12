@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (64) — Owner's five notes, none seen on the TV: (1) the live player's bar, on its small buttons or their menu,
+  closes after 10 s without a key (`TrackIdleMillis`; was: until Back). (2) Settings › Playlist: Reset order in the middle
+  under the four choices, smaller, fainter frame (`WhiteButton(quiet)`). (3) Rename channel: "Original name" button for a
+  renamed channel. (4) Backgrounds: Aurora (teal/violet slanted bands on navy) and Facets (charcoal triangles), 10 in all.
+  (5) Search with nothing typed: the latest 8 channels, 4 films, 4 series only. Player bar redesign: pictures sent
+  (two rounds, one in the side panel's style), owner dropped it — do not bring back unasked.
 - 12 Dec (63) — Owner: the green ring on every focused tile is gone (he did not like it); only the channel whose options
   are open (long OK) shows it while they are open, so he sees which channel they change (`OptionsMark` in `MainScreen.kt`).
   Not seen on the TV.
