@@ -126,7 +126,81 @@ fun ChannelLogo(
 private fun CategoryFace(name: String, @Suppress("UNUSED_PARAMETER") group: String, @Suppress("UNUSED_PARAMETER") compact: Boolean = false) {
     // No face of its own (owner, 8 Dec): the name is written on the tile itself, nearly edge to edge.
     Box(Modifier.fillMaxSize().padding(horizontal = 2.dp, vertical = 1.dp)) {
-        FittedName(cleanChannelName(name))
+        val clean = cleanChannelName(name)
+        val face = remember(clean) { nameFace(clean) }
+        if (face != null) FaceLines(face) else FittedName(clean)
+    }
+}
+
+/** A name written line by line: [grey] is the grey line, [small] lines are 3/4 of the others' size. */
+data class NameFace(val lines: List<String>, val grey: Int = -1, val small: Set<Int> = emptySet(), val centred: Boolean = true)
+
+/**
+ * The owner's pictures of 12 Dec, null for any other name (written as before): two long English words, the first grey
+ * over the second, from the left ("Rashid" / "Almajed"); two words, Arabic or one of them under 4 letters, one line in
+ * the middle ("راشد الماجد", "Sky عربية"); four Arabic pieces, two lines of two ("و" goes with the word after it);
+ * English words then an Arabic one, three lines in the middle, the first grey ("BBC" / "News" / "عربية").
+ */
+fun nameFace(name: String): NameFace? {
+    val words = name.split(' ').filter { it.isNotBlank() }
+    fun arabic(w: String) = w.any { it in '؀'..'ۿ' }
+    fun latin(w: String) = w.any { it in 'A'..'Z' || it in 'a'..'z' }
+    if (words.none(::latin) && words.any(::arabic)) {
+        val pieces = ArrayList<String>()
+        var and = ""
+        for (w in words) if (w == "و") and += "و " else { pieces += and + w; and = "" }
+        if (and.isNotEmpty()) return null
+        return when (pieces.size) {
+            2 -> NameFace(listOf(pieces.joinToString(" ")))
+            4 -> NameFace(listOf(pieces[0] + " " + pieces[1], pieces[2] + " " + pieces[3]))
+            else -> null
+        }
+    }
+    if (words.size == 2) return when {
+        words.any { it.length < 4 } || words.any(::arabic) -> NameFace(listOf(words.joinToString(" ")))
+        else -> NameFace(words, grey = 0, small = setOf(0), centred = false)
+    }
+    if (words.size >= 3 && arabic(words.last()) && words.dropLast(1).none(::arabic))
+        return NameFace(listOf(words[0], words.subList(1, words.size - 1).joinToString(" "), words.last()), grey = 0, small = setOf(0, 2))
+    return null
+}
+
+/** [NameFace] drawn at the largest size every line fits, the block in the tile's middle. */
+@Composable
+private fun FaceLines(face: NameFace) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val maxW = with(density) { maxWidth.toPx() }
+        val maxH = with(density) { maxHeight.toPx() }
+        fun sizeOf(i: Int, main: Float) = if (i in face.small) main * .75f else main
+        val fit = remember(face, maxW, maxH) {
+            var low = MinNameSize; var high = MaxNameSize
+            while (high - low > .5f) {
+                val mid = (low + high) / 2f
+                var h = 0
+                var fits = true
+                for (i in face.lines.indices) {
+                    val size = measurer.measure(face.lines[i], nameStyle(sizeOf(i, mid)), softWrap = false).size
+                    h += size.height
+                    if (size.width > maxW) fits = false
+                }
+                if (fits && h <= maxH) low = mid else high = mid
+            }
+            low
+        }
+        var size by remember(fit) { mutableStateOf(fit) }
+        val align = if (face.centred) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
+        val content = androidx.compose.ui.text.style.TextDirection.Content
+        Column(Modifier.fillMaxWidth()) {
+            for (i in face.lines.indices) {
+                Text(
+                    face.lines[i], Modifier.fillMaxWidth(), style = nameStyle(sizeOf(i, size)).copy(textDirection = content),
+                    color = if (i == face.grey) Color.White.copy(alpha = .65f) else Color.White, textAlign = align, maxLines = 1,
+                    softWrap = false, onTextLayout = { if (it.hasVisualOverflow && size > MinNameSize) size -= 1f }
+                )
+            }
+        }
     }
 }
 

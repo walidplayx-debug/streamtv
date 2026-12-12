@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (62) — Owner's six pictures: a tile without a logo writes some names anew (`nameFace` / `FaceLines` in
+  `ChannelLogo.kt`, tested in `NameFaceTest`): two long English words, grey over white from the left ("Rashid" /
+  "Almajed"); two words, Arabic or one under 4 letters, one line in the middle ("راشد الماجد", "Sky عربية", "BBC News");
+  four Arabic pieces, two lines of two ("و" goes with the next word); English then an Arabic word, three centred lines,
+  first grey ("BBC" / "News" / "عربية"). Every other name as before. Not seen on the TV.
 - 12 Dec (61) — Owner approved the six fixes of the UI review (before/after pictures sent in chat, from the emulator):
   (1) the focused channel tile has a green ring (3 dp, focus green; none while arranging Favourites), and the
   under-grid tip starts 360 dp from the start side, clear of the panel; (2) Down from the Movies/Series tab goes to
