@@ -731,9 +731,10 @@ fun PlayerScreen(
                 slideOutVertically(animationSpec = tween(220)) { it / 3 }
         ) {
             val card = Modifier.fillMaxSize()
-                .clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(Color(0xE626282D), Color(0xE6101115), Color(0xE6222429))))
-                .border(1.dp, PlayerWhite.copy(alpha = .16f), RoundedCornerShape(28.dp))
+                // Softer corners and see-through, as in the owner's reference photo (12 Dec): less in the way while zapping.
+                .clip(RoundedCornerShape(14.dp))
+                .background(Brush.linearGradient(listOf(Color(0xB326282D), Color(0xB3101115), Color(0xB3222429))))
+                .border(1.dp, PlayerWhite.copy(alpha = .16f), RoundedCornerShape(14.dp))
                 .padding(horizontal = 20.dp)
             Row(card, verticalAlignment = Alignment.CenterVertically) {
                 // "Ch" centred over the number; a longer number widens the column smoothly.
