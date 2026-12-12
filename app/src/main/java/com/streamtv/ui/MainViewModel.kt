@@ -488,7 +488,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferences.saveRecent(updated) }
     }
 
-    fun setPlaylistName(value: String) { _state.value = _state.value.copy(playlistName = value) }
     fun setError(value: String) { _state.value = _state.value.copy(error = value) }
     /** A file another app opened with STV ("Open with"): imported under the file's own name. */
     fun importOpened(uri: Uri) {
@@ -605,16 +604,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(epgUrl = "", programs = emptyList())
         viewModelScope.launch { preferences.saveEpg("") }
     }
-    fun savePlaylistEntry() {
-        val name = _state.value.playlistName.trim().ifBlank { "Playlist ${_state.value.playlists.size + 1}" }
-        val url = _state.value.playlistUrl.trim()
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    /**
+     * A new playlist by its address. It is saved, and takes over from the playing one, only once its channels
+     * have come in: one that does not work is not added (owner, 12 Dec).
+     */
+    fun addPlaylist(name: String, url: String) {
+        val value = url.trim()
+        if (!value.startsWith("http://") && !value.startsWith("https://")) {
             _state.value = _state.value.copy(error = "Enter a valid http(s) playlist URL")
             return
         }
-        val updated = (_state.value.playlists.filterNot { it.url == url } + PlaylistEntry(name, url))
-        _state.value = _state.value.copy(playlists = updated, playlistName = name)
-        viewModelScope.launch { preferences.savePlaylists(updated.map { "${it.name}\t${it.url}" }.toSet()) }
+        val shown = name.trim().ifBlank { "Playlist ${_state.value.playlists.size + 1}" }
+        loadPlaylist(value, openLive = true, adding = PlaylistEntry(shown, value))
     }
     /** A saved playlist under a new name; a blank name keeps the old one. */
     fun renamePlaylist(entry: PlaylistEntry, name: String) {
@@ -753,7 +754,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferences.saveLiveChoice(value) }
     }
     fun setOpenRegion(region: String) { _state.value = _state.value.copy(openRegion = region) }
-    fun setUrl(value: String) { _state.value = _state.value.copy(playlistUrl = value) }
     // Leaving a tab leaves its typed search behind: coming back to Search finds it clean.
     fun selectTab(value: String) {
         val now = _state.value
@@ -969,12 +969,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * An Xtream account arrives in two parts: its live channels first (seconds), then its movies
      * and series while the viewer can already watch, as the big IPTV apps do.
      */
-    fun loadPlaylist(urlOverride: String? = null, openLive: Boolean = false, quiet: Boolean = false) {
+    fun loadPlaylist(urlOverride: String? = null, openLive: Boolean = false, quiet: Boolean = false, adding: PlaylistEntry? = null) {
         val url = (urlOverride ?: _state.value.playlistUrl).trim()
         startPlaylistJob {
             if (!quiet) _state.value = _state.value.copy(loading = true, error = null)
             // An imported file is read again from the app's copy (it is the active playlist after a restart too).
-            runCatching { readChannels(url) }.onSuccess { first ->
+            runCatching { readChannels(url).also { require(adding == null || it.isNotEmpty()) } }.onSuccess { first ->
+                if (adding != null) {
+                    val updated = _state.value.playlists.filterNot { it.url == url } + adding
+                    _state.value = _state.value.copy(playlists = updated, playlistName = adding.name, playlistUrl = url)
+                    preferences.savePlaylists(updated.map { "${it.name}\t${it.url}" }.toSet())
+                }
                 // A guide that comes with the playlist (an Xtream account's own, or the one an M3U names
                 // in its first line) is used when no guide was set, as the big apps do.
                 val guide = XtreamAccount.from(url)?.guideUrl ?: M3uParser.lastGuideUrl
@@ -1007,7 +1012,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 preferences.saveCacheStamp(url)
             }.onFailure { e ->
                 if (e is CancellationException) throw e
-                if (!quiet) _state.value = _state.value.copy(loading = false, error = e.message ?: "Unable to load playlist")
+                val message = if (adding != null) "This playlist does not work, so it was not added" else e.message ?: "Unable to load playlist"
+                if (!quiet) _state.value = _state.value.copy(loading = false, error = message)
             }
         }
     }

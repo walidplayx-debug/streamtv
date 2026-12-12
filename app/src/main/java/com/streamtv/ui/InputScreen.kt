@@ -253,6 +253,31 @@ private fun localAddress(): String? = runCatching {
         .firstOrNull { !it.isLoopbackAddress && it is java.net.Inet4Address && it.isSiteLocalAddress }?.hostAddress
 }.getOrNull()
 
+/** The file types the TV's picker offers: playlists, and the untyped files download apps make of them. */
+internal val PlaylistFileTypes = arrayOf("audio/x-mpegurl", "audio/mpegurl", "application/x-mpegurl", "application/vnd.apple.mpegurl",
+    "video/x-mpegurl", "application/octet-stream", "text/plain")
+
+/** Only these files are taken from a phone (owner, 12 Dec). */
+internal fun playlistFileName(name: String): Boolean = name.lowercase().let { it.endsWith(".m3u") || it.endsWith(".m3u8") }
+
+/** True when the start of a file reads as a playlist. */
+internal fun looksLikePlaylist(start: String): Boolean = start.contains("#EXTM3U", true) || start.contains("#EXTINF", true)
+
+/** True when both IPv4 addresses are on the network of the first [prefix] bits. An odd prefix (some TVs) is not judged. */
+internal fun sameSubnet(a: ByteArray, b: ByteArray, prefix: Int): Boolean {
+    if (prefix !in 8..30) return true
+    if (a.size != 4 || b.size != 4) return false
+    fun bits(x: ByteArray) = x.fold(0) { all, byte -> (all shl 8) or (byte.toInt() and 0xff) }
+    return (bits(a) ushr (32 - prefix)) == (bits(b) ushr (32 - prefix))
+}
+
+/** True when [client] is on the TV's own network, the one [ip] is on. */
+private fun onHomeNetwork(client: java.net.InetAddress, ip: String): Boolean = runCatching {
+    val own = java.net.InetAddress.getByName(ip)
+    val prefix = java.net.NetworkInterface.getByInetAddress(own)?.interfaceAddresses?.firstOrNull { it.address == own }?.networkPrefixLength?.toInt() ?: 0
+    client.isSiteLocalAddress && sameSubnet(client.address, own.address, prefix)
+}.getOrDefault(true)
+
 /**
  * Send a playlist from a phone (owner, 8 Dec: TVs often have no file picker). While this screen is open the app
  * answers on the home network: the phone's browser opens the address shown and sends a file, an M3U link or an
@@ -281,7 +306,13 @@ fun PhoneSendScreen(onFile: (file: java.io.File, name: String) -> Unit, onLink: 
             // One request at a time: the page, then the file.
             while (!socket.isClosed) {
                 val client = runCatching { socket.accept() }.getOrNull() ?: break
-                val got = runCatching { client.use { serve(it, java.io.File(context.cacheDir, "phone-upload.m3u")) { bytes -> received = bytes; status = "Receiving…" } } }.getOrNull()
+                val got = runCatching {
+                    client.use {
+                        // A phone from another network is not answered.
+                        if (!onHomeNetwork(it.inetAddress, ip)) null
+                        else serve(it, java.io.File(context.cacheDir, "phone-upload.m3u")) { bytes -> received = bytes; status = "Receiving…" }
+                    }
+                }.getOrNull()
                 if (got != null) { runCatching { socket.close() }; return@withContext got }
             }
             null
@@ -341,18 +372,23 @@ h2{font-weight:600;margin:0 0 18px}.tabs{display:flex;gap:6px;background:#2a2a2e
 .tabs button.on{background:#21B482;color:#fff;font-weight:600}
 input{box-sizing:border-box;width:100%;margin:0 0 12px;padding:12px;border-radius:12px;border:1px solid #444;background:#111;color:#eee;font:inherit}
 input:focus{outline:none;border-color:#21B482}.go{width:100%;padding:14px;border:0;border-radius:12px;background:#21B482;color:#fff;font:600 18px system-ui,sans-serif}
-.p{display:none}.p.on{display:block}#m{margin-top:14px;color:#21B482;min-height:1.2em}
+.go:disabled{opacity:.4}.p{display:none}.p.on{display:block}#m{margin-top:14px;color:#21B482;min-height:1.2em}
 </style><body><h2>${tr("Send a playlist to STV")}</h2>
 <div class=tabs><button id=b0 class=on onclick="k(0)">${tr("File")}</button><button id=b1 onclick="k(1)">${tr("M3U link")}</button><button id=b2 onclick="k(2)">Xtream</button></div>
-<div id=p0 class="p on"><input type=file id=f></div>
+<div id=p0 class="p on"><input type=file id=f accept=".m3u,.m3u8,audio/x-mpegurl,audio/mpegurl,application/vnd.apple.mpegurl"></div>
 <div id=p1 class=p><input id=u type=url dir=ltr placeholder="${tr("Playlist address  https://…")}"><input id=n1 placeholder="${tr("Name (optional)")}"></div>
 <div id=p2 class=p><input id=sv type=url dir=ltr placeholder="${tr("Server  http://example.com:8080")}"><input id=us dir=ltr autocapitalize=off placeholder="${tr("Username")}"><input id=pw dir=ltr autocapitalize=off placeholder="${tr("Password")}"><input id=n2 placeholder="${tr("Name (optional)")}"></div>
-<button class=go onclick="s()">${tr("Send")}</button><p id=m></p>
+<button class=go id=go onclick="s()">${tr("Send")}</button><p id=m></p>
 <script>var c=0;function g(i){return document.getElementById(i)}
 function k(i){c=i;for(var j=0;j<3;j++){g('b'+j).className=j==i?'on':'';g('p'+j).className=j==i?'p on':'p'}g('m').textContent=''}
-function done(x){x.onload=function(){g('m').textContent='✓'};x.onerror=function(){g('m').textContent='✗'}}
+var busy=0,sent=0,lost=0,bad="${tr("Choose an .m3u or .m3u8 playlist file")}",gone="${tr("Disconnected. Use the same Wi-Fi as the TV.")}";
+function done(x){busy=1;x.onload=function(){busy=0;sent=x.status==200;g('m').textContent=sent?'✓':bad};x.onerror=function(){busy=0;g('m').textContent='✗'}}
+function link(ok){lost=ok?0:lost+1;g('go').disabled=lost>1;if(lost>1)g('m').textContent=gone;else if(ok&&g('m').textContent==gone)g('m').textContent=''}
+function ping(){if(sent)return;if(busy){setTimeout(ping,2000);return}var p=new XMLHttpRequest();p.open('GET','/ping?'+Date.now());p.timeout=4000;
+p.onloadend=function(){if(!busy&&!sent)link(p.status==200);setTimeout(ping,2000)};p.send()}
+ping()
 function s(){var m=g('m'),x=new XMLHttpRequest();
-if(c==0){var f=g('f').files[0];if(!f)return;x.open('POST','/upload?name='+encodeURIComponent(f.name));
+if(c==0){var f=g('f').files[0];if(!f)return;if(!/\.m3u8?$/i.test(f.name)){m.textContent=bad;return}x.open('POST','/upload?name='+encodeURIComponent(f.name));
 x.upload.onprogress=function(e){m.textContent=Math.round(e.loaded*100/e.total)+'%'};done(x);x.send(f);return}
 var b;if(c==1){var u=g('u').value.trim();if(!/^https?:\/\//i.test(u)){m.textContent="${tr("Enter a valid http(s) playlist URL")}";return}
 b='url='+encodeURIComponent(u)+'&name='+encodeURIComponent(g('n1').value.trim())}
@@ -366,6 +402,8 @@ x.open('POST','/link');x.setRequestHeader('Content-Type','application/x-www-form
  * itself) is written to [into]; or a POST /link with an M3U link or an Xtream login. [progress] hears the bytes written.
  */
 private fun serve(client: java.net.Socket, into: java.io.File, progress: (Long) -> Unit): PhoneSent? {
+    // A connection that says nothing must not hold up the next request.
+    client.soTimeout = 3_000
     val input = java.io.BufferedInputStream(client.getInputStream())
     // The request line and headers, up to the empty line; the body follows in the same stream.
     val head = StringBuilder()
@@ -373,15 +411,17 @@ private fun serve(client: java.net.Socket, into: java.io.File, progress: (Long) 
     val lines = head.lines()
     val target = lines.first().split(' ').getOrNull(1) ?: "/"
     val output = client.getOutputStream()
-    fun reply(body: String, type: String = "text/plain") {
+    fun reply(body: String, type: String = "text/plain", status: String = "200 OK") {
         val bytes = body.toByteArray()
-        output.write("HTTP/1.1 200 OK\r\nContent-Type: $type; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+        output.write("HTTP/1.1 $status\r\nContent-Type: $type; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
         output.write(bytes); output.flush()
     }
     // "ar-SA,ar;q=0.9,en;q=0.8" -> "ar", when the app has that language.
     val language = lines.firstOrNull { it.startsWith("accept-language:", true) }?.substringAfter(':')?.trim()?.take(2)?.lowercase()
         ?.takeIf { code -> AppLanguages.any { it.first == code } } ?: "en"
     val post = lines.first().startsWith("POST")
+    // The phone's page asks this every few seconds, to say when it can no longer reach the TV.
+    if (target.startsWith("/ping")) { reply("OK"); return null }
     if (!post || !(target.startsWith("/upload") || target.startsWith("/link"))) { reply(phonePage(language), "text/html"); return null }
     val length = lines.firstOrNull { it.startsWith("content-length:", true) }?.substringAfter(':')?.trim()?.toLongOrNull() ?: return null
     if (target.startsWith("/link")) {
@@ -397,6 +437,9 @@ private fun serve(client: java.net.Socket, into: java.io.File, progress: (Long) 
         return sent
     }
     val name = java.net.URLDecoder.decode(target.substringAfter("name=", "playlist"), "UTF-8")
+    fun refuse(): PhoneSent? { reply("NO", status = "415 Unsupported Media Type"); return null }
+    if (!playlistFileName(name)) return refuse()
+    client.soTimeout = 30_000
     var left = length
     val buffer = ByteArray(64 * 1024)
     into.outputStream().use { file ->
@@ -407,6 +450,9 @@ private fun serve(client: java.net.Socket, into: java.io.File, progress: (Long) 
             if ((length - left) % (1 shl 20) < n) progress(length - left)
         }
     }
+    val start = ByteArray(64 * 1024)
+    val got = into.inputStream().use { it.read(start) }.coerceAtLeast(0)
+    if (!looksLikePlaylist(String(start, 0, got))) return refuse()
     reply("OK")
     return PhoneSent(name.substringAfterLast('/').substringBeforeLast('.').ifBlank { "Playlist" }, file = into)
 }

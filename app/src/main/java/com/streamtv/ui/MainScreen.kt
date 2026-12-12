@@ -454,11 +454,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 title = "Add M3U playlist", urlHint = "Playlist address  https://…", initialUrl = "",
                 exampleUrl = null, showName = true, saveLabel = "Save & load",
                 onSave = { name, url ->
-                    model.setPlaylistName(name)
-                    model.setUrl(url)
-                    model.savePlaylistEntry()
-                    // A new playlist opens on Live TV, not on the Settings page it was added from.
-                    model.loadPlaylist(openLive = true)
+                    model.addPlaylist(name, url)
                     entry = ""
                 },
                 onCancel = { entry = "" }
@@ -468,11 +464,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         "xtream" -> {
             XtreamEntryScreen(
                 onSave = { name, url ->
-                    model.setPlaylistName(name.ifBlank { "Xtream" })
-                    model.setUrl(url)
-                    model.savePlaylistEntry()
-                    // A new playlist opens on Live TV, not on the Settings page it was added from.
-                    model.loadPlaylist(openLive = true)
+                    model.addPlaylist(name.ifBlank { "Xtream" }, url)
                     entry = ""
                 },
                 onCancel = { entry = "" }
@@ -484,10 +476,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 onFile = { file, name -> model.importPlaylist(android.net.Uri.fromFile(file), name); entry = "" },
                 // An M3U link or an Xtream login typed on the phone: added like one typed here.
                 onLink = { name, url ->
-                    model.setPlaylistName(name)
-                    model.setUrl(url)
-                    model.savePlaylistEntry()
-                    model.loadPlaylist(openLive = true)
+                    model.addPlaylist(name, url)
                     entry = ""
                 },
                 onCancel = { entry = "" }
@@ -2279,7 +2268,7 @@ private fun WelcomeScreen(
                 WelcomeCard("Import file", "Pick an M3U file stored on this TV") {
                     if (!loading) {
                         try {
-                            filePicker.launch(arrayOf("audio/x-mpegurl", "application/vnd.apple.mpegurl", "application/octet-stream", "*/*"))
+                            filePicker.launch(PlaylistFileTypes)
                         } catch (_: ActivityNotFoundException) {
                             onError("No file picker is available on this TV. Use M3U link or Xtream login instead.")
                         }
@@ -3337,7 +3326,7 @@ private fun SettingsContent(
                         FocusPill("Xtream", false, Modifier.weight(1f)) { if (!state.loading) onEntry("xtream") }
                         FocusPill("File", false, Modifier.weight(1f)) {
                             try {
-                                filePicker.launch(arrayOf("audio/x-mpegurl", "application/vnd.apple.mpegurl", "application/octet-stream", "*/*"))
+                                filePicker.launch(PlaylistFileTypes)
                             } catch (_: ActivityNotFoundException) {
                                 model.setError("No file picker is available on this TV. Use M3U link or Xtream login instead.")
                             }
