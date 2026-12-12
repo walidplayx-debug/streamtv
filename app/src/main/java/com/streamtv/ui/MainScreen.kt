@@ -606,8 +606,12 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
             // Taller so that, at ×0.88, the glass runs from the first row's top to the last row's bottom (owner, 8 Dec:
             // as tall as the tiles, same width; the room goes to the list): 444 dp page, tiles ×1.06 ≈ -1…449 dp.
             val extra = (constraints.maxHeight * .2f).toInt()
-            val panel = measurable.measure(constraints.copy(minHeight = constraints.maxHeight + extra, maxHeight = constraints.maxHeight + extra))
-            layout(panel.width, constraints.maxHeight) { panel.place(0, -extra / 2) }
+            // A little wider, toward the screen's edge only (owner, 12 Dec): the side by the tiles stays where it was.
+            val wider = 12.dp.roundToPx()
+            val panel = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + wider, maxWidth = constraints.maxWidth + wider,
+                minHeight = constraints.maxHeight + extra, maxHeight = constraints.maxHeight + extra))
+            // placeRelative: the extra goes left, or right in Arabic.
+            layout(constraints.maxWidth, constraints.maxHeight) { panel.placeRelative(-wider, -extra / 2) }
         }
             // Scaled inside this layout, from its middle, so nothing reaching past the tiles is cut off.
             .graphicsLayer {
