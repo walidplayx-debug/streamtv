@@ -2687,10 +2687,11 @@ private fun ChannelGrid(
         // in view: it showed as a hard line on light backdrops, still did with 24 dp (owner, 11 Dec).
         val under = with(LocalDensity.current) { 56.dp.roundToPx() }
         // A row scrolled out above is not drawn: its tiles' shadows showed as a faint line over the first row (owner, 7 Dec).
-        // Nor a row under the block, which would now show in that room.
+        // Nor a row under the block, which would now show in that room. The block's edge itself is the line:
+        // a row crossing it slides across, as at the top, instead of vanishing a sliver early (owner, 12 Dec).
         val outside by remember(under) { derivedStateOf {
             val info = gridState.layoutInfo
-            val end = info.viewportSize.height - under - info.beforeContentPadding
+            val end = info.viewportSize.height - under
             info.visibleItemsInfo.filter { it.offset.y + it.size.height <= info.viewportStartOffset || it.offset.y >= end }.mapTo(HashSet()) { it.key }
         } }
         // While arranging, the focused tile (or the one carried) wiggles, saying it can be moved (owner, 7 Dec).
@@ -2770,8 +2771,9 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
     Box(
         // The focused tile grows and sits above its neighbours.
         modifier.zIndex(if (focused) 1f else 0f).scale(scale)
-            // Every tile sits on a light shadow (owner, 7 Dec); the focused one on a deeper one.
-            .shadow(if (focused) 24.dp else 4.dp, RoundedCornerShape(10.dp))
+            // Every tile sits on the same light shadow (owner, 7 Dec); focus does not deepen it
+            // (owner, 12 Dec: the deepening read as an effect when moving between channels).
+            .shadow(4.dp, RoundedCornerShape(10.dp))
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.linearGradient(when {
                 light && focused -> ActivePalette.current.lightTileFocused
@@ -2779,7 +2781,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
                 focused -> ActivePalette.current.tileFocused
                 else -> ActivePalette.current.tile
             }))
-            // No white frame: the tile is picked out by its size, its lighter face and its shadow.
+            // No white frame: the tile is picked out by its size and its lighter face.
             .border(1.dp, White.copy(alpha = if (light) (if (focused) .30f else .18f) else if (focused) .16f else .07f), RoundedCornerShape(10.dp))
             .onFocusChanged {
                 focused = it.isFocused
