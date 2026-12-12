@@ -1092,7 +1092,8 @@ private fun LiveContent(
                         }
                     }
                     if (head == null || head == openRegion) FocusRow(
-                        t(item.title), item.channels.size.toString(), query.equals(item.token, true),
+                        // By country, "Other" shows no number (owner, 12 Dec).
+                        t(item.title), if (mode == GroupMode.Country && item.title == "Other") "" else item.channels.size.toString(), query.equals(item.token, true),
                         modifier = (if (lifted) Modifier.focusRequester(liftFocus) else Modifier)
                             .focusRequester(if (head == null) sectionFocus.getOrPut(item.token) { FocusRequester() } else firstFocus.getOrPut(item.token) { FocusRequester() })
                             .then(if (query.equals(item.token, true)) Modifier.focusRequester(chosenFocus) else Modifier)
