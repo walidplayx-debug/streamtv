@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (65) — Owner: the new backdrops were dark like the rest. Aurora and Facets removed; four lighter, coloured ones
+  added from pictures he approved: Sky, Sunset, Mint, Lavender (12 in all). Not seen on the TV.
 - 12 Dec (64) — Owner's five notes, none seen on the TV: (1) the live player's bar, on its small buttons or their menu,
   closes after 10 s without a key (`TrackIdleMillis`; was: until Back). (2) Settings › Playlist: Reset order in the middle
   under the four choices, smaller, fainter frame (`WhiteButton(quiet)`). (3) Rename channel: "Original name" button for a
