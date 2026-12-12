@@ -2440,14 +2440,15 @@ private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusReque
 private object GridColumns { var last = 4 }
 
 /**
- * The channel grid's drawing edge: its block, less a 12 dp strip at the bottom. Rows crossing
- * that line slide across it and are cut there, as at the top, instead of vanishing a sliver
- * early; at rest the next row stays wholly under it, so exactly the rows in the block show
- * (owner, 12 Dec: twenty tiles, no half row peeking at the TV's edge).
+ * The channel grid's drawing edge: its block, to the last pixel. Rows crossing that line slide
+ * across it and are cut there, as at the top, instead of vanishing a sliver early; at rest the next
+ * row stays wholly under it, so exactly the rows in the block show, none of them cut (owner, 12 Dec:
+ * twenty tiles, no half row peeking at the TV's edge; the 12 dp strip first taken off cut the last
+ * row's foot, and the tiles' own light shadow needs no more room than the block's 8 dp).
  */
 private val GridClip = object : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Rectangle(Rect(0f, 0f, size.width, size.height - with(density) { 12.dp.toPx() }))
+        Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
 }
 
 @OptIn(ExperimentalComposeUiApi::class)

@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (55) — Owner's photo: the Live TV grid's last row was cut at its foot. His own commits of 12 Dec (outside this
+  conversation: `b63a844` one 4 dp shadow for every tile, `40c4621` `GridClip`) cut the grid 12 dp short of its block
+  (432 of 444 dp) while the last row ends at 436. `GridClip` now cuts at the block's own edge: twenty whole tiles, rows
+  still slide across it, the next row (starting at 452 dp) stays hidden at rest. Not seen on the TV: with the focused last
+  row (×1.17) check that nothing is cut at the bottom, and that no sixth row shows at rest.
 - 11 Dec (54) — Owner's four: (1) the list's order heading is small (`ListHeading`, 9 sp), Live TV, Movies, Series. (2) The
   channel grid reaches past the screen's bottom (56 dp) as 24 dp still cut the shadow. (3) Names under posters centred
   (replaces 9 Dec's start side). (4) A third row of posters is not drawn (fades in when brought up). Not seen on the TV.
