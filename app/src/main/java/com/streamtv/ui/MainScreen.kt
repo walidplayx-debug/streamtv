@@ -2956,9 +2956,10 @@ private fun SearchContent(
                 for (c in pool) { ensureActive(); searchRank(c.name, q)?.let { ranked += c to it } }
                 ranked.sortedWith(compareBy<Pair<Channel, Int>>({ it.second }, { it.first.name.length })).map { it.first }
             }
-            val channels = hits.filter { it.kind() == ChannelKind.Live }.take(400)
-            val movies = hits.filter { it.kind() == ChannelKind.Movie }.take(300)
-            val series = Shows.of(hits.filter { it.kind() == ChannelKind.Series }).let { if (q.isEmpty()) it else it.sortedWith(searchOrder(q) { s -> s.name }) }.take(300)
+            // Nothing typed: only the latest 8 channels, 4 films and 4 series watched (owner, 12 Dec).
+            val channels = hits.filter { it.kind() == ChannelKind.Live }.take(if (q.isEmpty()) 8 else 400)
+            val movies = hits.filter { it.kind() == ChannelKind.Movie }.take(if (q.isEmpty()) 4 else 300)
+            val series = Shows.of(hits.filter { it.kind() == ChannelKind.Series }).let { if (q.isEmpty()) it else it.sortedWith(searchOrder(q) { s -> s.name }) }.take(if (q.isEmpty()) 4 else 300)
             // The part holding the closest title comes first (owner, 9 Dec: a film named like a channel was lost under the channels).
             val order = if (q.isEmpty()) "cms" else listOf('c' to channels, 'm' to movies, 's' to series)
                 .sortedBy { (_, list) -> list.firstOrNull()?.let { searchRank(it.name, q) } ?: Int.MAX_VALUE }
