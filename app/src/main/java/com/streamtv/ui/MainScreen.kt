@@ -2733,7 +2733,7 @@ private fun ChannelGrid(
                 CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outside) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
-                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle?.value ?: 0f } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) })
+                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle.value } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) })
                 }
             }
         }
@@ -2829,7 +2829,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
         }
         val roomWidth = with(LocalDensity.current) { (maxWidth - 12.dp).toPx() }
         val small = mark != null && !channel.logo.isNullOrBlank() && labelWidth > roomWidth
-        if (small && mark != null) {
+        if (small) {
             ChannelLogo(
                 name, channel.logo, Modifier.align(Alignment.TopStart).padding(start = if (quality != null) 36.dp else 10.dp, top = 8.dp).width(44.dp).height(28.dp),
                 fontSize = 12.sp, corner = 4.dp, placeholder = Brush.linearGradient(channelGradient(channel.name)), onNeedsLight = { light = it }
@@ -3815,32 +3815,6 @@ private fun SleepWarning(onMore: () -> Unit, onDismiss: () -> Unit) {
             WhiteButton("30 more minutes", Modifier.focusRequester(button), bright = true) { onMore() }
         }
         LaunchedEffect(Unit) { runCatching { button.requestFocus() } }
-    }
-}
-
-/**
- * A small row of a narrow list (Language, Parental control): its name, and at its end the value, the
- * chosen ring, or, on a [sub] row of a list opened under another row, what OK does. Indented when [sub].
- */
-@Composable
-private fun StackRow(title: String, value: String, action: String? = null, modifier: Modifier = Modifier, sub: Boolean = false, chosen: Boolean = false,
-                     height: Dp = 32.dp, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val (pressed, press) = rememberPress(onClick)
-    Row(
-        modifier.fillMaxWidth().padding(vertical = 2.5.dp).height(height).clip(CircleShape)
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (sub) .03f else .06f)))
-            .border(1.dp, White.copy(alpha = if (focused) .4f else .1f), CircleShape)
-            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else if (sub) White.copy(alpha = .8f) else White, fontSize = if (height > 32.dp) 17.sp else 14.sp,
-            fontWeight = if (sub) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        val end = if (sub) action ?: value else value
-        if (end.isNotEmpty()) Text(t(end), color = if (focused) OnFocus.copy(alpha = .8f) else Muted, fontSize = if (height > 32.dp) 17.sp else 14.sp,
-            fontWeight = if (sub) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-        if (chosen) RadioMark(true, ink = if (focused) OnFocus else null, size = 14.dp)
     }
 }
 

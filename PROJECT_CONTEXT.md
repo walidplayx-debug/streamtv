@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (60) — Owner: a general pass (bugs, smoothness, clean code). A big file import wrote the screen's state from a
+  background thread and could drop a change made meanwhile (a favourite, a hidden channel): now `_state.update`. Removed
+  dead code: `StackRow` (unused), a second "move" icon that never drew, two checks that were always true. Nothing changes
+  on screen. PR #17 closed unmerged (owner). Merged branches could not be deleted from here (the proxy refuses); the owner
+  deletes them on GitHub.
 - 12 Dec (59) — Owner: a package puts one picture (Syria Plus) on twenty series channels. "Search logo" has a
   **Remove logo** button: this channel only or all channels with this picture (as picking a logo); the tile then shows
   the name; "Original logo" brings it back. Kept as `NoLogo` ("none") in the picked logos (tested in `PlayingLogoTest`).

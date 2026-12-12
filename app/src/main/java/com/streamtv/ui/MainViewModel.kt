@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -547,11 +548,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 // channels: each one reworks the whole list on a background thread.
                                 if (published == 0 || batches.total - published >= IMPORT_PUBLISH_EVERY) {
                                     published = batches.total
-                                    _state.value = _state.value.copy(
+                                    // This runs on a background thread: update() keeps a change made meanwhile on the
+                                    // main thread (a favourite, a hidden channel) instead of writing over it.
+                                    _state.update { it.copy(
                                         imported = published,
                                         channels = live.toList(),
                                         selected = live.lastWatched(lastChannelId) ?: live.firstOrNull()
-                                    )
+                                    ) }
                                 }
                             }
                         } finally {

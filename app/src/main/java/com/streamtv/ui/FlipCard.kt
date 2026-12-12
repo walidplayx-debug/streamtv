@@ -804,13 +804,6 @@ private fun OptionIcon(kind: String, tint: Color, modifier: Modifier = Modifier)
                 drawArc(tint, startAngle = 180f, sweepAngle = 180f, useCenter = false,
                     topLeft = Offset(w * .3f, h * .1f), size = Size(w * .4f, h * .68f), style = line)
             }
-            "move" -> {
-                // Two arrows, one each way: to move something along.
-                drawLine(tint, Offset(w * .12f, h * .34f), Offset(w * .84f, h * .34f), strokeWidth = w * .09f, cap = StrokeCap.Round)
-                drawLine(tint, Offset(w * .66f, h * .16f), Offset(w * .86f, h * .34f), strokeWidth = w * .09f, cap = StrokeCap.Round)
-                drawLine(tint, Offset(w * .16f, h * .66f), Offset(w * .88f, h * .66f), strokeWidth = w * .09f, cap = StrokeCap.Round)
-                drawLine(tint, Offset(w * .34f, h * .84f), Offset(w * .14f, h * .66f), strokeWidth = w * .09f, cap = StrokeCap.Round)
-            }
             else -> {
                 // A pencil over a baseline.
                 drawLine(tint, Offset(w * .26f, h * .68f), Offset(w * .76f, h * .18f), strokeWidth = w * .17f, cap = StrokeCap.Round)
