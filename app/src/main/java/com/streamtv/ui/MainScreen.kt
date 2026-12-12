@@ -3396,10 +3396,13 @@ private fun SettingsContent(
                         // A second OK resets: one stray press no longer undoes the viewer's order.
                         var resetArmed by remember { mutableStateOf(false) }
                         // Reached only by Down from the row right above it, never from elsewhere (owner, 7 Dec).
+                        // In the middle under the four choices, small and quiet: a last resort (owner, 12 Dec).
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         WhiteButton(if (resetArmed) "Press OK again to reset" else "Reset order", Modifier
                             .focusProperties { canFocus = groupFocused || resetFocused }
-                            .onFocusChanged { resetFocused = it.isFocused; if (!it.isFocused) resetArmed = false }) {
+                            .onFocusChanged { resetFocused = it.isFocused; if (!it.isFocused) resetArmed = false }, quiet = true) {
                             if (resetArmed) { resetArmed = false; model.resetSections() } else resetArmed = true
+                        }
                         }
                     }
                     Spacer(Modifier.height(24.dp))
@@ -3994,7 +3997,7 @@ private fun EmptyState(
 }
 
 @Composable
-private fun WhiteButton(text: String, modifier: Modifier = Modifier, bright: Boolean = false, onClick: () -> Unit) {
+private fun WhiteButton(text: String, modifier: Modifier = Modifier, bright: Boolean = false, quiet: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val scale by animateFloatAsState(if (pressed) .95f else if (focused) 1.04f else 1f, spring(stiffness = 430f), label = "buttonScale")
@@ -4002,11 +4005,12 @@ private fun WhiteButton(text: String, modifier: Modifier = Modifier, bright: Boo
     // remote. [bright] keeps the white one for a lone action that must be seen at once.
     Box(modifier.scale(scale).clip(CircleShape)
         .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (bright) White.copy(alpha = .82f) else Color.Transparent))
-        .border(1.dp, if (bright || focused) Color.Transparent else White.copy(alpha = .22f), CircleShape)
+        // [quiet]: a last resort, smaller with a fainter frame.
+        .border(1.dp, if (bright || focused) Color.Transparent else White.copy(alpha = if (quiet) .10f else .22f), CircleShape)
         .onFocusChanged { focused = it.isFocused }
-        .clickable(onClick = press).padding(horizontal = if (bright) 26.dp else 18.dp, vertical = if (bright) 14.dp else 9.dp)) {
-        Text(t(text), color = if (focused) OnFocus else if (bright) Ink else White.copy(alpha = .72f),
-            fontSize = if (bright) 18.sp else 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        .clickable(onClick = press).padding(horizontal = if (bright) 26.dp else if (quiet) 14.dp else 18.dp, vertical = if (bright) 14.dp else if (quiet) 6.dp else 9.dp)) {
+        Text(t(text), color = if (focused) OnFocus else if (bright) Ink else White.copy(alpha = if (quiet) .55f else .72f),
+            fontSize = if (bright) 18.sp else if (quiet) 13.sp else 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 
