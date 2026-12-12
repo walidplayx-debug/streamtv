@@ -727,7 +727,9 @@ fun PlayerScreen(
         // guide is behind its "EPG" button (a list above the bar), so the bar itself never turns over.
         if (overlayState != OverlayState.ChannelList) AnimatedVisibility(
             visible = overlayState == OverlayState.InfoBar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp).fillMaxWidth(.65f).height(72.dp),
+            // Drawn 10% smaller, all of it shrunk together, nothing cut; still 32 dp off the bottom (owner, 12 Dec).
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp).fillMaxWidth(.65f).height(72.dp)
+                .graphicsLayer { scaleX = .9f; scaleY = .9f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f) },
             enter = fadeIn(animationSpec = tween(260)) +
                 slideInVertically(animationSpec = spring(dampingRatio = .82f, stiffness = 360f)) { it / 2 },
             exit = fadeOut(animationSpec = tween(220)) +
@@ -735,8 +737,9 @@ fun PlayerScreen(
         ) {
             val card = Modifier.fillMaxSize()
                 .clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(Color(0xE626282D), Color(0xE6101115), Color(0xE6222429))))
-                .border(1.dp, PlayerWhite.copy(alpha = .16f), RoundedCornerShape(28.dp))
+                // The side panel's glass (owner, 12 Dec), 10% less see-through than the panel's own over the picture.
+                .background(PanelGlass.copy(alpha = PanelGlass.alpha + .10f)).background(PanelShine)
+                .border(1.dp, PanelEdge, RoundedCornerShape(28.dp))
                 .padding(horizontal = 20.dp)
             Row(card, verticalAlignment = Alignment.CenterVertically) {
                 // "Ch" centred over the number; a longer number widens the column smoothly.
