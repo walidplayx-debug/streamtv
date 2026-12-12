@@ -116,6 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (56) — Owner's five notes, none seen on the TV yet: (1) By country, opening a region also chooses its first
+  country (the tiles showed the old list). (2) Every country code has a region (`everyCountryHasARegion`); Western Sahara
+  is under Arab countries. (3) The player's channel list has the side panel's size and place (305 × 472 dp). (4) The
+  player's info bar: 70% opaque (was 90%), corners 14 dp (was 28). (5) A playlist added by address or Xtream is saved only
+  once it loads (`addPlaylist`); phone takes only .m3u/.m3u8 playlists, answers only its own network, and its page pings
+  the TV and says when it is disconnected; the TV's file picker no longer offers every file.
+- 11 Dec — PRs #18–#20 (not by this session, merged before (51)): "Enhanced" grouping **removed**; "Group channels by"
+  has four choices. This replaces (50). PR #17 is still open.
 - 12 Dec (55) — Owner's photo: the Live TV grid's last row was cut at its foot. His own commits of 12 Dec (outside this
   conversation: `b63a844` one 4 dp shadow for every tile, `40c4621` `GridClip`) cut the grid 12 dp short of its block
   (432 of 444 dp) while the last row ends at 436. `GridClip` now cuts at the block's own edge: twenty whole tiles, rows
