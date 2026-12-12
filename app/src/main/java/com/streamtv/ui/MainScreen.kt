@@ -92,7 +92,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -101,6 +104,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -2435,6 +2439,17 @@ private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusReque
 /** How many tiles fit in a row of the channel grid, as last measured (a grid shown again starts from it). */
 private object GridColumns { var last = 4 }
 
+/**
+ * The channel grid's drawing edge: its block, less a 12 dp strip at the bottom. Rows crossing
+ * that line slide across it and are cut there, as at the top, instead of vanishing a sliver
+ * early; at rest the next row stays wholly under it, so exactly the rows in the block show
+ * (owner, 12 Dec: twenty tiles, no half row peeking at the TV's edge).
+ */
+private val GridClip = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rectangle(Rect(0f, 0f, size.width, size.height - with(density) { 12.dp.toPx() }))
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ChannelGrid(
@@ -2687,12 +2702,10 @@ private fun ChannelGrid(
         // in view: it showed as a hard line on light backdrops, still did with 24 dp (owner, 11 Dec).
         val under = with(LocalDensity.current) { 56.dp.roundToPx() }
         // A row scrolled out above is not drawn: its tiles' shadows showed as a faint line over the first row (owner, 7 Dec).
-        // Nor a row under the block, which would now show in that room. The block's edge itself is the line:
-        // a row crossing it slides across, as at the top, instead of vanishing a sliver early (owner, 12 Dec).
-        val outside by remember(under) { derivedStateOf {
+        // Rows under the block are cut by the grid's clip instead (see GridClip), so they slide across its edge.
+        val outside by remember { derivedStateOf {
             val info = gridState.layoutInfo
-            val end = info.viewportSize.height - under
-            info.visibleItemsInfo.filter { it.offset.y + it.size.height <= info.viewportStartOffset || it.offset.y >= end }.mapTo(HashSet()) { it.key }
+            info.visibleItemsInfo.filter { it.offset.y + it.size.height <= info.viewportStartOffset }.mapTo(HashSet()) { it.key }
         } }
         // While arranging, the focused tile (or the one carried) wiggles, saying it can be moved (owner, 7 Dec).
         val wiggle = if (arranging) rememberInfiniteTransition(label = "wiggle").animateFloat(-1.6f, 1.6f,
@@ -2703,7 +2716,7 @@ private fun ChannelGrid(
             // lists; a wider grid fits more tiles of the same size instead of stretching them.
             columns = GridCells.FixedSize(112.dp),
             state = gridState,
-            modifier = Modifier.fillMaxSize().layout { measurable, constraints ->
+            modifier = Modifier.fillMaxSize().clip(GridClip).layout { measurable, constraints ->
                 val height = constraints.maxHeight + under
                 val grid = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                 layout(grid.width, constraints.maxHeight) { grid.place(0, 0) }
