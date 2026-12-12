@@ -649,7 +649,7 @@ fun LogoSearchScreen(
         Column(Modifier.padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // The same soft card as the other entry screens, in the top part of the screen.
             Column(
-                Modifier.width(560.dp).clip(RoundedCornerShape(28.dp))
+                Modifier.width(640.dp).clip(RoundedCornerShape(28.dp))
                     .background(EntryWhite.copy(alpha = .05f))
                     .border(1.dp, EntryWhite.copy(alpha = .06f), RoundedCornerShape(28.dp))
                     .padding(horizontal = 24.dp, vertical = 22.dp)
@@ -667,6 +667,8 @@ fun LogoSearchScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     EntryButton("Search", primary = true, modifier = Modifier.focusRequester(searchButton)) { search() }
                     if (hasPicked) EntryButton("Original logo") { keyboard?.hide(); onRestore() }
+                    // No logo at all: the tile shows the name (owner, 12 Dec: a package's one picture on twenty series).
+                    EntryButton("Remove logo") { keyboard?.hide(); if (shared >= 2) pending = NoLogo else onPick(NoLogo) }
                     EntryButton("Cancel") { keyboard?.hide(); onCancel() }
                     status?.let { Text(t(it), color = EntryMuted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
@@ -674,7 +676,7 @@ fun LogoSearchScreen(
             Spacer(Modifier.height(26.dp))
             pending?.let { url ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LogoChoice(url, Modifier) {}
+                    if (url != NoLogo) LogoChoice(url, Modifier) {}
                     // This channel first: the whole category only when asked for.
                     EntryButton("This channel only", primary = true, modifier = Modifier.focusRequester(firstChoice)) { onPick(url) }
                     EntryButton(t("All channels with this picture") + " · " + shared) { onPickAll(url) }

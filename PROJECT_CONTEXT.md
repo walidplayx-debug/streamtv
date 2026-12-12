@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (59) — Owner: a package puts one picture (Syria Plus) on twenty series channels. "Search logo" has a
+  **Remove logo** button: this channel only or all channels with this picture (as picking a logo); the tile then shows
+  the name; "Original logo" brings it back. Kept as `NoLogo` ("none") in the picked logos (tested in `PlayingLogoTest`).
+  The search card is 640 dp wide (was 560) so four buttons fit. No automatic guess (real networks like ABC/FOX keep
+  their one logo). The tile's text layout stays as it is (owner dropped that topic). Not seen on the TV.
 - 12 Dec (58) — Owner's photos: (1) the HD/SD badge is always in the tile's first corner; a shared provider picture moves
   beside it. (2) By country, "Other" shows no count. (3) The side panel is 12 dp wider toward the screen's edge (all
   pages); its height and its side by the tiles are unchanged. Not seen on the TV.

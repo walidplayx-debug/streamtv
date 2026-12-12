@@ -15,6 +15,16 @@ class PlayingLogoTest {
         assertEquals("http://new/abc.png", playingChannel(opened, listOf(raw), emptyMap(), picked).logo)
     }
 
+    @Test fun aRemovedLogoLeavesTheChannelWithNone() {
+        val picked = mapOf(raw.key to NoLogo)
+        assertEquals(null, playingChannel(raw, listOf(raw), emptyMap(), picked).logo)
+    }
+
+    @Test fun aLogoRemovedForTheWholeCategoryLeavesItsChannelsWithNone() {
+        val picked = mapOf(groupLogoKey("USA", provider) to NoLogo)
+        assertEquals(null, playingChannel(raw, listOf(raw), emptyMap(), picked).logo)
+    }
+
     @Test fun aLogoPickedForTheChannelItselfStillWins() {
         val picked = mapOf(raw.key to "http://own.png", groupLogoKey("USA", provider) to "http://new/abc.png")
         assertEquals("http://own.png", playingChannel(raw, listOf(raw), emptyMap(), picked).logo)

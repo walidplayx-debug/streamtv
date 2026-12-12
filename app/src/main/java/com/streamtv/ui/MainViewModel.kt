@@ -122,6 +122,9 @@ data class TvState(
 /** Where a logo picked for all of a category's channels that show one provider picture is kept. */
 internal fun groupLogoKey(group: String, picture: String) = "group:$group|$picture"
 
+/** Kept as the picked logo when the viewer removed it (owner, 12 Dec): the tile shows the name. */
+internal const val NoLogo = "none"
+
 /**
  * [original] is the provider's own picture of the channel: a logo picked for every channel of its
  * category showing that picture applies, unless the channel has one of its own.
@@ -129,7 +132,8 @@ internal fun groupLogoKey(group: String, picture: String) = "group:$group|$pictu
 private fun personal(channel: Channel, names: Map<String, String>, picked: Map<String, String>, original: String? = null): Channel {
     val name = names[channel.key]
     val logo = picked[channel.key] ?: original?.let { picked[groupLogoKey(channel.group, it)] }
-    return if (name == null && logo == null) channel else channel.copy(name = name ?: channel.name, logo = logo ?: channel.logo).also { it.kindCache = channel.kindCache }
+    return if (name == null && logo == null) channel
+    else channel.copy(name = name ?: channel.name, logo = if (logo == NoLogo) null else logo ?: channel.logo).also { it.kindCache = channel.kindCache }
 }
 
 /**
