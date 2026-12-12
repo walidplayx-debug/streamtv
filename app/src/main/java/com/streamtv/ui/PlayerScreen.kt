@@ -854,16 +854,15 @@ fun PlayerScreen(
 
         AnimatedVisibility(
             visible = overlayState == OverlayState.ChannelList,
-            // Where the pages' side panel is, at its size (owner, 12 Dec): 305 x 472 dp, 38 in from the side.
-            modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight().padding(start = 38.dp, top = 36.dp, bottom = 32.dp).width(305.dp),
+            modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight().padding(24.dp).width(340.dp),
             enter = slideInHorizontally(initialOffsetX = { side * it },
                 animationSpec = spring(dampingRatio = .86f, stiffness = 300f)) + fadeIn(tween(220)),
             exit = slideOutHorizontally(targetOffsetX = { side * it }, animationSpec = tween(220)) + fadeOut(tween(180))
         ) {
             Column(
-                Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp))
+                Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))
                     .background(PlayerGlass)
-                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(22.dp))
+                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(28.dp))
                     .padding(top = 10.dp)
             ) {
                 val many = lists.size > 1
