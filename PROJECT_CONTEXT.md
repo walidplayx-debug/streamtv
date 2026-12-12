@@ -514,7 +514,6 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 | `…/data/XmlTvParser.kt`, `EpgRepository.kt` | TV guide |
 | `…/data/PlaylistPreferences.kt` | DataStore keys (`focus_colour`, `live_list_choice`, `programme_reminders`…) |
 | `app/src/test/java/com/streamtv/{ui,data}/` | Tests: Region, Guide, Pin, ProviderNames, CountryRuns, GroupCountry, TitleOrigin, ScrubStep, PlaylistGuide, GuideAddress, M3uParser, Resume, SharedLogo, Shows |
-| `docs/session-2026-12-01-02.md` | Owner-facing summary of the 1–2 Dec session (versions 469–493), in Levantine Arabic |
 | `tools/gen_channel_languages.py` | Generates channel-language data |
 
 Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/addstr.py` (adds a JSON of translations to the 9 languages) and `/home/claude/stv-logo/src/stv_mark2.png` (logo source).
