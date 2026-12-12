@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 12 Dec (72) — Owner: the progress line under the buttons started EPG-wide and grew as sound/subtitles appeared. Now
+  it is always as wide as three buttons (186 dp) from the start; the buttons keep to the bar's edge above it. Not seen on the TV.
 - 12 Dec (71) — Player bar, owner's photo: the programme's progress line moved from beside "what is on" to under the
   buttons, as wide as them edge to edge (only EPG: as wide as EPG; the owner did not answer that question). OK on the
   bar now lands on the button at the edge (EPG), not the first (CC). Not seen on the TV.

@@ -773,8 +773,9 @@ fun PlayerScreen(
                         Modifier.widthIn(max = BarLabelWidth), color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(12.dp))
-                // The buttons, and under them how far the programme on now has gone, edge to edge (owner, 12 Dec).
-                Column(Modifier.width(IntrinsicSize.Max)) {
+                // The buttons, and under them how far the programme on now has gone: as wide as all three buttons from the
+                // start, so it does not grow as sound and subtitles appear (owner, 12 Dec); the buttons keep to the edge.
+                Column(horizontalAlignment = Alignment.End) {
                 Row {
                 // Subtitles and sound with the language in use, then the guide at the edge.
                 trackButtons.forEachIndexed { index, name ->
@@ -814,7 +815,7 @@ fun PlayerScreen(
                     val progress = ((System.currentTimeMillis() - current.startEpochMillis).toFloat() /
                         (current.endEpochMillis - current.startEpochMillis).coerceAtLeast(1L)).coerceIn(0f, 1f)
                     Spacer(Modifier.height(8.dp))
-                    Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
+                    Box(Modifier.width(BarButtonWidth * 3 + 12.dp).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressLeft)) {
                         Box(Modifier.fillMaxWidth(progress).height(3.dp).clip(CircleShape).background(ActivePalette.current.progressDone))
                     }
                 }
