@@ -205,15 +205,14 @@ private fun FaceLines(face: NameFace) {
 }
 
 /**
- * The whole name, never cut (owner, 8 Dec). One word: in the middle, as large as it fits. More: the first word small
- * and grey, the rest large under it, at the bottom where the name starts (left, right for Arabic), on one line or
- * two, whichever allows the larger size: "Globo" over "NSC Criciuma".
+ * The whole name, never cut (owner, 8 Dec), in the middle of the tile (owner, 13 Dec), on one line or two, whichever
+ * allows the larger size. A brand or "قناة" in front is written small and grey over the rest ([nameParts]).
  */
 @Composable
 internal fun FittedName(name: String, color: Color = Color.White, whole: Boolean = false) {
     // [whole]: the name as one block at the bottom where it starts, no small first word (a shared logo's label).
     val (lead, rest) = remember(name, whole) { if (whole) null to name else nameParts(name) }
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (lead == null && !whole) Alignment.Center else Alignment.BottomStart) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = if (whole) Alignment.BottomStart else Alignment.Center) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val density = androidx.compose.ui.platform.LocalDensity.current
         val maxW = with(density) { maxWidth.toPx() }
@@ -238,11 +237,13 @@ internal fun FittedName(name: String, color: Color = Color.White, whole: Boolean
         }
         // Should the drawn text still not fit (fonts measured and drawn apart), it steps down until it does: never "…".
         var size by remember(fit) { mutableStateOf(fit.second) }
-        val align = if (lead == null && !whole) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start
+        val align = if (whole) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center
         val content = androidx.compose.ui.text.style.TextDirection.Content
         Column(Modifier.fillMaxWidth()) {
             if (lead != null) Text(
-                lead, Modifier.fillMaxWidth(), style = nameStyle(leadSize).copy(fontWeight = FontWeight.Normal, textDirection = content),
+                lead, Modifier.fillMaxWidth(), style = nameStyle(leadSize).copy(fontWeight = FontWeight.SemiBold, textDirection = content,
+                    // Spaced letters for a brand (OSN); Arabic letters must stay joined.
+                    letterSpacing = if (lead.any { it in '\u0600'..'\u06FF' }) 0.sp else 3.sp),
                 color = color.copy(alpha = .6f), textAlign = align, maxLines = 1, softWrap = false
             )
             Text(
@@ -260,7 +261,9 @@ internal fun FittedName(name: String, color: Color = Color.White, whole: Boolean
  */
 fun nameParts(name: String): Pair<String?, String> {
     val chunks = nameChunks(name)
-    return if (chunks.size < 2) null to name.trim() else chunks.first() to chunks.drop(1).joinToString(" ")
+    // An Arabic first word belongs to the name ("الشرق الأوسط"); "قناة" says nothing, so it may step aside.
+    val whole = chunks.size < 2 || (chunks.first() != "قناة" && chunks.first().any { it in '\u0600'..'\u06FF' })
+    return if (whole) null to name.trim() else chunks.first() to chunks.drop(1).joinToString(" ")
 }
 
 private const val MinNameSize = 11f

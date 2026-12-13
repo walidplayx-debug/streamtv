@@ -9,7 +9,13 @@ class NamePartsTest {
         assertEquals("Globo" to "NSC Criciuma", nameParts(cleanChannelName("Globo NSC Criciuma HD")))
         assertEquals("Canal TV" to "Aparecida", nameParts(cleanChannelName("Canal TV Aparecida HD")))
         assertEquals("TV Cultura" to "Educativa", nameParts("TV Cultura Educativa"))
-        assertEquals("شاهد" to "وثائقية", nameParts("شاهد وثائقية"))
+    }
+
+    // Owner, 13 Dec: an Arabic name is one thing ("الشرق الأوسط للأنباء"); only "قناة" steps aside.
+    @Test fun arabicNamesStayWholeExceptTheWordChannel() {
+        assertEquals(null to "الشرق الأوسط للأنباء", nameParts("الشرق الأوسط للأنباء"))
+        assertEquals("قناة" to "اليوم الإخبارية", nameParts("قناة اليوم الإخبارية"))
+        assertEquals("OSN" to "ياهلا بالعربي", nameParts("OSN ياهلا بالعربي"))
     }
 
     @Test fun oneWordStandsAlone() {

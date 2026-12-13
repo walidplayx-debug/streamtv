@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 13 Dec (73) — Owner, tile without a logo (names `nameFace` does not handle): centred; the first word is small only
+  when it is not Arabic (OSN) or is "قناة"; other Arabic names are whole and large. Two-word names are still as in (62);
+  asked him whether they should become two large centred lines. Not seen on the TV.
 - 12 Dec (72) — Owner: the progress line under the buttons started EPG-wide and grew as sound/subtitles appeared. Now
   it is always as wide as three buttons (186 dp) from the start; the buttons keep to the bar's edge above it. Not seen on the TV.
 - 12 Dec (71) — Player bar, owner's photo: the programme's progress line moved from beside "what is on" to under the
