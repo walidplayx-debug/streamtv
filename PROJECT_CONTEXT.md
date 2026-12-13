@@ -519,6 +519,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Channel list panel + live preview** for providers whose channels share one picture (owner's sketch, 8 Dec: a list
   sliding out from behind the panel, a preview on the right): turned down by him the same night — with Tidy names the
   tiles' labels tell such channels apart (beIN HD1…HD9, Alwan 1…10). Do not bring back unasked.
+- **Auto-hiding a shared provider picture** (13 Dec): when the channels under one picture share no common word
+  (Syria Plus on "بقعة ضوء", "أخوة التراب"…), drop the picture and write the name large; plus cleaning "Sy:.", dots and
+  HD from names in the player's channel list. Pictures were sent (after.png); the owner **cancelled the idea** before
+  anything was built. The manual **Remove logo** (59) stays the way. Do not bring back unasked.
 - **Settings in one style** (owner, 8 Dec: "each section has its own design"; postponed by him to later): A = every page
   a title + grey value line, then one glass frame of the same width holding the page's own control (wheel, shelves,
   timeline stay) — recommended; B = rows with rings everywhere (wheel and timeline go). Pictures were sent; pick pending.
