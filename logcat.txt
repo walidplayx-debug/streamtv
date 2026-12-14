@@ -1,0 +1,501 @@
+--------- beginning of main
+12-14 12:12:11.790  1019  4388 I ExperimentPackageManage: Package com.google.android.ondevicepersonalization name not found! Using module version.
+12-14 12:12:11.790  1019  4388 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 12:12:11.791  1019  4388 I ExperimentPackageManage: Package com.google.android.aicore name not found! Using module version.
+12-14 12:12:11.791  1019  4388 I ExperimentPackageManage: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-14 12:12:11.791  1019  4388 I ExperimentPackageManage: Package com.google.android.audioproxy name not found! Using module version.
+12-14 12:12:11.791  1019  4388 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 12:12:11.792  1019  4388 I ExperimentPackageManage: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-14 12:12:11.793  1019  4388 I ExperimentPackageManage: Package com.google.android.apps.safetycore name not found! Using module version.
+12-14 12:12:11.793  1019  4388 I ExperimentPackageManage: Package com.google.android.crashrecovery name not found! Using module version.
+12-14 12:12:11.793  1019  4388 I ExperimentPackageManage: Package com.google.android.profiling name not found! Using module version.
+12-14 12:12:11.793  1019  4388 I ExperimentPackageManage: Package com.google.android.bt name not found! Using module version.
+12-14 12:12:11.793  1019  4388 I ExperimentPackageManage: Package com.google.android.nfcservices name not found! Using module version.
+12-14 12:12:11.794  1019  4388 I ExperimentPackageManage: Package com.google.android.webapp name not found! Using module version.
+12-14 12:12:11.797  1019  4388 I ExperimentPackageManage: Package com.google.android.telephonycore name not found! Using module version.
+12-14 12:12:11.798  1019  4388 I ExperimentPackageManage: Package com.google.android.uprobestats name not found! Using module version.
+12-14 12:12:11.798  1019  4388 I ExperimentPackageManage: Package com.google.android.uwb name not found! Using module version.
+12-14 12:12:11.798  1019  4388 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-14 12:12:11.798  1019  4388 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-14 12:12:11.798  1019  4388 I ExperimentPackageManage: Package com.google.android.appsearch name not found! Using module version.
+12-14 12:12:11.799  1019  4388 I ExperimentPackageManage: Package com.google.android.scheduling name not found! Using module version.
+12-14 12:12:11.799  1019  4388 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-14 12:12:11.814  1019  4388 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 12:12:11.814  1019  4388 I ExperimentPackageManage: Package com.android.refreshratecontrol name not found! Using module version.
+12-14 12:12:11.814  1019  4388 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 12:12:11.814  1019  4388 I ExperimentPackageManage: Package com.google.android.apps.nexuslauncher name not found! Using module version.
+12-14 12:12:11.815  1019  4388 I ExperimentPackageManage: Package com.google.oslo name not found! Using module version.
+12-14 12:12:11.815  1019  4388 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-14 12:12:11.815  1019  4388 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-14 12:12:11.816  1019  4388 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 12:12:11.816  1019  4388 I ExperimentPackageManage: Package com.android.media.swcodec name not found! Using module version.
+12-14 12:12:11.817  1019  4388 I ExperimentPackageManage: Package com.google.android.appsearch name not found! Using module version.
+12-14 12:12:11.817  1019  4388 I ExperimentPackageManage: Package com.android.neuralnetworks name not found! Using module version.
+12-14 12:12:11.817  1019  4388 I ExperimentPackageManage: Package com.google.android.odad name not found! Using module version.
+12-14 12:12:11.817  1019  4388 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 12:12:11.818  1019  4388 I ExperimentPackageManage: Package com.google.android.adservices name not found! Using module version.
+12-14 12:12:11.818  1019  4388 I ExperimentPackageManage: Package com.google.android.as.oss name not found! Using module version.
+12-14 12:12:11.818  1019  4388 I ExperimentPackageManage: Package 1 name not found! Using module version.
+12-14 12:12:11.818  1019  4388 I ExperimentPackageManage: Package com.google.android.sdksandbox name not found! Using module version.
+12-14 12:12:11.818  1019  4388 I ExperimentPackageManage: Package rkpd name not found! Using module version.
+12-14 12:12:11.818  1019  4388 I ExperimentPackageManage: Package com.google.android.devicelockcontroller name not found! Using module version.
+12-14 12:12:11.819  1019  4388 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 12:12:11.819  1019  4388 I ExperimentPackageManage: Package android.companion name not found! Using module version.
+12-14 12:12:11.819  1019  4388 I ExperimentPackageManage: Package com.google.android.ondevicepersonalization name not found! Using module version.
+12-14 12:12:11.819  1019  4388 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 12:12:11.819  1019  4388 I ExperimentPackageManage: Package com.google.android.aicore name not found! Using module version.
+12-14 12:12:11.819  1019  4388 I ExperimentPackageManage: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-14 12:12:11.820  1019  4388 I ExperimentPackageManage: Package com.google.android.audioproxy name not found! Using module version.
+12-14 12:12:11.820  1019  4388 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 12:12:11.820  1019  4388 I ExperimentPackageManage: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-14 12:12:11.823  1019  4388 I ExperimentPackageManage: Package com.google.android.apps.safetycore name not found! Using module version.
+12-14 12:12:11.823  1019  4388 I ExperimentPackageManage: Package com.google.android.crashrecovery name not found! Using module version.
+12-14 12:12:11.823  1019  4388 I ExperimentPackageManage: Package com.google.android.profiling name not found! Using module version.
+12-14 12:12:11.823  1019  4388 I ExperimentPackageManage: Package com.google.android.bt name not found! Using module version.
+12-14 12:12:11.823  1019  4388 I ExperimentPackageManage: Package com.google.android.nfcservices name not found! Using module version.
+12-14 12:12:11.823  1019  4388 I ExperimentPackageManage: Package com.google.android.webapp name not found! Using module version.
+12-14 12:12:11.823  1019  4388 I ExperimentPackageManage: Package com.google.android.telephonycore name not found! Using module version.
+12-14 12:12:11.823  1019  4388 I ExperimentPackageManage: Package com.google.android.uprobestats name not found! Using module version.
+12-14 12:12:11.824  1019  4388 I ExperimentPackageManage: Package com.google.android.uwb name not found! Using module version.
+12-14 12:12:11.824  1019  4388 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-14 12:12:11.824  1019  4388 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-14 12:12:11.825  1019  4388 I ExperimentPackageManage: Package com.google.android.appsearch name not found! Using module version.
+12-14 12:12:11.825  1019  4388 I ExperimentPackageManage: Package com.google.android.scheduling name not found! Using module version.
+12-14 12:12:11.825  1019  4388 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-14 12:12:11.834  1019  4385 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 12:12:11.834  1019  4385 I ExperimentPackageManage: Package com.android.refreshratecontrol name not found! Using module version.
+12-14 12:12:11.834  1019  4385 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 12:12:11.835  1019  4385 I ExperimentPackageManage: Package com.google.android.apps.nexuslauncher name not found! Using module version.
+12-14 12:12:11.836  1019  4385 I ExperimentPackageManage: Package com.google.oslo name not found! Using module version.
+12-14 12:12:11.837  4165  4427 W GoogleApiManager: adav could not execute call because it requires feature (get_storage_info_api, 1).
+12-14 12:12:11.837  1019  4385 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-14 12:12:11.837  1019  4385 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-14 12:12:11.838  1019  4385 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 12:12:11.838  1019  4385 I ExperimentPackageManage: Package com.android.media.swcodec name not found! Using module version.
+12-14 12:12:11.839  1019  4385 I ExperimentPackageManage: Package com.google.android.appsearch name not found! Using module version.
+12-14 12:12:11.839  1019  4385 I ExperimentPackageManage: Package com.android.neuralnetworks name not found! Using module version.
+12-14 12:12:11.839  1019  4385 I ExperimentPackageManage: Package com.google.android.odad name not found! Using module version.
+12-14 12:12:11.839  1019  4385 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 12:12:11.839  1019  4385 I ExperimentPackageManage: Package com.google.android.adservices name not found! Using module version.
+12-14 12:12:11.839  1019  4385 I ExperimentPackageManage: Package com.google.android.as.oss name not found! Using module version.
+12-14 12:12:11.839  1019  4385 I ExperimentPackageManage: Package 1 name not found! Using module version.
+12-14 12:12:11.840  1019  4385 I ExperimentPackageManage: Package com.google.android.sdksandbox name not found! Using module version.
+12-14 12:12:11.840  1019  4385 I ExperimentPackageManage: Package rkpd name not found! Using module version.
+12-14 12:12:11.840  1019  4385 I ExperimentPackageManage: Package com.google.android.devicelockcontroller name not found! Using module version.
+12-14 12:12:11.840  1019  4385 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 12:12:11.840  1019  4385 I ExperimentPackageManage: Package android.companion name not found! Using module version.
+12-14 12:12:11.840  1019  4385 I ExperimentPackageManage: Package com.google.android.ondevicepersonalization name not found! Using module version.
+12-14 12:12:11.840  1019  4385 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 12:12:11.840  1019  4385 I ExperimentPackageManage: Package com.google.android.aicore name not found! Using module version.
+12-14 12:12:11.840  1019  4385 I ExperimentPackageManage: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-14 12:12:11.842  1019  4385 I ExperimentPackageManage: Package com.google.android.audioproxy name not found! Using module version.
+12-14 12:12:11.842  1019  4385 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 12:12:11.843  1019  4385 I ExperimentPackageManage: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-14 12:12:11.844  1019  4385 I ExperimentPackageManage: Package com.google.android.apps.safetycore name not found! Using module version.
+12-14 12:12:11.844  1019  4385 I ExperimentPackageManage: Package com.google.android.crashrecovery name not found! Using module version.
+12-14 12:12:11.844  1019  4385 I ExperimentPackageManage: Package com.google.android.profiling name not found! Using module version.
+12-14 12:12:11.844  1019  4385 I ExperimentPackageManage: Package com.google.android.bt name not found! Using module version.
+12-14 12:12:11.844  1019  4385 I ExperimentPackageManage: Package com.google.android.nfcservices name not found! Using module version.
+12-14 12:12:11.845  1019  4385 I ExperimentPackageManage: Package com.google.android.webapp name not found! Using module version.
+12-14 12:12:11.845  1019  4385 I ExperimentPackageManage: Package com.google.android.telephonycore name not found! Using module version.
+12-14 12:12:11.845  1019  4385 I ExperimentPackageManage: Package com.google.android.uprobestats name not found! Using module version.
+12-14 12:12:11.845  1019  4385 I ExperimentPackageManage: Package com.google.android.uwb name not found! Using module version.
+12-14 12:12:11.845  1019  4385 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-14 12:12:11.845  1019  4385 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-14 12:12:11.845  1019  4385 I ExperimentPackageManage: Package com.google.android.appsearch name not found! Using module version.
+12-14 12:12:11.846  1019  4385 I ExperimentPackageManage: Package com.google.android.scheduling name not found! Using module version.
+12-14 12:12:11.846  1019  4385 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: Update for unknown DeviceConfig package com.google.android.gms.admob [CONTEXT service_id=204 ]
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: akyf: No package exists for config package: com.google.android.gms.admob
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@223616104@22.36.16 (180706-476895098):7)
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@223616104@22.36.16 (180706-476895098):6)
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@223616104@22.36.16 (180706-476895098):2)
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at lvp.onHandleIntent(:com.google.android.gms@223616104@22.36.16 (180706-476895098):4)
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at duq.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):3)
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at dup.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):11)
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at bcuy.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):2)
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-14 12:12:11.847  1019  4385 W PhenotypeConfigurationU: 	at java.lang.Thread.run(Thread.java:923)
+12-14 12:12:12.274   281   310 I WVCdm   : [cdm_engine.cpp(114):OpenSession] Opening session
+12-14 12:12:12.274   281   310 D WVCdm   : [crypto_session.cpp(714):Open] Opening crypto session: requested_security_level = Default
+12-14 12:12:12.278   281   310 I WVCdm   : [cdm_engine.cpp(148):OpenSession] New session ID: sid3
+12-14 12:12:12.278   281   310 I WVCdm   : [cdm_engine.cpp(871):QueryOemCryptoSessionId] Querying OEMCrypto Session ID: session_id = sid3
+12-14 12:12:12.279   281   310 I WVCdm   : [cdm_engine.cpp(194):CloseSession] Closing session: session_id = sid3
+12-14 12:12:12.280  2450  2532 I cr_ClientAuthCredsWidevine: ensureProvisioned: already provisioned, nothing more to do.
+12-14 12:12:12.280   281   310 I WVCdm   : [cdm_engine.cpp(911):GetProvisioningRequest] Getting provisioning request
+12-14 12:12:12.280   281   310 D WVCdm   : [crypto_session.cpp(714):Open] Opening crypto session: requested_security_level = Default
+12-14 12:12:12.309  2450  2532 D cr_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:276] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CugYEgSXAZYWGhMIARIPY2FzdC5nb29nbGUuY29tKqgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-aca8BUTw_Q3nd3D9LifLH_wp_5cl6AchdWTgZz6TjPues894VJVpMXocjJxYIuXqYLZOR5iNBSObzflGx4iWtfC1VVlVCgKh9gvVfk3GFyeK9Qz4hIPF1cyV4QTQ5EgU5pRJGZMVDETQz2YDKUgF-bHwQVwf8tOADPOu6OdZnllJnpfeccj46LdxLrcvr94mHyOuTTydhW9KlQuAbz-263wiVkvEK9VSO_YJxX7UEozbZSG1-RomdfQvdehx9iErqF8pufRBa7007I0bWYS2yP7OwpE8R9uONBLyeEg46y2p2HeMHoG6u5QuCvpOXAQrOLtVtt52uSCcYvr-8wpl4chVYJf9ovXUBgyPv8G0derb7UB7D009s_S9GmmMDZfAsbb5LlK00_mElmEpA69jfrrNxa9A56oWw5wo5PcKbXg3Fofd34ZMcFs_fqnmWKVBsFlb0rTl-ibGoqqXDK-xb0KomL7Z2ax7CXMrEwNRRR11kdmdtvSu7F6AwE9TRuF86_3_PQMt70kR1kF10In5rDwiyThuW0e_tkKI2zWTmr8znEDGOhWiBe6p_7LLgH0uBJj_5gijMyGxJJ8qm8LQPX43-j4u5B9tdT5kQXdrvc1bMA2F388YQmyqlzMgAzHkZ8adUKYK_ti0rPhmskN2vnCXI_4tr6HaLOLI4t6gew6govj76EtsY6-J9MGnRiJ3JaZpWhQg5Phdzl-2LAFIP2sKAXDYLTSho70Snxv13vyZcrjP9K68RNMpKGnCX1hlH4awyzevfSi4ArxtboNJ2GCsbYcBkIul1RJq6fDxYvHEu2TU_PIt2wZU4hzOSWsCYQ_TCwawmy-bsKszTsOHNhA2q8yt-ZDx_smo-tXbU_n77RgDq6Hj9M-zZ3LCW33HHNaMxWpKjVdYJsjrehlU_KfHGEzzjO5pHkD8HDPQqm38kLYuiymGPHv1KtyvrqL3m1nucuDPZKxlvF_VrNp8ZEY-EH5tss3sFhmYplckis6PuC6SZLb5K8b9xkHTHUq9Q84xYnX0dRH_3hjn8_4TGinOzEVHeQ000x5tUZtmKWmmAlRrSGqkCEqO6_vJM9mDiT4hxBGNsSX-2C3fzQ7Ulne92lHq_pk0ElS8mOca8q8lt336b-Mvj2zKx9fGv-nRBI9b3BE_TOlVR5KSjuNa1gXxtKMRuf8_vSwPfPC13qGRlKrEe3u0zwHk8djc0QRakO-ZBqbvv4W3myuKUjUQm2ooteMVFX-7Nu6hylxQWNVyZ7yutqQd8DwGDW4RGyJ6t0h63Pole7p7bNAvmUtfCM3HqDvh6FnbEfaV-jwsoYNeiQ0wQNhwock4cBSeQX60vnN29CAL1nYNptyGTTwg0fHMRqlAeeB_SynJvE98A77SqhMzUT1D3WzDMMGeOKZFTwzZf40monlzDka7iiyaT5EE2K3BTpZDBFClCkRJ0vuZCAyGgZwPPx11NXSnDMPG7NOOqF0zT6Z23IlT6v27vfa3PwNe6cBV_BdEhJSBc-zT1zlcOzfpprVN1FcDbnGNA8LcwKQecjM3CZEG9QCO7EC0GeuxoCoIbhU1_Vk39k_o8hsH6WihbX9lcIy0ErSVD_hCk0_jjZ6QFjB2Q2DaAV0DSIBezZOqAXOQOifp1epgU5FbHx5JNbPCDQS17q11fbzNnEXRD2SPApo26eW1ck1IDttjCJtSq7mj0UrJflCRNM7BLzVr-0UUyopVYRF2exz-coAPt0lz4fx8wAGoO-2xIsSQuXv6U1yL2K0hTdOi8cKKTK0J20LDsrQi1v6BAbopdpKcv77vnkK0bLr3NAXhuHFgwn7F1ToAfnQM4hP1pTZmR4rJ6Wu8zdffDm2D3yjW5_zsSkGfaxvC-xWTKxLuKHBqA1TEitE7QDa8ccMZncV8GcbShOENatrJkAXkYAvImXK9pXKiwmGr-SMFXb1ia_S4c1fwxvsLNkWrtem5pU7Os4Pqmi8W7hayWxb1RKp0nhjTFhQxJphH43nlQBvatCfofVbmLMB9TAbrHYyjCiQCuaxDn9ZiM2Fe2_D5jFN8vJO-b3kU614Ckf9-X611s8t_o7XvW_cLvCZ35zoLmB8KUjuiJ5QKaWrhLz4HI3S_ZCeRE9c3AeJ_qwz_p_MSYx4xqfPABxekhOvwSWDt6y_bTk56vtqcb85o5TTLIno2toQ2RBTbgjgSy8MQrdgGj5JKbf25XRFHkq6uhnCDQUZEXY4pOcLVUCE6vMzLtHlI4R27lJ5thcoD_lc5y_KM4HEsIywZwt_JGLa1SHii6aXhWeU9r3lx3Lppl9q1ePPGNqRnxYGYHtDGUQYjIRQVypfJwYSSaO5_n1b9MvPVimRW6avUR67w5uCZHy_36W7Y_NK_kMV6L6VbTYDAlz5hOrmPbVwg1CZKXJJH9izdpK_D09J85jTBigwBYrn3_rFKArQUVYYiI27lLQXM0DDdgaa-CLm3osIqGSGZ7xQ68MOXTuemVUdUQaJlU3WLZNI6iMqJ0d9yR7EJQxmA3DwNh-P10Ufw5tkfxcKRugSSK67yhdWu1rnQ2vQMGQYWb9-_Iv_1DHNSjcDKKX12zQUeTs9BIvoGJXcqNaYf0JrBCtIS76ENjQO-Fl_h38M_8ZXOInRmxk-yY6Tc_0PvHwOwFuBVT-DXw8dQfs7Gk7U2ydHfJY_upD5TR7C50m16HbReM3iw4FSUGLDeuXCciafN9N3JuVObnjx8xO_pGBFamo8cZ5xHl7XxuqyhZyqqzpQEMs099rY6pC36AoI5WyN1_ah-5R-4E996QCEDLaRpxvTsoOfrBtkIoMHgyfgD3OeKCJqog7Ez4buIMRhxWjmSkl45rshLDDgXJeb1HpUBQt-UgVrNhnPGNTCGQBFr00OOirgbi3kfN2rkFCJtKFr-m9Klg1oQ3A4cHrTjmO2-zUppbXKBOpuHRb93e7vE2WL-hk__QVBEf6pRzXyhqjDBF9uImTrb6IACIrc2XQBj3kxa3oY7vnIc9uXaSmUxmsjhq7ULjXhHTPHQP2-TdAahYsxrQsns85wCP7sO0AlSxSpqgbh9w2DRgvDaVwxn0k6WY0ejuiWZVzKz28dew2BfEG_BlchVgRCWrXiy0vL8nB5BP5y4_mSycCGm-X5GRiCWIoXNIXjXQNJBfrMLvHvevYjR-IWrR68qwiraitaSRQvYSDfwlEgOunEPL-S6HWxmKiz6LrpUE75svbWcAmu4y5julGUOsBhwJ5a5u9NSvF1hM34qE6L0uoa-WdAN_XaZ0734iXXDOh-K0D98Id1ylo1_CopVQ3_kaj6imlQzOM876XyRBIfHnx71wY8yKgzs32M4cLwmkpYKSBmG1lE2X9Bs_acqSAh6H8wltTRbTUg1kCzypI8RHngV1h8LELIXD1-FHslV6ZZ_Da8xuJhUmvC28A3gsfjQX8sId48AoYR90ZyA81Bul0kWZQZOvJkAgpluBRkmASM6CvwxH1aqzgVSxzVJQ29rLCi-blkN7wzC0USzy6aGDQfhN7KY94j-DBK6IZiVx52yD4wpgXYXmQX1rNRLNROUzCNCGofV-yPL3_b4QcTxwYTUrXbFtDjOJG1sHNWqEj3Ot7g6KljJmhAvHkQjEmDkjghI8pu21vzX8qWPGT_XGupdwSwO6vhbrt1TgtaH6pK85Ua786Td50vUC-solGPjLWBUFZ69lTBJQ_HWSo2mV6qfqYVRI4GcBCJg_2_r-d2mMGyoxK3WsBlIhCC6-LAGPIDAlBw7pzotkLPKoAChb
+12-14 12:12:12.354  2450  2532 E cr_ClientAuthCredsWidevine: Server returned HTTP error code 401
+12-14 12:12:12.355  2450  2532 E cr_ClientAuthCredsWidevine: attemptCredsProvisioning. Received null response.
+12-14 12:12:12.355  2450  2532 I cr_ClientAuthCredsProvisioning: ClientAuthCredsProvisioning. Next attempt(secs): 60
+12-14 12:12:12.386  3633  3724 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.auth.cryptauth.cryptauthservice.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-14 12:12:12.395  1019  1530 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 536)
+12-14 12:12:12.395  1019  1530 W GmsClient: IGmsServiceBroker.getService failed
+12-14 12:12:12.395  1019  1530 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at nut.fj(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at nsz.s(:com.google.android.gms@223616104@22.36.16 (180706-476895098):13)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at ncr.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at zla.hP(:com.google.android.gms@223616104@22.36.16 (180706-476895098):0)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at zla.dispatchMessage(:com.google.android.gms@223616104@22.36.16 (180706-476895098):11)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-14 12:12:12.395  1019  1530 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-14 12:12:12.930  1019  1019 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.apperrors.service.START_APP_ERROR dat=chimera-action:com.google.android.gms.apperrors.service.START_APP_ERROR cmp=com.google.android.gms/.chimera.PersistentApiService }
+--------- beginning of system
+12-14 12:12:13.898   471  1249 I ActivityManager: Killing 1988:com.android.externalstorage/u0a28 (adj 975): empty #17
+12-14 12:12:13.900   471  1249 I ActivityManager: Killing 1811:com.android.localtransport/1000 (adj 985): empty #18
+12-14 12:12:13.903   266  4166 I Zygote  : Process 1988 exited due to signal 9 (Killed)
+12-14 12:12:13.903   266   266 I Zygote  : Process 1811 exited due to signal 9 (Killed)
+12-14 12:12:13.942   471   510 I libprocessgroup: Successfully killed process cgroup uid 10028 pid 1988 in 41ms
+12-14 12:12:13.942   471   510 I libprocessgroup: Successfully killed process cgroup uid 1000 pid 1811 in 0ms
+12-14 12:12:14.400   283   283 D goldfish-address-space: claimShared: Ask to claim region [0x3fdfa5000 0x3fe78e000]
+12-14 12:12:14.409   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-14 12:12:14.410  4431  4431 I Gralloc4: mapper 4.x is not supported
+12-14 12:12:14.413  4431  4431 D HostConnection: createUnique: call
+12-14 12:12:14.413  4431  4431 D HostConnection: HostConnection::get() New Host Connection established 0xf4d01350, tid 4431
+12-14 12:12:14.414  4431  4431 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-14 12:12:14.414  4431  4431 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3fbffe000 size 0x2000
+12-14 12:12:14.422  4431  4431 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-14 12:12:14.492  4050  4274 W Finsky  : [375] For unauth, use getDfeApiNonAuthenticated() instead!
+12-14 12:12:14.492  4050  4131 I Finsky  : [322] CronetEngine is not present. Falling back to the OkHttp networking stack.
+12-14 12:12:14.563  1348  4444 D DownloadManager: [1] Already finished; skipping
+12-14 12:12:14.573  1019  4104 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.checkin.CheckinService started execution. cause:4 exec_start_elapsed_seconds: 95 [CONTEXT service_id=218 ]
+12-14 12:12:14.595  4050  4247 I Finsky  : [372] Triggered update for experiment package com.google.android.finsky.stable_new.
+12-14 12:12:14.596  4050  4113 I Finsky  : [306] registerListener
+12-14 12:12:14.601  4050  4113 I Finsky  : [306] DFS: Listener added for nkn@e4aac75
+12-14 12:12:14.601  4050  4113 I Finsky  : [306] registerListener
+12-14 12:12:14.606  4050  4124 I Finsky  : [316] Cannot disable service: abdl
+12-14 12:12:14.606  4050  4124 I Finsky  : [316] Cannot disable service: abdg
+12-14 12:12:14.615  4050  4122 I Finsky  : [314] Skipping RPC call to retrieve flag name to ID mapping.
+12-14 12:12:14.615  4050  4247 I Finsky  : [372] Successfully applied new configurations for package com.google.android.finsky.stable_new.
+12-14 12:12:14.615  4050  4247 I Finsky  : [372] [EExp] Exporting experiments for package com.google.android.finsky.stable_new.
+12-14 12:12:14.615  4050  4247 I Finsky  : [372] [EExp] Exporting experiments for namespace com.google.android.finsky.stable_new.
+12-14 12:12:14.615  4050  4247 I Finsky  : [372] [EExp] Invalid namespace for exporting experiments: com.google.android.finsky.stable_new.
+12-14 12:12:14.615  4050  4247 I Finsky  : [372] [EExp] Successfully exported experiments for package com.google.android.finsky.stable_new.
+12-14 12:12:14.615  4050  4161 I Finsky  : [351] Triggered update for experiment package com.google.android.finsky.stable.
+12-14 12:12:14.631  4446  4446 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-14 12:12:14.632  4446  4446 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-14 12:12:14.632  4446  4446 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-14 12:12:14.632  4446  4446 I AndroidRuntime: Using default boot image
+12-14 12:12:14.632  4446  4446 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-14 12:12:14.632  4446  4446 I AndroidRuntime: Leaving lock profiling enabled
+12-14 12:12:14.632  4446  4446 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-14 12:12:14.648  4050  4161 I Finsky  : [351] Writing flags config, size 1.
+12-14 12:12:14.648  4050  4161 I Finsky  : [351] Started writing experiment flags into file [8uKij9Tp4PZyjSvh8NyLyFvuCv94NONrKvkkdzEKIoQ].
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: error parsing cast info Json {"device_info":{"4k_blocked":0,"capabilities":{"audio_hdr_supported":false,"audio_surround_mode_supported":false,"cast_connect_supported":true,"cloudcast_supported":true,"display_supported":true,"fdr_supported":false,"hdmi_prefer_50hz_supported":false,"hdmi_prefer_high_fps_supported":false,"hotspot_supported":false,"https_setup_supported":true,"keep_hotspot_until_connected_supported":true,"opencast_supported":false,"reboot_supported":false,"renaming_supported":true,"set_group_audio_delay_supported":true,"setup_supported":false,"stats_supported":false,"system_sound_effects_supported":false,"wifi_auto_save_supported":true,"wifi_supported":false},"cloud_device_id":"12BC4D6ACC4155F269A7F176577B73BF","factory_country_code":"","hotspot_bssid":"FA:8F:40:36:81:E6","mac_address":"00:00:00:00:00:00","manufacturer":"Google","model_name":"AOSP TV on x86","product_name":"generic_x86","public_key":"MIIBCgKCAQEA4veWGRsfgb0hBimmWBbnvnwuWrOueFd+jWjx36FAcjAL4CZ4idQIfF\/DF0FBaRbczwHJ1FwW50Bzf31ChLPsHdWk+z426QawxxDw6ZC3zJU3w9tchSb+TmTzHjZ6ENSIOUYIm6au614b8TNwEqRU6\/sbRCTy0nlc0O01nnHgqhOnrEca16ljuHHhvx7CcbxImRPAaSbThwgthM0UyoKUFWF7sJkJYgsuDkteVFWEef44MCW2hoUilDW9xZV\/TE6UANhIdUep7uS9BeJwm49UqHordPYKb8\/qKU15JZ64LdNlpMEY5ZPgyQl1lcZBfsDav2mQIsIuE01bXd8bu2MkiwIDAQAB","ssdp_udn":"9313f8f8-a81f-7847-3fc5-baba345aa06a","uma_client_id":"47bf7443-904b-4610-a6f5-24741dff25d8","uptime":96.028373,"weave_device_id":""}}
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: org.json.JSONException: No value for sign
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at org.json.JSONObject.get(JSONObject.java:400)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at org.json.JSONObject.getJSONObject(JSONObject.java:620)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at mrg.a(PG:3)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at mrh.call(PG:25)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at eiw.a(Unknown Source:2)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at vhu.call(PG:2)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at tjh.run(PG:1)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at til.run(PG:2)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at tit.run(PG:3)
+12-14 12:12:14.652  1139  1758 E katniss_interactor_LoadCastServiceInfoTaskImpl: 	at java.lang.Thread.run(Thread.java:923)
+12-14 12:12:14.652  1139  1758 W katniss_interactor_LoadCastServiceInfoTaskImpl: Failed to get cast id and certificate from cast service.
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: [LoadCastServiceInfoTask] attempt failed. Potentially retrying...
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: java.lang.Exception: Failed to get cast id and certificate.
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at mrh.call(PG:68)
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at eiw.a(Unknown Source:2)
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at vhu.call(PG:2)
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at tjh.run(PG:1)
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at til.run(PG:2)
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at tit.run(PG:3)
+12-14 12:12:14.652  1139  1757 I katniss_interactor_RetryingFuture: 	at java.lang.Thread.run(Thread.java:923)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: Cast id failed to be loaded.
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: java.util.concurrent.CancellationException: Task was cancelled.
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agnp.c(PG:3)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agnp.get(PG:4)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agrs.a(PG:1)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agqi.p(PG:2)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agqb.run(PG:4)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agpf.execute(PG:1)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agnp.r(PG:1)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agnp.k(PG:13)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agnp.cancel(PG:7)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at mre.c(PG:2)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at mre.a(PG:3)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at acrn.a(PG:4)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agqb.run(PG:6)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agpf.execute(PG:1)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agnp.r(PG:1)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agnp.k(PG:13)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agnp.o(PG:4)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at izt.a(PG:5)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at iyo.a(PG:11)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at vhy.a(PG:2)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at agqb.run(PG:8)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at jdc.b(PG:1)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at jdf.run(PG:1)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at tjh.run(PG:1)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at til.run(PG:2)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at tit.run(PG:3)
+12-14 12:12:14.653  1139  1757 W katniss_interactor_CastIdRetrievalTask: 	at java.lang.Thread.run(Thread.java:923)
+12-14 12:12:14.658  4050  4161 I Finsky  : [351] Finished writing experiment flags into file [8uKij9Tp4PZyjSvh8NyLyFvuCv94NONrKvkkdzEKIoQ], numFlags=2843.
+12-14 12:12:14.667  1019  2043 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.checkin.CheckinService finished executing. cause:4 result: 3 elapsed_millis: 95 uptime_millis: 95 exec_start_elapsed_seconds: 95 [CONTEXT service_id=218 ]
+12-14 12:12:14.671  4050  4161 I Finsky  : [351] Successfully applied new configurations for package com.google.android.finsky.stable.
+12-14 12:12:14.671  4050  4161 I Finsky  : [351] [EExp] Exporting experiments for package com.google.android.finsky.stable.
+12-14 12:12:14.671  4050  4161 I Finsky  : [351] [EExp] Exporting experiments for namespace com.google.android.finsky.stable.
+12-14 12:12:14.672  4050  4242 W GooglePlayServicesUtil: Google Play services out of date for com.android.vending.  Requires 223900000 but found 223616104
+12-14 12:12:14.674  4050  4161 I Finsky  : [351] [EExp] Successfully exported experiments for package com.google.android.finsky.stable.
+12-14 12:12:14.674  4050  4161 I Finsky  : [351] Triggered update for experiment package com.google.android.finsky.regular.
+12-14 12:12:14.676  4446  4446 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-14 12:12:14.676  4446  4446 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-14 12:12:14.679  4446  4446 W app_process: Unexpected CPU variant for X86 using defaults: x86
+12-14 12:12:14.681  4446  4446 I app_process: The ClassLoaderContext is a special shared library.
+12-14 12:12:14.689  4050  4161 I Finsky  : [351] Regular flags synced
+12-14 12:12:14.690  4050  4161 I Finsky  : [351] Writing flags config, size 1.
+12-14 12:12:14.690  4050  4161 I Finsky  : [351] Started writing experiment flags into file [4dEVOh7DlClE42ly_19Hs7FqnnFOj9O0dm-zzWqGxeo].
+12-14 12:12:14.691  4050  4161 I Finsky  : [351] Finished writing experiment flags into file [4dEVOh7DlClE42ly_19Hs7FqnnFOj9O0dm-zzWqGxeo], numFlags=2183.
+12-14 12:12:14.693  4050  4161 I Finsky  : [351] Successfully applied new configurations for package com.google.android.finsky.regular.
+12-14 12:12:14.693  4050  4161 I Finsky  : [351] [EExp] Exporting experiments for package com.google.android.finsky.regular.
+12-14 12:12:14.693  4050  4161 I Finsky  : [351] [EExp] Exporting experiments for namespace com.google.android.finsky.regular.
+12-14 12:12:14.693  4050  4274 W GooglePlayServicesUtil: Google Play services out of date for com.android.vending.  Requires 223900000 but found 223616104
+12-14 12:12:14.693  4050  4161 I Finsky  : [351] [EExp] Successfully exported experiments for package com.google.android.finsky.regular.
+12-14 12:12:14.693  4446  4446 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-14 12:12:14.696  4446  4446 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-14 12:12:14.702  4446  4446 D AndroidRuntime: Shutting down VM
+12-14 12:12:14.628  4446  4446 W app_process: type=1400 audit(0.0:61): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=1176 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-14 12:12:14.770  1019  2159 E NetworkScheduler.ATC: Error finding compatible intent-filter to handle SERVICE_ACTION_EXECUTE_TASK for com.google.android.gms/.ads.social.GcmSchedulerWakeupService [CONTEXT service_id=218 ]
+12-14 12:12:14.770  1019  2159 E NetworkScheduler.TED: Invalid service definition provided: null [CONTEXT service_id=218 ]
+12-14 12:12:14.773  1019  2043 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ads.social.GcmSchedulerWakeupService finished executing. cause:5 result: 10 elapsed_millis: 66 uptime_millis: 66 exec_start_elapsed_seconds: 96 [CONTEXT service_id=218 ]
+12-14 12:12:14.792  1019  1035 I .gms.persisten: Background young concurrent copying GC freed 73040(4271KB) AllocSpace objects, 4(80KB) LOS objects, 19% free, 16MB/21MB, paused 23us total 102.591ms
+12-14 12:12:14.628  4446  4446 W app_process: type=1400 audit(0.0:62): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=1176 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-14 12:12:14.628  4446  4446 I chatty  : uid=2000(shell) app_process identical 1 line
+12-14 12:12:14.628  4446  4446 W app_process: type=1400 audit(0.0:64): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=1176 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-14 12:12:14.914  4050  4156 I Finsky  : [346] registerListener
+12-14 12:12:14.914  4050  4156 I Finsky  : [346] DSC: queryDownloads()
+12-14 12:12:14.915  4165  4207 I Finsky:background: [321] DS: queryDownloads()
+12-14 12:12:14.916  4050  4050 I Finsky  : [2] setup::RES: shouldRecoverRestoredPackages: versionCodeSystem 82971808
+12-14 12:12:14.917  4050  4156 I Finsky  : [346] Initialized AssetModuleDownloader.
+12-14 12:12:14.919  4050  4131 I Finsky  : [322] setup::RES: finished restore packages not recovered yet
+12-14 12:12:14.919  4050  4127 I Finsky  : [318] setup::RES: get 0 installStatuses for restore recover
+12-14 12:12:14.919  4050  4127 I Finsky  : [318] setup::RES: recover restores for packages:  
+12-14 12:12:14.934  4050  4129 I Finsky  : [320] setup::RES: set recovered restored packages VS done
+12-14 12:12:14.935  4050  4112 I Finsky  : [305] setup::logging: Checking pre-archiving conditions on startup.
+12-14 12:12:14.935  4050  4050 I Finsky  : [2] Detected restoreservicev2://recovery not needed, will not run
+12-14 12:12:14.995  4050  4161 I Finsky  : [351] Successfully collected the device disk space info.
+12-14 12:12:16.178  4050  4161 I Finsky  : [351] Successfully collected the device disk space info.
+12-14 12:12:16.377  3633  4043 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.languageprofile.service.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-14 12:12:16.386  1802  1865 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 556)
+12-14 12:12:16.386  1802  1865 W GmsClient: IGmsServiceBroker.getService failed
+12-14 12:12:16.386  1802  1865 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-14 12:12:16.386  1802  1865 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-14 12:12:16.386  1802  1865 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-14 12:12:16.386  1802  1865 W GmsClient: 	at qjo.v(PG:14)
+12-14 12:12:16.386  1802  1865 W GmsClient: 	at qhf.run(PG:5)
+12-14 12:12:16.386  1802  1865 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-14 12:12:16.386  1802  1865 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-14 12:12:16.386  1802  1865 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-14 12:12:16.386  1802  1865 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-14 12:12:16.775  4050  4161 I Finsky  : [351] Successfully collected the device disk space info.
+12-14 12:12:17.403  3633  4043 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.auth.cryptauth.cryptauthservice.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-14 12:12:17.414  1019  1530 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 536)
+12-14 12:12:17.414  1019  1530 W GmsClient: IGmsServiceBroker.getService failed
+12-14 12:12:17.414  1019  1530 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at nut.fj(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at nsz.s(:com.google.android.gms@223616104@22.36.16 (180706-476895098):13)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at ncr.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at zla.hP(:com.google.android.gms@223616104@22.36.16 (180706-476895098):0)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at zla.dispatchMessage(:com.google.android.gms@223616104@22.36.16 (180706-476895098):11)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-14 12:12:17.414  1019  1530 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-14 12:12:17.485  1139  1139 W katniss_interactor_CastIdRetrievalTask: Loading Cast Info...
+12-14 12:12:17.486  1139  1452 W katniss_interactor_CastIdUpdaterImpl: Retrieved invalid castId
+12-14 12:12:17.486  1139  1757 I katniss_interactor_AssistantWrapperImpl: In state[INFO_RETRIEVAL] received signal[CAST_ID_RETRIEVAL_FAILED].
+12-14 12:12:17.487  1139  1758 E ActivityThread: Failed to find provider info for atv.hotwordmic
+12-14 12:12:17.487  1139  1758 E libc    : Access denied finding property "ro.vendor.opa.device_model_id"
+12-14 12:12:17.492  1139  1757 I native  : I0000 00:00:1797250337.492546    1757 android_audio_providers.cc:102] Parsing near field config
+12-14 12:12:17.494  1139  1757 I native  : I0000 00:00:1797250337.494164    1757 android_audio_providers.cc:53] [Near field]: Sample rate: 16000, num channels: 1, sample format: 0
+12-14 12:12:17.494  1139  1757 I native  : I0000 00:00:1797250337.494252    1757 android_audio_providers.cc:60] Parsing loopback config
+12-14 12:12:17.494  1139  1757 I native  : I0000 00:00:1797250337.494499    1757 android_audio_providers.cc:53] [Loopback]: Sample rate: 16000, num channels: 2, sample format: 0
+12-14 12:12:17.499  1139  1757 I assistant: [INFO:android_volume_control_impl.cc(207)] Volume steps set to: 15
+12-14 12:12:17.499  1139  1757 I assistant: [INFO:assistant_manager_native.cc(344)] AddDeviceStateListener
+12-14 12:12:17.499  1139  1757 I assistant: [INFO:assistant_manager_native.cc(356)] AddConversationStateListener
+12-14 12:12:17.500  1139  1758 I cr_AssistantManagerInternal: Enabling local GRPC execution
+12-14 12:12:17.501  1139  1758 D BindingManager: with
+12-14 12:12:17.501  1139  1758 D BindingManager: bind to service
+12-14 12:12:17.503  1139  1758 I assistant: [INFO:assistant_manager_native.cc(395)] Adding LocaleChangeEventListener
+12-14 12:12:17.503  1139  1758 I assistant: [INFO:assistant_manager_native.cc(381)] Adding AudioInputEventListener
+12-14 12:12:17.504  1139  1139 I BindingManager: Bound service connected
+12-14 12:12:17.504  1139  1139 D RetryBindingHandler: Remove all enqueued WHAT_RETRY_BIND_SERVICE messages
+12-14 12:12:17.506  2450  2450 E cr_LocalGrpcAuthService: Calling package not allowed.
+12-14 12:12:17.506  1139  1139 E LocalGrpcAuthClientImpl: invalid message
+12-14 12:12:17.506  1139  1139 D RetryBindingHandler: retry get auth info
+12-14 12:12:17.506  1139  1139 D RetryBindingHandler: send message in 500 ms
+12-14 12:12:17.506  1139  1139 E cr_AssistantManagerInternal$AssistantLocalGrpcAuthCallback: the port or token cannot be retrieved from local grpc client
+12-14 12:12:17.509  1139  1758 I assistant: [INFO:assistant_manager_native.cc(416)] RegisterDeviceActionHandler
+12-14 12:12:17.509  1139  1757 I assistant: [INFO:assistant_manager_native.cc(105)] Starting assistant
+12-14 12:12:17.510  1139  4469 W chromium: [FTL:1139:4469:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.510  1139  4469 W chromium: "assistant.api.events.RecognitionEvent" from publisher "InitializeInternal"
+12-14 12:12:17.512  1139  4469 W native  : W0000 00:00:1797250337.512830    4469 phenotype_fetcher.cc:171] Failed to get the committed configuration for com.google.libassistant due to lack of registration info.
+12-14 12:12:17.513  1139  4478 W native  : W0000 00:00:1797250337.512989    4478 fcm_store.cc:42] Unable to read from assistant/fcm_store
+12-14 12:12:17.514  1139  4469 W native  : W0000 00:00:1797250337.514782    4469 resource_manager_logger.cc:263] ResourceDataType ALARM_TONES should not be handled
+12-14 12:12:17.517  1139  4469 I tflite  : Initialized TensorFlow Lite runtime.
+12-14 12:12:17.524  1139  4489 D BindingManager: with
+12-14 12:12:17.524  1139  4489 D BindingManager: bind to service
+12-14 12:12:17.527  1139  4488 W katniss_interactor_ZwiebackUpdateEventListener: Empty zwieback cookie exposed by libAssistant.
+12-14 12:12:17.527  1139  1139 I BindingManager: Bound service connected
+12-14 12:12:17.531  2450  2450 W cr_GrpcIpcUidPolicy: Signaure hash T3FWTW4FrfZGfnxVLvvYYYrf02Ws4NZTsvI808lwDxA= not in whitelisted signatures
+12-14 12:12:17.531  2450  2450 E cr_GrpcIpcUidPolicy: Unauthorized access attempt from com.google.android.katniss
+12-14 12:12:17.531  2450  2450 E cr_GrpcIpcSocketService: Calling package not allowed.
+12-14 12:12:17.532  1139  1139 E GrpcIpcSocketClientImpl: invalid message
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532289    4489 grpc_ipc_socket_client.cc:77] Error for usonia-ipc-socket
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532314    4489 android_grpc_builder.cc:149] Could not get a socket for binder:com.google.android.apps.mediashell:usonia-ipc-socket
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532332    4489 grpc_manager_impl.cc:634] GRPC[uri=]: Grpc cannot connect to host {UNDEFINED}
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532343    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 W native  : W0000 00:00:1797250337.532349    4489 grpc_auth_manager_with_grpc_ipc.cc:65] IPC for Auth.AuthReadyStreaming closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532355    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 W native  : W0000 00:00:1797250337.532360    4489 distributed_service_discovery_with_grpc_ipc.cc:150] IPC for DistributedServiceDiscovery.AddService closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532365    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 W native  : W0000 00:00:1797250337.532369    4489 distributed_service_discovery_with_grpc_ipc.cc:64] IPC for DistributedServiceDiscovery.UpdateObservers closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532375    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 W native  : W0000 00:00:1797250337.532379    4489 distributed_service_discovery_with_grpc_ipc.cc:251] IPC for DistributedServiceDiscovery.GetIamMode closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532385    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 W native  : W0000 00:00:1797250337.532388    4489 metrics_recorder_with_grpc_ipc.cc:164] IPC for MetricsRecorder.RecordMetrics closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532393    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 W native  : W0000 00:00:1797250337.532397    4489 synchronous_sound_player_with_grpc_ipc.cc:173] IPC for SynchronousSoundPlayer.UpdateSound closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532403    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532407    4489 ipc_common.h:486] Error in fetching local device info: [error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532412    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 W native  : W0000 00:00:1797250337.532416    4489 directory_service_with_grpc_ipc.cc:123] IPC for DirectoryService.ObserveCommonTime closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532421    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532425    4489 directory_service_with_grpc_ipc.cc:277] IPC for DirectoryService.UpdateStateObservers closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532430    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532433    4489 directory_service_with_grpc_ipc.cc:378] IPC for DirectoryService.UpdateMessageObservers closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 E native  : E0000 00:00:1797250337.532438    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.532  1139  4489 W native  : W0000 00:00:1797250337.532446    4489 state_manager_with_grpc_ipc.cc:74] IPC for StateManager.ReceiveStateUpdates closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:17.537  1139  4469 W katniss_interactor_DspManager: dspManagerCallback not initialized yet. Skip creating Dsp hotword detector.
+12-14 12:12:17.540  1139  4469 W chromium: [FTL:1139:4469:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.540  1139  4469 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "InitializeInternal"
+12-14 12:12:17.540  1139  4469 W native  : W0000 00:00:1797250337.540953    4469 assistant_manager_impl.cc:2949] Cannot upload cache
+12-14 12:12:17.541  1139  4474 W chromium: [FTL:1139:4474:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.541  1139  4474 W chromium: "assistant.api.events.MetricEvent" from publisher "RecordCastEventImpl"
+12-14 12:12:17.541  1139  4474 W chromium: [FTL:1139:4474:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.541  1139  4474 W chromium: "assistant.api.events.ConversationEvent" from publisher "ActivityManagerImpl"
+12-14 12:12:17.541  1139  4474 W native  : W0000 00:00:1797250337.541325    4474 phenotype_manager_impl.cc:138] No registration info was found.
+12-14 12:12:17.541  1139  4474 W native  : W0000 00:00:1797250337.541342    4474 phenotype_manager_impl.cc:138] GetServerTriggerTokens: Some packages' data could not be read
+12-14 12:12:17.546  1139  4474 I katniss_interactor_UiActionExecutor: GetConversationParams starts
+12-14 12:12:17.586  3084  3123 I AssistStructure: Flattened final assist data: 3276 bytes, containing 1 windows, 48 views
+12-14 12:12:17.590  1139  4474 I katniss_interactor_UiActionExecutor: Foreground app = com.streamtv.debug
+12-14 12:12:17.631  1139  4474 I katniss_interactor_UiActionExecutor: GetConversationParams ends
+12-14 12:12:17.639  1139  4474 W native  : W0000 00:00:1797250337.639632    4474 phenotype_manager_impl.cc:138] GetServerTriggerTokens: Some packages' data could not be read
+12-14 12:12:17.639  1139  4474 W chromium: [FTL:1139:4474:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.639  1139  4474 W chromium: "assistant.api.events.ConversationEvent" from publisher "S3Session"
+12-14 12:12:17.936  1139  4474 E chromium: [FTL:1139:4474:ERROR:action_processor.cc(537)] Module "feedback" tried to
+12-14 12:12:17.936  1139  4474 E chromium: shadow action_path "feedback.UPLOAD_CRASH_REPORT", but it is already registered
+12-14 12:12:17.936  1139  4474 E chromium: by "android_feedback"
+12-14 12:12:17.936  1139  4474 W chromium: [FTL:1139:4474:WARNING:action_processor.cc(197)] Failed to find
+12-14 12:12:17.936  1139  4474 W chromium: |conversation_id| for |interaction_id|: 0
+12-14 12:12:17.937  1139  4474 W chromium: [FTL:1139:4474:WARNING:action_processor.cc(197)] Failed to find
+12-14 12:12:17.937  1139  4474 W chromium: |conversation_id| for |interaction_id|: 66
+12-14 12:12:17.937  1139  4474 W chromium: [FTL:1139:4474:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.937  1139  4474 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "ProcessSettingsAction"
+12-14 12:12:17.937  1139  4474 W chromium: [FTL:1139:4474:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.937  1139  4474 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "ProcessSettingsAction"
+12-14 12:12:17.937  1139  4480 W chromium: [FTL:1139:4480:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.937  1139  4480 W chromium: "assistant.api.events.MetricEvent" from publisher "RecordCastEventImpl"
+12-14 12:12:17.937  1139  4480 W chromium: [FTL:1139:4480:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.937  1139  4480 W chromium: "assistant.api.events.MetricEvent" from publisher "RecordCastEventImpl"
+12-14 12:12:17.937  1139  4474 W chromium: [FTL:1139:4474:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.937  1139  4474 W chromium: "assistant.api.events.ConversationEvent" from publisher "S3Session"
+12-14 12:12:17.943  1139  4469 W katniss_interactor_DspManager: dspManagerCallback not initialized yet. Skip creating Dsp hotword detector.
+12-14 12:12:17.944  1139  4469 W chromium: [FTL:1139:4469:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.944  1139  4469 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "InitializeInternal"
+12-14 12:12:17.944  1139  4469 W native  : W0000 00:00:1797250337.944797    4469 resource_manager.cc:1189] Couldn't successfully read the blacklist file: unexpected end of input
+12-14 12:12:17.944  1139  4469 W native  : W0000 00:00:1797250337.944927    4469 resource_manager.cc:1189] Couldn't successfully read the blacklist file: unexpected end of input
+12-14 12:12:17.945  1139  4469 W native  : W0000 00:00:1797250337.945016    4469 resource_manager.cc:1189] Couldn't successfully read the blacklist file: unexpected end of input
+12-14 12:12:17.945  1139  4469 W native  : W0000 00:00:1797250337.945073    4469 resource_manager.cc:1189] Couldn't successfully read the blacklist file: unexpected end of input
+12-14 12:12:17.945  1139  4469 W chromium: [FTL:1139:4469:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.945  1139  4469 W chromium: "assistant.api.events.MetricEvent" from publisher "UmaMetricsForwarder"
+12-14 12:12:17.945  1139  1757 I katniss_interactor_AssistantWrapperImpl: In state[INITIALIZING] received signal[INIT_FINISHED].
+12-14 12:12:17.946  1139  1757 I katniss_interactor_AssistantWrapperImpl: Assistant is now running.
+12-14 12:12:17.946  1139  4474 W native  : W0000 00:00:1797250337.946718    4474 phenotype_manager_impl.cc:138] GetServerTriggerTokens: Some packages' data could not be read
+12-14 12:12:17.948  1139  1757 I katniss_interactor_ThirdPartyCapabilitiesUpdater: refreshThirdPartyCapabilities
+12-14 12:12:17.949  1139  4474 I katniss_interactor_UiActionExecutor: GetConversationParams starts
+12-14 12:12:17.953  1139  1434 W katniss_interactor_AssistantWrapperImpl: Failed to set LibAssistant location. Read location was null.
+12-14 12:12:17.954  1139  1757 W katniss_interactor_TokenUpdaterImpl: TokenUpdater job not running. Ignoring stop().
+12-14 12:12:17.959  1139  1758 W katniss_interactor_CastIdRetrievalTask: Kicking off CastIdRetrievalTask
+12-14 12:12:17.960  1139  1139 W katniss_interactor_CastIdRetrievalTask: Loading Cast Info...
+12-14 12:12:17.964  1139  1452 W katniss_interactor_CastIdUpdaterImpl: Retrieved invalid castId
+12-14 12:12:17.964  1139  1758 I katniss_interactor_AssistantWrapperImpl: In state[RUNNING] received signal[CAST_ID_RETRIEVAL_FAILED].
+12-14 12:12:17.965  1139  1757 I katniss_interactor_AssistantWrapperImpl: In state[RUNNING] received signal[TOKEN_REFRESHED].
+12-14 12:12:17.965  1139  1757 I assistant: [INFO:assistant_manager_native.cc(158)] Setting Assistant access tokens.
+12-14 12:12:17.967  3084  3123 I AssistStructure: Flattened final assist data: 3276 bytes, containing 1 windows, 48 views
+12-14 12:12:17.968  1139  4474 I katniss_interactor_UiActionExecutor: Foreground app = com.streamtv.debug
+12-14 12:12:17.968  1139  4474 I katniss_interactor_UiActionExecutor: GetConversationParams ends
+12-14 12:12:17.971  1139  4474 W native  : W0000 00:00:1797250337.971241    4474 phenotype_manager_impl.cc:138] GetServerTriggerTokens: Some packages' data could not be read
+12-14 12:12:17.971  1139  4474 W chromium: [FTL:1139:4474:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.971  1139  4474 W chromium: "assistant.api.events.ConversationEvent" from publisher "S3Session"
+12-14 12:12:17.979  1139  4469 I katniss_interactor_AssistantWrapperImpl: LibAssistant received Auth Token in sign-out mode.
+12-14 12:12:17.979  1139  4469 W chromium: [FTL:1139:4469:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:17.979  1139  4469 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "InitializeInternal"
+12-14 12:12:18.007  1139  1139 D RetryBindingHandler: Handle WHAT_RETRY_GET_LOCAL_CLOUDCAST_SERVICE_INFO message
+12-14 12:12:18.007  2450  2450 E cr_LocalGrpcAuthService: Calling package not allowed.
+12-14 12:12:18.007  1139  1139 E LocalGrpcAuthClientImpl: invalid message
+12-14 12:12:18.007  1139  1139 D RetryBindingHandler: retry get auth info
+12-14 12:12:18.007  1139  1139 D RetryBindingHandler: send message in 1000 ms
+12-14 12:12:18.007  1139  1139 E cr_AssistantManagerInternal$AssistantLocalGrpcAuthCallback: the port or token cannot be retrieved from local grpc client
+12-14 12:12:18.026  1139  4469 W chromium: [FTL:1139:4469:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:18.026  1139  4469 W chromium: "assistant.api.events.DeviceStateEvent" from publisher "InitializeInternal"
+12-14 12:12:18.414   283   283 D goldfish-address-space: claimShared: Ask to claim region [0x3fdfa5000 0x3fe78e000]
+12-14 12:12:18.422   156   156 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-14 12:12:18.422  4511  4511 I Gralloc4: mapper 4.x is not supported
+12-14 12:12:18.426  4511  4511 D HostConnection: createUnique: call
+12-14 12:12:18.426  4511  4511 D HostConnection: HostConnection::get() New Host Connection established 0xf01c0a90, tid 4511
+12-14 12:12:18.426  4511  4511 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-14 12:12:18.427  4511  4511 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3fbffe000 size 0x2000
+12-14 12:12:18.432  4511  4511 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-14 12:12:18.464  1139  4474 E chromium: [FTL:1139:4474:ERROR:action_processor.cc(537)] Module "feedback" tried to
+12-14 12:12:18.464  1139  4474 E chromium: shadow action_path "feedback.UPLOAD_CRASH_REPORT", but it is already registered
+12-14 12:12:18.464  1139  4474 E chromium: by "android_feedback"
+12-14 12:12:18.464  1139  4474 W chromium: [FTL:1139:4474:WARNING:publisher.cc(34)] No subscribers for event
+12-14 12:12:18.464  1139  4474 W chromium: "assistant.api.events.ConversationEvent" from publisher "S3Session"
+12-14 12:12:18.556  1139  4489 D BindingManager: with
+12-14 12:12:18.558  2450  2450 W cr_GrpcIpcUidPolicy: Signaure hash T3FWTW4FrfZGfnxVLvvYYYrf02Ws4NZTsvI808lwDxA= not in whitelisted signatures
+12-14 12:12:18.558  2450  2450 E cr_GrpcIpcUidPolicy: Unauthorized access attempt from com.google.android.katniss
+12-14 12:12:18.558  2450  2450 E cr_GrpcIpcSocketService: Calling package not allowed.
+12-14 12:12:18.558  1139  1139 E GrpcIpcSocketClientImpl: invalid message
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558486    4489 grpc_ipc_socket_client.cc:77] Error for usonia-ipc-socket
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558519    4489 android_grpc_builder.cc:149] Could not get a socket for binder:com.google.android.apps.mediashell:usonia-ipc-socket
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558531    4489 grpc_manager_impl.cc:634] GRPC[uri=]: Grpc cannot connect to host {UNDEFINED}
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558539    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 W native  : W0000 00:00:1797250338.558557    4489 grpc_auth_manager_with_grpc_ipc.cc:65] IPC for Auth.AuthReadyStreaming closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558564    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 W native  : W0000 00:00:1797250338.558568    4489 distributed_service_discovery_with_grpc_ipc.cc:150] IPC for DistributedServiceDiscovery.AddService closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558574    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 W native  : W0000 00:00:1797250338.558577    4489 distributed_service_discovery_with_grpc_ipc.cc:64] IPC for DistributedServiceDiscovery.UpdateObservers closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558582    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 W native  : W0000 00:00:1797250338.558586    4489 distributed_service_discovery_with_grpc_ipc.cc:251] IPC for DistributedServiceDiscovery.GetIamMode closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558592    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 W native  : W0000 00:00:1797250338.558595    4489 metrics_recorder_with_grpc_ipc.cc:164] IPC for MetricsRecorder.RecordMetrics closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558601    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 W native  : W0000 00:00:1797250338.558605    4489 synchronous_sound_player_with_grpc_ipc.cc:173] IPC for SynchronousSoundPlayer.UpdateSound closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558611    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558616    4489 ipc_common.h:486] Error in fetching local device info: [error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558622    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 W native  : W0000 00:00:1797250338.558626    4489 directory_service_with_grpc_ipc.cc:123] IPC for DirectoryService.ObserveCommonTime closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558632    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558636    4489 directory_service_with_grpc_ipc.cc:277] IPC for DirectoryService.UpdateStateObservers closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558641    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558645    4489 directory_service_with_grpc_ipc.cc:378] IPC for DirectoryService.UpdateMessageObservers closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 E native  : E0000 00:00:1797250338.558650    4489 grpc_manager_impl.cc:782] GRPC[uri=]: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
+12-14 12:12:18.558  1139  4489 W native  : W0000 00:00:1797250338.558655    4489 state_manager_with_grpc_ipc.cc:74] IPC for StateManager.ReceiveStateUpdates closed: status=[error_code=RESOURCE_EXHAUSTED, error_message=Cannot create a channel. Call to binder:com.google.android.apps.mediashell:usonia-ipc-socket ignored.]
