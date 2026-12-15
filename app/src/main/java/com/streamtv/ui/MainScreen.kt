@@ -657,10 +657,11 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
 @Composable
 private fun TabStrip() {
     val tabs = LocalTabs.current ?: return
-    // OK on a tab built a new page: the focus stays on the tab just opened.
+    // OK on a tab built a new page: the focus stays on the tab just opened. The page is often drawn again a moment later
+    // (Loading… then the lists, or "nothing here"), which dropped the focus onto the list or a button (owner, 15 Dec):
+    // each new row puts it back until the viewer leaves the tabs with Down, or a few seconds have gone by.
     LaunchedEffect(Unit) {
-        if (!tabs.move.refocus) return@LaunchedEffect
-        tabs.move.refocus = false
+        if (!tabs.move.refocus || android.os.SystemClock.uptimeMillis() - tabs.move.at > 8000L) { tabs.move.refocus = false; return@LaunchedEffect }
         repeat(20) {
             if (runCatching { tabs.focus.requestFocus() }.isSuccess) return@LaunchedEffect
             withFrameNanos { }
@@ -704,8 +705,9 @@ private fun TabStrip() {
         Modifier.fillMaxWidth().height(36.dp).onFocusChanged { onTabs = it.hasFocus; tabs.onFocus(it.hasFocus) }
             // Down from Movies or Series stayed on the tab (seen on the emulator, 12 Dec): it goes to the open section.
             .onPreviewKeyEvent { event ->
-                event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown &&
-                    TabDown.target?.let { runCatching { it.requestFocus() }.isSuccess } == true
+                val down = event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown
+                if (down) tabs.move.refocus = false
+                down && TabDown.target?.let { runCatching { it.requestFocus() }.isSuccess } == true
             }
             // Coming in from anywhere lands on the open tab, not the nearest square (owner, 8 Dec: Settings or Search lit
             // beside the open one); Left and Right stop at the row's ends, only Down leaves it.

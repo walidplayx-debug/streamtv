@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (80) — Owner's photos: opening Series (a playlist with no series) or Movies, the remote ended on "Add a playlist" /
+  in the list without his going down. Cause read from the code: the page is drawn twice ("Loading…", then the lists or the
+  empty page), the first tab row is dropped with the focus and the focus falls on the first thing it finds; the refocus
+  after OK on a tab ran once. Now each new tab row puts the focus back on the open tab until Down is pressed on the tabs
+  or 8 s have passed (`TabMove.refocus`, `TabStrip`). The first list entry stays chosen as before. Not seen on the TV.
 - 15 Dec (79) — Owner: OK on a colour applied it at once. Now OK only picks it (the tile shows it, the ring moves) and the
   focus goes to a **Done** button under the colours; Done keeps it, Back puts the old one back. Passing over a colour still
   shows it on the tile; on Done the tile shows the picked one. Not seen on the TV.
