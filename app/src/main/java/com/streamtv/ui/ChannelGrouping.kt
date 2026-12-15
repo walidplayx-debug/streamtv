@@ -433,6 +433,38 @@ private fun genresOf(channel: Channel): Set<String> {
     return found.ifEmpty { setOf("Other") }
 }
 
+/** A country with this many channels or more opens into sections (owner, 15 Dec). */
+const val BIG_COUNTRY = 300
+
+internal fun isBigCountry(section: ChannelSection) = section.flag != null && section.channels.size >= BIG_COUNTRY
+
+/**
+ * The one section of a big country a channel is in (owner, 15 Dec: a channel is never in two): the first
+ * that fits of News, Sports, Music, Movies, then Family (kids, series, entertainment); the rest is Other.
+ */
+internal fun subSectionOf(channel: Channel): String {
+    val genres = genresOf(channel)
+    return when {
+        "News" in genres -> "News"
+        "Sports" in genres -> "Sports"
+        "Music" in genres -> "Music"
+        "Movies" in genres -> "Movies"
+        "Kids" in genres || "Series" in genres || "Entertainment" in genres -> "Family"
+        else -> "Other"
+    }
+}
+
+/** A big country's sections: All, then those of News, Sports, Music, Movies, Family and Other that have channels. A token is the country's, "#" and the name. */
+fun countrySubSections(country: ChannelSection): List<ChannelSection> {
+    val by = country.channels.groupBy { subSectionOf(it) }
+    val out = mutableListOf(ChannelSection("${country.token}#all", "All", country.channels))
+    for (name in listOf("News", "Sports", "Music", "Movies", "Family", "Other")) by[name]?.let { out += ChannelSection("${country.token}#${name.lowercase()}", name, it) }
+    return out
+}
+
+/** The country token a section of a big country belongs to ("__country:US#news": "__country:US"); "" for any other token. */
+fun subParent(token: String): String = token.substringBefore('#', "")
+
 /**
  * A country's flag, flat with softly rounded corners (the Twitter look) rather than the system's
  * wavy emoji: a small picture from flagcdn.com, fetched once and kept in the image cache. Without
