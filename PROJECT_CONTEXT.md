@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (75) — Owner: tab focus and colours. The white focus square now slides from tab to tab with a light stretch
+  (leading edge ahead; `TabStrip` in `MainScreen.kt`), and the open-tab colours are cool: Live TV green, Movies teal,
+  Series blue, Search indigo, Settings grey (`TabColours`; Search is no longer orange). OK still stretches the tab as before.
+  Not seen on the TV; the build is the compiler.
 - 15 Dec (74) — Owner: the reminder card appeared silently and the channel then changed by itself after 10 s, so a look
   away missed it. It now plays one short two-note chime (his pick, 3 of 4 samples; `res/raw/reminder_chime.mp3`, 17 KB,
   `playReminderChime` in `MainScreen.kt`, media volume) as the card appears; same conditions as the card. Settings › TV

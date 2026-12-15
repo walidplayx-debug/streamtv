@@ -65,9 +65,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
@@ -659,6 +662,36 @@ private fun TabStrip() {
     val fresh = android.os.SystemClock.uptimeMillis() - tabs.move.at < 700
     // The open tab keeps its colour only while the remote is on the tabs (owner, 7 Dec); down in the page it stays stretched, uncoloured.
     var onTabs by remember { mutableStateOf(false) }
+    // The white focus square slides from tab to tab (owner, 15 Dec): its leading edge runs ahead, the trailing one follows (a light stretch).
+    var focusedItem by remember { mutableStateOf<String?>(null) }
+    var lastItem by remember { mutableStateOf<String?>(null) }
+    val bounds = remember { mutableMapOf<String, Pair<Float, Float>>() }
+    val hLeft = remember { Animatable(0f) }
+    val hRight = remember { Animatable(0f) }
+    val hAlpha = remember { Animatable(0f) }
+    LaunchedEffect(focusedItem) {
+        val item = focusedItem
+        launch { hAlpha.animateTo(if (item != null && item != tabs.tab) 1f else 0f, tween(120)) }
+        val to = item?.let { bounds[it] }
+        if (to != null) {
+            // Unseen so far (or hidden under the open tab): start from where the last focus was.
+            val from = lastItem?.let { bounds[it] } ?: to
+            if (hAlpha.value < .05f) { hLeft.snapTo(from.first); hRight.snapTo(from.second) }
+            val right = to.first > hLeft.value
+            launch { hLeft.animateTo(to.first, tween(if (right) 220 else 140, easing = FastOutSlowInEasing)) }
+            launch { hRight.animateTo(to.second, tween(if (right) 140 else 220, easing = FastOutSlowInEasing)) }
+            lastItem = item
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(36.dp)) {
+    Box(
+        Modifier.layout { m, c ->
+            val w = (hRight.value - hLeft.value).roundToInt().coerceAtLeast(0)
+            val p = m.measure(Constraints.fixed(w, c.maxHeight))
+            layout(c.maxWidth, c.maxHeight) { p.place(hLeft.value.roundToInt(), 0) }
+        }.graphicsLayer { alpha = hAlpha.value; scaleX = 1.08f; scaleY = 1.08f }
+            .shadow(8.dp, RoundedCornerShape(10.dp)).background(White, RoundedCornerShape(10.dp))
+    )
     Row(
         Modifier.fillMaxWidth().height(36.dp).onFocusChanged { onTabs = it.hasFocus; tabs.onFocus(it.hasFocus) }
             // Down from Movies or Series stayed on the tab (seen on the emulator, 12 Dec): it goes to the open section.
@@ -681,16 +714,19 @@ private fun TabStrip() {
             val start = if (!fresh) target else if (open) 1f else if (item == tabs.move.before) 3.6f else 1f
             val weight = remember { Animatable(start) }
             LaunchedEffect(target) { weight.animateTo(target, tween(260, easing = FastOutSlowInEasing)) }
-            TabSquare(item, open, onTabs, weight.value > 2.2f, Modifier.weight(weight.value).then(if (open) Modifier.focusRequester(tabs.focus) else Modifier)
+            TabSquare(item, open, onTabs, weight.value > 2.2f,
+                Modifier.weight(weight.value).onGloballyPositioned { val x = it.positionInParent().x; bounds[item] = x to x + it.size.width }
+                    .then(if (open) Modifier.focusRequester(tabs.focus) else Modifier)
                 // Locked (arranging Favourites): no square takes the focus, so the arrow from the tiles reaches Done.
                 .focusProperties { canFocus = !tabs.locked },
-                alert = item == "Settings" && UpdateNotice.available) { tabs.onSelect(item) }
+                alert = item == "Settings" && UpdateNotice.available, onFocused = { if (it) focusedItem = item else if (focusedItem == item) focusedItem = null }) { tabs.onSelect(item) }
         }
+    }
     }
 }
 
 @Composable
-private fun TabSquare(item: String, open: Boolean, coloured: Boolean, named: Boolean, modifier: Modifier, alert: Boolean, onClick: () -> Unit) {
+private fun TabSquare(item: String, open: Boolean, coloured: Boolean, named: Boolean, modifier: Modifier, alert: Boolean, onFocused: (Boolean) -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val shape = RoundedCornerShape(10.dp)
@@ -701,9 +737,10 @@ private fun TabSquare(item: String, open: Boolean, coloured: Boolean, named: Boo
     val ink = if (lit) (if (colour.luminance() > .6f) Color(0xFF141416) else White) else if (focused) Color(0xFF141416) else if (open) White else White.copy(alpha = .65f)
     Row(
         modifier.height(36.dp).zIndex(if (focused) 1f else 0f).scale(if (pressed) .95f else if (focused) 1.08f else 1f)
-            .then(if (focused) Modifier.shadow(8.dp, shape) else Modifier).clip(shape)
-            .background(if (lit) colour else if (focused) White else White.copy(alpha = .07f))
-            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+            .clip(shape)
+            // The focused square's white is the sliding one drawn behind the row (TabStrip).
+            .background(if (lit) colour else if (focused) Color.Transparent else White.copy(alpha = .07f))
+            .onFocusChanged { focused = it.isFocused; onFocused(it.isFocused) }.clickable(onClick = press)
             .padding(horizontal = if (named) 8.dp else 0.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
