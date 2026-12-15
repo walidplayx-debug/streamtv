@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (82) — Owner, on 81 (video, 699): holding an arrow in a category list, a second green row showed for a moment.
+  Game mode did not change it, so not the TV. Read from his frames: the green row sat one row off ~1 frame in 5. Now a held
+  arrow moves the list in the same frame as the focus (`CentreFocus` no longer waits a frame when it snaps), and rows do
+  not grow (1.025 scale spring) while an arrow is held (`heldArrow`, back 250 ms after it rests). Screen-only, not unit
+  tested. Not seen on the TV: hold Down in Live TV's list; if a double still shows, try Animator duration scale = Off.
 - 15 Dec (81) — Owner's 4 videos: moving fast through the category lists (Live TV, Movies, Series) the rows jumped, the
   focus drifted off the middle and bounced. Cause read from the code: every key restarted a 180 ms centring animation.
   One rule now for all three (`ListPace`, tested in `ListPaceTest`): a single press glides 120 ms; a held arrow snaps

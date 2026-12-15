@@ -2444,6 +2444,9 @@ private fun lastTopIndex(state: LazyGridState, columns: Int): Int {
     return ((info.totalItemsCount + columns - 1) / columns - rows).coerceAtLeast(0) * columns
 }
 
+/** True while an arrow is held down a side list: the rows then do not grow (owner, 15 Dec: a second green frame showed). */
+private var heldArrow by mutableStateOf(false)
+
 /**
  * Keeps the focused row of a side list in the middle while moving through it, so the eyes stay
  * in one place and the rows coming next are in view. At the ends the list stops and the focus
@@ -2460,10 +2463,12 @@ private fun CentreFocus(state: LazyListState, key: Any?) {
         val now = android.os.SystemClock.uptimeMillis()
         val snap = ListPace.snap(now, lastMove[0])
         lastMove[0] = now
-        repeat(4) {
-            withFrameNanos { }
+        heldArrow = snap
+        repeat(4) { attempt ->
+            // A held arrow moves the list in the same frame as the focus: waiting a frame left the green row one row off.
+            if (!snap || attempt > 0) withFrameNanos { }
             val info = state.layoutInfo
-            val row = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@LaunchedEffect
+            val row = info.visibleItemsInfo.firstOrNull { it.key == key } ?: if (snap && attempt == 0) return@repeat else return@LaunchedEffect
             val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
             // Compared where both are now: opening a region changes the list above them.
             val before = info.visibleItemsInfo.firstOrNull { it.key == last[0] }
@@ -2481,6 +2486,8 @@ private fun CentreFocus(state: LazyListState, key: Any?) {
             }
         }
     }
+    // The rows grow again once the arrow rests.
+    LaunchedEffect(key) { delay(250); heldArrow = false }
 }
 
 /**
@@ -3999,7 +4006,7 @@ private fun FocusRow(
 ) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
-    val scale by animateFloatAsState(if (lifted) 1.06f else if (pressed) .97f else if (focused) 1.025f else 1f, spring(stiffness = 430f), label = "rowScale")
+    val scale by animateFloatAsState(if (lifted) 1.06f else if (pressed) .97f else if (focused && !heldArrow) 1.025f else 1f, spring(stiffness = 430f), label = "rowScale")
     // Compact rows about 40 dp (owner, 7 Dec, pick 2): eight entries in view instead of six.
     Row(modifier.fillMaxWidth().padding(vertical = if (compact) 1.dp else 4.dp).scale(scale).clip(RoundedCornerShape(15.dp))
         .border(if (lifted) 2.dp else 0.dp, if (lifted) White.copy(alpha = .85f) else Color.Transparent, RoundedCornerShape(15.dp))
