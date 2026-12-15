@@ -606,7 +606,7 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
     // sizes and words are drawn at 1.1 of the screen's scale.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density * 1.1f, density.fontScale)) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(14.dp)
     // 5% larger again (owner, 11 Dec), grown from near the tiles' side so that edge stays put and the rest goes outward:
     // a share of .21 from the outer side keeps the edge at .94 of the width, where ×.88 from the middle had it.
     val pivot = if (LocalLayoutDirection.current == LayoutDirection.Rtl) .79f else .21f
@@ -744,7 +744,7 @@ private fun TabSquare(item: String, open: Boolean, coloured: Boolean, named: Boo
             .padding(horizontal = if (named) 8.dp else 0.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(rememberVectorPainter(remember(item) { tabIcon(item) }), contentDescription = t(item), modifier = Modifier.size(18.dp),
+        Image(rememberVectorPainter(remember(item) { tabIcon(item) }), contentDescription = t(item), modifier = Modifier.size(15.dp),
             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
         if (named) {
             Spacer(Modifier.width(6.dp))

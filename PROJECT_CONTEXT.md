@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (76) — Owner (measured on his prototype video vs TV photo): tab icons 18→15 dp and the glass panel's corner
+  22→14 dp (`GlassPanel`), so icon size and corner roundness match the proposal's proportions. Tab squares unchanged. Not seen on the TV.
 - 15 Dec (75) — Owner: tab focus and colours. The white focus square now slides from tab to tab with a light stretch
   (leading edge ahead; `TabStrip` in `MainScreen.kt`), and the open-tab colours are cool: Live TV green, Movies teal,
   Series blue, Search indigo, Settings grey (`TabColours`; Search is no longer orange). OK still stretches the tab as before.
