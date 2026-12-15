@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (81) — Owner's 4 videos: moving fast through the category lists (Live TV, Movies, Series) the rows jumped, the
+  focus drifted off the middle and bounced. Cause read from the code: every key restarted a 180 ms centring animation.
+  One rule now for all three (`ListPace`, tested in `ListPaceTest`): a single press glides 120 ms; a held arrow snaps
+  (focus moves again within 150 ms) and steps at most once per 90 ms (Live TV was 125 ms; Movies/Series had no limit).
+  Grids, tabs and the rest untouched. Not seen on the TV: try Series › Arabic with the Down key held.
 - 15 Dec (80) — Owner's photos: opening Series (a playlist with no series) or Movies, the remote ended on "Add a playlist" /
   in the list without his going down. Cause read from the code: the page is drawn twice ("Loading…", then the lists or the
   empty page), the first tab row is dropped with the focus and the focus falls on the first thing it finds; the refocus

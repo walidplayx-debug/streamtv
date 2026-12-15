@@ -19,6 +19,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
@@ -1069,7 +1070,7 @@ private fun LiveContent(
                 }
                 Key.DirectionDown, Key.DirectionUp -> {
                     val now = android.os.SystemClock.uptimeMillis()
-                    if (event.nativeKeyEvent.repeatCount > 0 && now - lastArrow[0] < 125L) true
+                    if (ListPace.skip(event.nativeKeyEvent.repeatCount > 0, now, lastArrow[0])) true
                     else { lastArrow[0] = now; false }
                 }
                 else -> false
@@ -1458,6 +1459,7 @@ private fun LibraryContent(
         val menuState = rememberLazyListState()
         var centreKey by remember { mutableStateOf<Any?>(null) }
         CentreFocus(menuState, centreKey)
+        val lastStep = remember { longArrayOf(0L) }
         // On the first row the list goes right back to its top, whatever the centring left: a list left a little
         // scrolled kept its top fade over that row (owner, 9 Dec: an open language's row stuck half faded).
         val firstKey = when {
@@ -1522,6 +1524,13 @@ private fun LibraryContent(
                     // Side room, so the focused row's growth is not cut off at the edge of the list.
                     contentPadding = PaddingValues(horizontal = 4.dp),
                     modifier = Modifier.fillMaxSize()
+                        // A held arrow steps at the same pace as on Live TV.
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown || (event.key != Key.DirectionDown && event.key != Key.DirectionUp)) return@onPreviewKeyEvent false
+                            val now = android.os.SystemClock.uptimeMillis()
+                            if (ListPace.skip(event.nativeKeyEvent.repeatCount > 0, now, lastStep[0])) true
+                            else { lastStep[0] = now; false }
+                        }
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
@@ -2445,8 +2454,12 @@ private fun CentreFocus(state: LazyListState, key: Any?) {
     // The row focused before: going down, the list never moves down to centre a row still above the
     // middle (the entries over it came back into view); the focus walks down until it reaches the middle.
     val last = remember(state) { arrayOfNulls<Any>(1) }
+    val lastMove = remember(state) { longArrayOf(0L) }
     LaunchedEffect(key) {
         if (key == null) return@LaunchedEffect
+        val now = android.os.SystemClock.uptimeMillis()
+        val snap = ListPace.snap(now, lastMove[0])
+        lastMove[0] = now
         repeat(4) {
             withFrameNanos { }
             val info = state.layoutInfo
@@ -2458,7 +2471,9 @@ private fun CentreFocus(state: LazyListState, key: Any?) {
             last[0] = key
             if (down && row.offset + row.size / 2 < middle) return@LaunchedEffect
             try {
-                state.animateScrollBy((row.offset + row.size / 2 - middle).toFloat(), tween(180))
+                val delta = (row.offset + row.size / 2 - middle).toFloat()
+                // A held arrow snaps: a new animation on every key made the rows and the focus drift apart.
+                if (snap) state.scrollBy(delta) else state.animateScrollBy(delta, tween(120))
                 return@LaunchedEffect
             } catch (e: CancellationException) {
                 // The built-in "keep the focus visible" scroll took over; try again on the next frame.
