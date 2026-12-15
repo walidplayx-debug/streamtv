@@ -554,6 +554,10 @@ private fun TileColourPage(options: CardOptions, onKeep: (String?) -> Unit) {
     val now = options.tileNow
     val ids = remember { listOf<String?>(null, "light", "dark") + TileGradients.indices.map { "g$it" } }
     val focus = remember { ids.associateWith { FocusRequester() } }
+    // OK on a colour only picks it (the tile shows it, the mark moves) and goes on to Done; Done keeps it (owner, 15 Dec).
+    var picked by remember { mutableStateOf(now) }
+    val done = remember { FocusRequester() }
+    val pick: (String?) -> Unit = { style -> picked = style; options.onTile(style, false); runCatching { done.requestFocus() } }
     LaunchedEffect(Unit) { withFrameNanos { }; focus[now?.takeIf { it in ids }]?.focusWhenReady() }
     Column(Modifier.fillMaxSize()) {
         Text(channelDisplayName(options.channel.name), color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold,
@@ -561,17 +565,22 @@ private fun TileColourPage(options: CardOptions, onKeep: (String?) -> Unit) {
         Spacer(Modifier.height(8.dp))
         for ((label, style) in listOf("Auto" to null, "Light" to "light", "Dark" to "dark")) {
             OptionRow(label, "tile", enabled = true, settled = true, modifier = Modifier.focusRequester(focus.getValue(style)),
-                onFocused = { options.onTile(style, false) }, chosen = now == style) { onKeep(style) }
+                onFocused = { options.onTile(style, false) }, chosen = picked == style) { pick(style) }
         }
         Spacer(Modifier.height(10.dp))
         for (line in 0 until TileGradients.size / 4) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (column in 0 until 4) {
                     val id = "g${line * 4 + column}"
-                    TileSwatch(TileGradients[line * 4 + column], chosen = now == id, modifier = Modifier.weight(1f).focusRequester(focus.getValue(id)),
-                        onFocused = { options.onTile(id, false) }) { onKeep(id) }
+                    TileSwatch(TileGradients[line * 4 + column], chosen = picked == id, modifier = Modifier.weight(1f).focusRequester(focus.getValue(id)),
+                        onFocused = { options.onTile(id, false) }) { pick(id) }
                 }
             }
+        }
+        Spacer(Modifier.height(8.dp))
+        // On Done the tile shows the picked colour again, not the one last passed over.
+        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).onFocusChanged { if (it.hasFocus) options.onTile(picked, false) }) {
+            CardChoice(t("Done"), danger = false, enabled = true, modifier = Modifier.focusRequester(done)) { onKeep(picked) }
         }
     }
 }

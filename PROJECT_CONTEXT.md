@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (79) — Owner: OK on a colour applied it at once. Now OK only picks it (the tile shows it, the ring moves) and the
+  focus goes to a **Done** button under the colours; Done keeps it, Back puts the old one back. Passing over a colour still
+  shows it on the tile; on Done the tile shows the picked one. Not seen on the TV.
 - 15 Dec (78) — Owner, finishing 77: (1) **"Remove from history" is gone** from a channel's options (the list
   updates itself, the 20 latest only; `removeFromHistory` removed too), so the options are at most 7 rows and fit the
   panel. (2) **Tile colour is a page in the side panel** (`TileColourPage` in `FlipCard.kt`, pushed across like the
