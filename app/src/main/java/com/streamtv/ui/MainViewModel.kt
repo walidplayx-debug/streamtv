@@ -845,19 +845,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(positions = trimmed)
         viewModelScope.launch { preferences.savePositions(trimmed) }
     }
-    /** Privacy: forget that this channel was watched. */
-    fun removeFromHistory(channel: Channel) {
-        val updated = _state.value.recent.filterNot { it == channel.key }
-        val vod = _state.value.recentVod.filterNot { it == channel.key }
-        _state.value = _state.value.copy(recent = updated, recentVod = vod, positions = _state.value.positions - channel.key)
-        viewModelScope.launch {
-            preferences.saveRecentVod(vod)
-            preferences.savePositions(_state.value.positions)
-            preferences.saveRecent(updated)
-            // It is also remembered as "the last channel"; forget that too.
-            if (lastChannelId == channel.key || lastChannelId == channel.id) { lastChannelId = ""; preferences.saveLastChannel("") }
-        }
-    }
     fun hideChannel(channel: Channel) {
         val hidden = _state.value.hidden + channel.key
         _state.value = _state.value.copy(hidden = hidden)

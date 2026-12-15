@@ -255,8 +255,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var renaming by remember { mutableStateOf<Channel?>(null) }
     // "Search logo" from the channel card: a screen of its own, like renaming.
     var logoFor by remember { mutableStateOf<Channel?>(null) }
-    // "Tile colour" from the channel card: a small card of its own, with the choices.
-    var tileFor by remember { mutableStateOf<Channel?>(null) }
+    // "Tile colour" in the side panel: the style being looked at (null = automatic) for one channel's tile, until OK keeps it.
+    var tilePreview by remember { mutableStateOf<Pair<String, String?>?>(null) }
     logoFor?.let { target ->
         LogoSearchScreen(
             // The search starts from the channel's plain name: "[osn] OSN Discovery ID (mav) HD" -> "OSN Discovery ID".
@@ -327,10 +327,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         if (option != "lock" && option != "hide" && option != "favorite" && option != "goto") optionsFor = null
         when (option) {
             "logo" -> logoFor = target
-            "tile" -> tileFor = target
             "goto" -> { numberError = null; numberAsk = "" }
             "favorite" -> model.toggleFavorite(target)
-            "history" -> model.removeFromHistory(target)
             "hide" -> {
                 val list = NumberJump.list
                 val at = list.indexOfFirst { it.key == target.key }
@@ -360,16 +358,23 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var closeCard by remember { mutableStateOf(false) }
     if (closeCard && prompt == null) SideEffect { closeCard = false; if (!state.playing) returnKey = backTo(optionsFor?.key); optionsFor = null }
     val cardChannel = if (closeCard && prompt == null) null else optionsFor
-    SideEffect { OptionsMark.key = cardChannel?.key; TileStyles.map = state.tileStyles }
+    SideEffect {
+        OptionsMark.key = cardChannel?.key
+        // While the panel's Tile colour page is open the tile shows the style under the focus (owner, 15 Dec).
+        TileStyles.map = tilePreview?.takeIf { it.first == cardChannel?.key }
+            ?.let { (key, style) -> if (style == null) state.tileStyles - key else state.tileStyles + (key to style) } ?: state.tileStyles
+    }
     val onLiveList = !state.playing && state.tab == "Live TV"
     // On Live TV and Search (not over the video) the options take the side panel's place, in the same glass (owner, 7 Dec).
     val inPanel = !state.playing && (state.tab == "Live TV" || state.tab == "Search")
     val cardOptions = cardChannel?.let { target ->
         CardOptions(
             channel = target, starred = state.favorites.hasFavorite(target), locked = target.key in state.locked,
-            inHistory = target.key in state.recent,
             // Only the viewer's own list can be put in order.
-            movable = onLiveList && NumberJump.title == "Favorites" && state.favorites.hasFavorite(target)
+            movable = onLiveList && NumberJump.title == "Favorites" && state.favorites.hasFavorite(target),
+            // The colour of the tile is chosen in the side panel only (Live TV, Search), not over the video.
+            tileColour = inPanel, tileNow = state.tileStyles[target.key],
+            onTile = { style, keep -> if (keep) { model.setTileStyle(target, style); tilePreview = null } else tilePreview = target.key to style }
         ) { option -> handleOption(target, option) }
     }
     // Back, or the options left alone: the list again, and the focus back on the tile.
@@ -407,19 +412,6 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 }, onCancel = { numberAsk = null })
             },
             options = if (inPanel) null else cardOptions
-        )
-    }
-    // The tile colour choices: automatic (the old rule), light, dark, or the next ready gradient.
-    tileFor?.let { target ->
-        val current = state.tileStyles[target.key]
-        FlipCardDialog(
-            atEnd = state.playing, pin = null, question = null,
-            onPinSubmit = {}, onPinCancel = {}, onQuestionCancel = {},
-            onDismiss = { tileFor = null }, onIdle = { tileFor = null }, options = null,
-            menu = CardMenu(t("Tile colour"), listOf(Triple("Auto", "tile", "auto"), Triple("Light", "tile", "light"), Triple("Dark", "tile", "dark"), Triple("Gradient", "tile", "gradient"))) { id ->
-                tileFor = null
-                model.setTileStyle(target, when (id) { "auto" -> null; "gradient" -> nextTileGradient(current); else -> id })
-            }
         )
     }
     val openOptions: (Channel) -> Unit = { target -> optionsFor = target }
@@ -2862,7 +2854,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
     var light by remember(channel.logo) { mutableStateOf(channel.logo?.let { LogoTone.known[it] } == true) }
     // The tile colour the viewer chose for this channel (owner, 15 Dec) wins over the automatic light or dark one.
     val style = TileStyles.map[channel.key]
-    val gradient = style?.takeIf { it.startsWith("g") }?.drop(1)?.toIntOrNull()?.let { TileGradients.getOrNull(it) }
+    val gradient = tileGradient(style)
     val onLight = when { style == "light" -> true; style == "dark" || gradient != null -> false; else -> light }
     val scale by animateFloatAsState(if (pressed) 1.07f else if (focused) 1.17f else 1f, spring(dampingRatio = .7f, stiffness = 380f), label = "cardScale")
     Box(

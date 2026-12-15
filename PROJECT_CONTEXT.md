@@ -116,6 +116,15 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (78) — Owner, finishing 77: (1) **"Remove from history" is gone** from a channel's options (the list
+  updates itself, the 20 latest only; `removeFromHistory` removed too), so the options are at most 7 rows and fit the
+  panel. (2) **Tile colour is a page in the side panel** (`TileColourPage` in `FlipCard.kt`, pushed across like the
+  options): the channel's name, Auto / Light / Dark, then the 8 gradients as small tiles; the channel's own tile beside
+  the panel shows the one under the focus (`tilePreview` in `MainScreen`, `TileStyles.map`), OK keeps it and closes,
+  Back puts the old colour back and returns to the options (20 s idle closes it, colour back). The "Gradient" cycling
+  button and the black card are gone (`nextTileGradient` -> `tileGradient`, tested). (3) **No Tile colour over the video**
+  (options card in the player): `CardOptions.tileColour` is true only in the panel (Live TV, Search); the card is 344 dp again.
+  Not seen on the TV; the build is the compiler.
 - 15 Dec (77) — Owner: a tile colour he can set per channel, because the automatic one is sometimes wrong. Channel options
   (long OK) have "Tile colour" under "Search logo": Auto (the old light/dark rule, untouched), Light, Dark, Gradient (each
   pick goes to the next of 8 ready gradients, `TileGradients` in `Palette.kt`, `nextTileGradient`, tested in

@@ -238,11 +238,9 @@ val TileGradients = listOf(
     listOf(Color(0xFF2F9AA0), Color(0xFF0F4C5C)), listOf(Color(0xFF5F6B85), Color(0xFF2A3145))
 )
 
-/** The gradient after [current] ("g0".."g7"); the first one when [current] is not a gradient. */
-fun nextTileGradient(current: String?): String {
-    val at = current?.takeIf { it.startsWith("g") }?.drop(1)?.toIntOrNull()
-    return "g" + if (at == null || at !in TileGradients.indices) 0 else (at + 1) % TileGradients.size
-}
+/** The colours of a chosen tile style ("g0".."g7"); null for automatic, light, dark or anything unknown. */
+fun tileGradient(style: String?): List<Color>? =
+    style?.takeIf { it.startsWith("g") }?.drop(1)?.toIntOrNull()?.let { TileGradients.getOrNull(it) }
 
 /** A soft round glow of colour, fading out to nothing: the look of a blurred picture, drawn cheaply. */
 data class Glow(val colour: Color, val x: Float, val y: Float, val radius: Float)

@@ -1,20 +1,24 @@
 package com.streamtv.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TileGradientTest {
-    @Test fun firstGradientWhenNoneChosen() {
-        assertEquals("g0", nextTileGradient(null))
-        assertEquals("g0", nextTileGradient("light"))
-        assertEquals("g0", nextTileGradient("dark"))
+    @Test fun automaticLightAndDarkHaveNoGradient() {
+        assertNull(tileGradient(null))
+        assertNull(tileGradient("light"))
+        assertNull(tileGradient("dark"))
     }
-    @Test fun goesOnToTheNextAndWrapsAround() {
-        assertEquals("g1", nextTileGradient("g0"))
-        assertEquals("g0", nextTileGradient("g${TileGradients.size - 1}"))
+    @Test fun eachReadyGradientIsFoundByItsNumber() {
+        for (at in TileGradients.indices) assertEquals(TileGradients[at], tileGradient("g$at"))
     }
-    @Test fun anUnknownGradientStartsOver() {
-        assertEquals("g0", nextTileGradient("g99"))
-        assertEquals("g0", nextTileGradient("gx"))
+    @Test fun anUnknownGradientIsTakenAsAutomatic() {
+        assertNull(tileGradient("g99"))
+        assertNull(tileGradient("gx"))
+        assertNull(tileGradient("g"))
+    }
+    @Test fun thereAreTwoRowsOfFourSwatches() {
+        assertEquals(8, TileGradients.size)
     }
 }

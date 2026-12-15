@@ -81,13 +81,17 @@ private val CardWidth = 264.dp
 // One row height in every language (Arabic letters made the rows taller), and a channel card
 // as tall as its most rows (heading 28 + 8, six rows of 42 + 4, 16 above and below): it never changes size.
 private val OptionRowHeight = 42.dp
-private val OptionsHeight = 390.dp
+private val OptionsHeight = 344.dp
 
-/** What the front of the card offers for a channel. [onPick] gets "favorite", "history", "hide", "lock" or "rename". */
+/** What the front of the card offers for a channel. [onPick] gets "favorite", "hide", "lock" or "rename". */
 class CardOptions(
-    val channel: Channel, val starred: Boolean, val locked: Boolean, val inHistory: Boolean,
+    val channel: Channel, val starred: Boolean, val locked: Boolean,
     /** A favourite seen in Favourites: it can be moved ("move"). */
     val movable: Boolean = false,
+    /** "Tile colour" is offered (the side panel only): [tileNow] is the style kept for the tile (null = automatic). */
+    val tileColour: Boolean = false, val tileNow: String? = null,
+    /** The style under the focus ([keep] false: only shown on the tile) or chosen with OK ([keep] true). */
+    val onTile: (style: String?, keep: Boolean) -> Unit = { _, _ -> },
     val onPick: (String) -> Unit
 )
 
@@ -501,9 +505,18 @@ private fun PinKey(label: String, enabled: Boolean, modifier: Modifier = Modifie
 @Composable
 fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
     val focus = remember { mutableMapOf<String, FocusRequester>() }
-    LaunchedEffect(Unit) { withFrameNanos { }; focus["favorite"]?.focusWhenReady() }
+    // The Tile colour page, pushed across like the options themselves; Back returns to the options, onto its row.
+    var tilePage by remember { mutableStateOf(false) }
+    val cameBack = remember { booleanArrayOf(false) }
+    val rows = remember(options) {
+        CardOptions(options.channel, options.starred, options.locked, options.movable, options.tileColour, options.tileNow, options.onTile) { pick ->
+            if (pick == "tile") { cameBack[0] = true; tilePage = true } else options.onPick(pick)
+        }
+    }
+    LaunchedEffect(tilePage) { if (!tilePage) { withFrameNanos { }; focus[if (cameBack[0]) "tile" else "favorite"]?.focusWhenReady() } }
     var keyTick by remember { mutableStateOf(0) }
-    LaunchedEffect(keyTick) { kotlinx.coroutines.delay(8_000L); onClose() }
+    // A little longer on the colours: the tile beside is being looked at.
+    LaunchedEffect(keyTick, tilePage) { kotlinx.coroutines.delay(if (tilePage) 20_000L else 8_000L); onClose() }
     // The long OK that opened the options is still held: its release must not pick the first row.
     val armed = remember { booleanArrayOf(false) }
     Column(
@@ -516,13 +529,66 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
                     // A fresh press (back from the PIN, say) counts at once; only the held one is skipped.
                     ok && !armed[0] && event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> { armed[0] = true; false }
                     ok && !armed[0] -> { if (event.type == KeyEventType.KeyUp) armed[0] = true; true }
-                    event.key == Key.Back -> { if (event.type == KeyEventType.KeyUp) onClose(); true }
+                    // Back from the colours puts the tile's own colour back and returns to the options.
+                    event.key == Key.Back -> {
+                        if (event.type == KeyEventType.KeyUp) { if (tilePage) { options.onTile(options.tileNow, false); tilePage = false } else onClose() }
+                        true
+                    }
                     else -> false
                 }
             }
     ) {
-        ChannelOptionsFront(options, enabled = true, settled = true, focus = focus, onFocused = {})
+        PanelSwap(if (tilePage) 1 else 0, Modifier.fillMaxSize()) { face ->
+            if (face == 1) TileColourPage(options) { style -> options.onTile(style, true); onClose() }
+            else ChannelOptionsFront(rows, enabled = true, settled = true, focus = focus, onFocused = {})
+        }
     }
+}
+
+/**
+ * "Tile colour" inside the side panel (owner, 15 Dec): the channel's name, Auto / Light / Dark, and the eight ready
+ * gradients as small tiles. The channel's own tile beside the panel shows the one under the focus; OK keeps it.
+ */
+@Composable
+private fun TileColourPage(options: CardOptions, onKeep: (String?) -> Unit) {
+    val now = options.tileNow
+    val ids = remember { listOf<String?>(null, "light", "dark") + TileGradients.indices.map { "g$it" } }
+    val focus = remember { ids.associateWith { FocusRequester() } }
+    LaunchedEffect(Unit) { withFrameNanos { }; focus[now?.takeIf { it in ids }]?.focusWhenReady() }
+    Column(Modifier.fillMaxSize()) {
+        Text(channelDisplayName(options.channel.name), color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(28.dp).padding(horizontal = 12.dp))
+        Spacer(Modifier.height(8.dp))
+        for ((label, style) in listOf("Auto" to null, "Light" to "light", "Dark" to "dark")) {
+            OptionRow(label, "tile", enabled = true, settled = true, modifier = Modifier.focusRequester(focus.getValue(style)),
+                onFocused = { options.onTile(style, false) }, chosen = now == style) { onKeep(style) }
+        }
+        Spacer(Modifier.height(10.dp))
+        for (line in 0 until TileGradients.size / 4) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (column in 0 until 4) {
+                    val id = "g${line * 4 + column}"
+                    TileSwatch(TileGradients[line * 4 + column], chosen = now == id, modifier = Modifier.weight(1f).focusRequester(focus.getValue(id)),
+                        onFocused = { options.onTile(id, false) }) { onKeep(id) }
+                }
+            }
+        }
+    }
+}
+
+/** One ready gradient as a small tile; the focused one is ringed, the kept one carries the choice mark. */
+@Composable
+private fun TileSwatch(colours: List<Color>, chosen: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier.height(40.dp).scale(if (focused) 1.08f else 1f).clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(colours))
+            .then(if (focused) Modifier.border(3.dp, ActivePalette.current.lit, shape) else Modifier)
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { if (chosen) RadioMark(true, ink = CardWhite) }
 }
 
 /** A PIN asked for from the options shown in a side panel: it is typed in the same panel (owner, 7 Dec). */
@@ -682,21 +748,18 @@ private fun ChannelOptionsFront(
     val channel = options.channel
     val starred = options.starred
     val locked = options.locked
-    val inHistory = options.inHistory
     Text(channelDisplayName(channel.name), color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold,
         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(28.dp).padding(horizontal = 12.dp))
     Spacer(Modifier.height(8.dp))
     // A favourite's star is filled in white; taking it out leaves the outline again.
     row(if (starred) "Remove from favorites" else "Add to favorites", if (starred) "starFilled" else "star", "favorite")
-    // Only for channels that are in "Last watched".
-    if (inHistory) row("Remove from history", "history", "history")
     row("Hide channel", "hide", "hide")
     row(if (locked) "Unlock channel" else "Lock channel", "lock", "lock")
     row("Rename", "edit", "rename")
     // Find another logo for the channel and pick one.
     row("Search logo", "logo", "logo")
-    // Light, dark or a gradient for this channel's tile (owner, 15 Dec).
-    row("Tile colour", "tile", "tile")
+    // Light, dark or one of eight gradients for this channel's tile (owner, 15 Dec); not over the video.
+    if (options.tileColour) row("Tile colour", "tile", "tile")
     if (options.movable) row("Move", "move", "move")
 }
 
@@ -711,7 +774,7 @@ private fun OptionItem(
 
 /** One action on the front of the card. */
 @Composable
-private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Boolean, modifier: Modifier, onFocused: () -> Unit, chosen: Boolean? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         if (focused) 1.03f else 1f,
@@ -730,7 +793,13 @@ private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Bo
         OptionIcon(icon, if (focused) ActivePalette.current.onLit.copy(alpha = .7f) else if (icon == "starFilled") CardWhite else Color(0xB3FFFFFF), Modifier.size(20.dp))
         Spacer(Modifier.width(14.dp))
         Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 16.sp,
-            fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false))
+        // A row that is one of several shows the ring of a choice, filled when it is the kept one.
+        if (chosen != null) {
+            Spacer(Modifier.weight(1f))
+            RadioMark(chosen, ink = if (focused) ActivePalette.current.onLit else CardWhite)
+        }
     }
 }
 
