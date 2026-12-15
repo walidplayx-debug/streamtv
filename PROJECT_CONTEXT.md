@@ -116,15 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
-- 15 Dec (84) — Owner's idea (Live TV, "By country"): a country with 300+ channels (`BIG_COUNTRY`, USA on his list) ends its
-  row in the same ▸ as a region's, a stop of its own (`RowArrow` in `FocusRow`; toward the row's end the remote lands on it
-  first, `focusProperties.end`). OK on the row shows all its channels as before; OK on ▸ opens its sections: the country's
-  name at the top (OK or Back closes it, back onto its row), then All, News, Sports, Music, Movies, Family (kids, series,
-  entertainment), Other, only those with channels. A channel is in one only, first that fits in that order
-  (`subSectionOf`, `countrySubSections`, tested in `CountrySubSectionsTest`); read from the provider's category words
-  (`Genres`). Tokens "__country:US#news"; the choice keeps the country open after a channel (`subParent`). "Family" added in
-  9 languages. No held-OK menu on the sections. If he dislikes it: remove the `arrow`/`inCountry` parts in `MainScreen`.
-  Not seen on the TV.
+- 15 Dec (85) — Owner cancelled (84), the ▸ on big countries opening All / News / Sports / Music / Movies / Family / Other:
+  reverted whole (commit 10789d8 and its test). Do not bring it back unasked (see section 7).
 - 15 Dec (83) — Owner, on 82: a second pale green row still showed holding an arrow (slow-motion frames: focus moves one
   frame, the list follows the next). Now a held arrow scrolls the list one row inside the key press that moves the focus
   (`stepHeld`, Live TV and Movies/Series lists), so the green row stays in the middle and no frame has it one row off;
@@ -572,6 +565,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
+- **Sections inside a big country** (15 Dec): a country with 300+ channels (USA) with a ▸ of its own opening All / News /
+  Sports / Music / Movies / Family / Other, one section per channel. Built as (84), the owner tried the idea and cancelled it
+  in the same hour (85). Do not bring back unasked.
 - **Channel list panel + live preview** for providers whose channels share one picture (owner's sketch, 8 Dec: a list
   sliding out from behind the panel, a preview on the right): turned down by him the same night — with Tidy names the
   tiles' labels tell such channels apart (beIN HD1…HD9, Alwan 1…10). Do not bring back unasked.

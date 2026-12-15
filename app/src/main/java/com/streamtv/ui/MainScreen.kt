@@ -887,12 +887,6 @@ private fun LiveContent(
     }
     val sections = draft ?: grouped?.first ?: arranged
     val regionHeads = grouped?.second.orEmpty()
-    // A big country (300+ channels) opened into its sections (owner, 15 Dec). The choice "__country:US#news" says which
-    // one, so after a channel the country is open again on it.
-    var openCountry by remember { mutableStateOf(subParent(state.searchQuery)) }
-    val openSection = sections.firstOrNull { it.token == openCountry }
-    val subs = remember(openSection) { if (openSection != null && isBigCountry(openSection)) countrySubSections(openSection) else emptyList() }
-    val inCountry = subs.isNotEmpty()
     // "Last watched" is not in this list (it is in the player's side panel), to leave room for more lists.
     // Nothing chosen yet (app just opened): start on Favorites when there are some, else All channels.
     // A choice that no longer matches anything falls back to the default list instead of "no channels".
@@ -906,10 +900,10 @@ private fun LiveContent(
         // Favourites is always in the list (owner, 7 Dec), empty or not: an empty one explains how to add.
         chosen == "__favorites" -> true
         chosen == "__all" -> !noAll
-        else -> sections.any { it.token.equals(chosen, true) } || subs.any { it.token.equals(chosen, true) }
+        else -> sections.any { it.token.equals(chosen, true) }
     }
     val query = if (stillValid) chosen else if (hasFavorites) "__favorites" else if (noAll) sections.firstOrNull()?.token ?: "__favorites" else "__all"
-    val section = sections.firstOrNull { it.token.equals(query, true) } ?: subs.firstOrNull { it.token.equals(query, true) }
+    val section = sections.firstOrNull { it.token.equals(query, true) }
     val filtered = when (query) {
         "__favorites" -> live.filter { state.favorites.hasFavorite(it) }.inFavoriteOrder(state.favoriteOrder)
         "__all" -> live
@@ -920,11 +914,11 @@ private fun LiveContent(
     // Regions fold: only the open one lists its countries. Until the viewer opens or closes one,
     // the chosen country's region is open (so it is there again after a channel or a restart).
     val regions = remember(sections, regionHeads) { regionsOf(sections, regionHeads) }
-    val openRegion = state.openRegion ?: section?.let { regions[subParent(it.token).ifEmpty { it.token }] }
-    val shown = if (inCountry) subs else if (regionHeads.isEmpty()) sections else shownSections(sections, regionHeads, regions, openRegion)
+    val openRegion = state.openRegion ?: section?.let { regions[it.token] }
+    val shown = if (regionHeads.isEmpty()) sections else shownSections(sections, regionHeads, regions, openRegion)
     // An open region takes the list's top (owner, 7 Dec): its name where "All channels" was, its countries
-    // under it; Favorites, All channels and the "By country" line come back with Back. An open country the same, with its sections.
-    val drilled = inCountry || (regionHeads.isNotEmpty() && !openRegion.isNullOrEmpty())
+    // under it; Favorites, All channels and the "By country" line come back with Back.
+    val drilled = regionHeads.isNotEmpty() && !openRegion.isNullOrEmpty()
     // How many rows come before the first section in the list.
     val lead = if (drilled) 0 else if (noAll) 2 else 3
     val heading = when (query) {
@@ -1027,28 +1021,6 @@ private fun LiveContent(
                 repeat(10) { withFrameNanos { }; if (runCatching { sectionFocus[head]?.requestFocus() }.isSuccess) return@launch }
             }
         }
-        // A big country opens into its sections on "All" (its channels, as OK on its row shows them) and closes back onto its row.
-        fun openCountryOf(token: String) {
-            val first = sections.firstOrNull { it.token == token }?.let { countrySubSections(it).first().token } ?: return
-            openCountry = token
-            model.setSearchQuery(first)
-            listScope.launch {
-                // The sections are not in the list yet: their focus is asked for until it holds.
-                repeat(10) { withFrameNanos { }; if (runCatching { sectionFocus.getOrPut(first) { FocusRequester() }.requestFocus() }.isSuccess) return@launch }
-            }
-        }
-        fun closeCountry() {
-            val token = openCountry
-            openCountry = ""
-            model.setSearchQuery(token)
-            listScope.launch {
-                withFrameNanos { }
-                val at = shownSections(sections, regionHeads, regions, openRegion).indexOfFirst { it.token == token }
-                if (at >= 0) groupsState.scrollToItem((at - 2).coerceAtLeast(0))
-                val row = if (regionHeads[token] == null) sectionFocus.getOrPut(token) { FocusRequester() } else firstFocus.getOrPut(token) { FocusRequester() }
-                repeat(10) { withFrameNanos { }; if (runCatching { row.requestFocus() }.isSuccess) return@launch }
-            }
-        }
         GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
         PanelSwap(wantFace, Modifier.weight(1f)) { face ->
         if (face == 2) ArrangeHelp(lifted = liftKey != null, onDone = onArrangeDone)
@@ -1063,13 +1035,7 @@ private fun LiveContent(
                 // Back inside an open region closes it, back to the regions, on the one just left.
                 Key.Back -> {
                     val head = shown.firstOrNull { it.token in regionHeads }?.token
-                    // An open country closes first, back to its own row.
-                    if (inCountry) {
-                        backArmed[0] = true
-                        closeCountry()
-                        true
-                    }
-                    else if (openRegion.isNullOrEmpty() || head == null || regionHeads[head] != openRegion) false
+                    if (openRegion.isNullOrEmpty() || head == null || regionHeads[head] != openRegion) false
                     else {
                         backArmed[0] = true
                         closeRegion(head)
@@ -1124,12 +1090,6 @@ private fun LiveContent(
                     leading = { Text(if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›" else "‹", color = Muted, fontSize = 18.sp) }
                 ) { closeRegion(openHead) }
             }
-            // An open country's name sits at the top the same way, over its sections; OK on it closes it.
-            if (inCountry && openSection != null) {
-                FocusRow(openSection.title, openSection.channels.size.toString(), false, compact = true, modifier = Modifier.padding(end = 8.dp),
-                    leading = { Text(if (LocalLayoutDirection.current == LayoutDirection.Rtl) "›" else "‹", color = Muted, fontSize = 18.sp) }
-                ) { closeCountry() }
-            }
             // While moving, room under the last entry, so even it can sit above the "to move" line.
             // Side room for the focused row's growth (it was cut on both sides, owner, 7 Dec), and a little under the last row.
             LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp).wholeRows(groupsState), verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -1146,10 +1106,6 @@ private fun LiveContent(
                     val lifted = moving == item.token
                     val head = regionHeads[item.token]
                     val flagLead: (@Composable () -> Unit)? = item.flag?.let { code -> { CountryFlag(code) } }
-                    // A big country's row ends in a ▸ of its own (owner, 15 Dec): toward the end of the row the remote lands on it first.
-                    val rowFocus = if (head == null) sectionFocus.getOrPut(item.token) { FocusRequester() } else firstFocus.getOrPut(item.token) { FocusRequester() }
-                    val arrowFocus = remember { FocusRequester() }
-                    val hasArrow = mode == GroupMode.Country && isBigCountry(item)
                     Column(Modifier.onFocusChanged { if (it.hasFocus) centreKey = item.token }) {
                     // A region's own row: OK opens it (and closes the one open) or closes it. CH+ / CH− land here.
                     head?.takeIf { !drilled }?.let { region ->
@@ -1204,8 +1160,7 @@ private fun LiveContent(
                         // By country, "Other" shows no number (owner, 12 Dec).
                         t(item.title), if (mode == GroupMode.Country && item.title == "Other") "" else item.channels.size.toString(), query.equals(item.token, true),
                         modifier = (if (lifted) Modifier.focusRequester(liftFocus) else Modifier)
-                            .then(if (hasArrow) Modifier.focusProperties { end = arrowFocus } else Modifier)
-                            .focusRequester(rowFocus)
+                            .focusRequester(if (head == null) sectionFocus.getOrPut(item.token) { FocusRequester() } else firstFocus.getOrPut(item.token) { FocusRequester() })
                             .then(if (query.equals(item.token, true)) Modifier.focusRequester(chosenFocus) else Modifier)
                             .onFocusChanged { if (!it.isFocused && focusedSection[0] == shown.indexOf(item)) focusedSection[0] = -1 }
                             .onGloballyPositioned { rowBounds[item.token] = it.boundsInWindow() }
@@ -1234,8 +1189,7 @@ private fun LiveContent(
                                 // Held OK opens the entry's menu (move, move to top, hide).
                                 event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> { held[0] = false; false }
                                 event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0 -> {
-                                    // Not on a country's own sections: they are not the list's entries to move or hide.
-                                    if (!held[0]) { held[0] = true; if (!inCountry) menuFor = item }
+                                    if (!held[0]) { held[0] = true; menuFor = item }
                                     true
                                 }
                                 event.type == KeyEventType.KeyUp && held[0] -> { held[0] = false; true }
@@ -1248,14 +1202,13 @@ private fun LiveContent(
                             val at = shown.indexOf(item)
                             focusedSection[0] = at
                             // Only worth suggesting for an entry a little way down: the first ones are already on top.
-                            if (at >= 3 && !inCountry) when (mode) {
+                            if (at >= 3) when (mode) {
                                 GroupMode.Country -> Hints.offer(context, "section_country", "Want this country first? Hold OK and move it up", HintPlace.UnderGrid)
                                 GroupMode.Language -> Hints.offer(context, "section_language", "Want this language first? Hold OK and move it up", HintPlace.UnderGrid)
                                 else -> Hints.offer(context, "section_list", "Prefer this section higher? Hold OK and arrange the list your way", HintPlace.UnderGrid)
                             }
                         },
-                        lifted = lifted, compact = true,
-                        arrow = if (hasArrow) RowArrow(arrowFocus, rowFocus) { openCountryOf(item.token) } else null
+                        lifted = lifted, compact = true
                     ) { if (!lifted) model.setSearchQuery(item.token) }
                     }
                 }
@@ -4058,9 +4011,6 @@ private fun SettingItem(title: String, value: String, action: String? = null, mo
 @Composable
 private fun SettingsRow(title: String, subtitle: String) = SettingItem(title, subtitle)
 
-/** A big country's row ends in the same ▸ as a region's, a stop of its own: OK on it opens the country's sections, OK on the row shows all its channels (owner, 15 Dec). */
-private class RowArrow(val requester: FocusRequester, val back: FocusRequester, val onOpen: () -> Unit)
-
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun FocusRow(
@@ -4077,8 +4027,6 @@ private fun FocusRow(
     compact: Boolean = false,
     /** The trailing text sits in a small rounded chip (the Settings list). */
     chip: Boolean = false,
-    /** The ▸ at the row's end, when it opens something of its own. */
-    arrow: RowArrow? = null,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -4088,7 +4036,7 @@ private fun FocusRow(
     Row(modifier.fillMaxWidth().padding(vertical = if (compact) 1.dp else 4.dp).scale(scale).clip(RoundedCornerShape(15.dp))
         .border(if (lifted) 2.dp else 0.dp, if (lifted) White.copy(alpha = .85f) else Color.Transparent, RoundedCornerShape(15.dp))
         .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else if (chip) White.copy(alpha = .055f) else Color.Transparent))
-        .onFocusChanged { focused = it.hasFocus; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
+        .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
         // One height for every compact row, Favorites' own (owner, 11 Dec): the larger ▸ made those rows' highlight thicker.
         .then(if (compact) Modifier.height(36.dp) else Modifier)
         .padding(horizontal = 16.dp, vertical = if (compact) 0.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -4105,17 +4053,6 @@ private fun FocusRow(
                 modifier = Modifier.widthIn(max = 220.dp).clip(CircleShape).background(if (focused) Color.Black.copy(alpha = .22f) else White.copy(alpha = .09f)).padding(horizontal = 12.dp, vertical = 2.dp)
             )
         } else Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 16.sp)
-        if (arrow != null) {
-            var arrowFocused by remember { mutableStateOf(false) }
-            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-            Box(Modifier.padding(start = 6.dp).size(26.dp).clip(CircleShape)
-                .focusRequester(arrow.requester).focusProperties { start = arrow.back }
-                .onFocusChanged { arrowFocused = it.isFocused }
-                .background(if (arrowFocused) White else Color.Transparent)
-                .clickable(onClick = arrow.onOpen), contentAlignment = Alignment.Center) {
-                Text(if (rtl) "◂" else "▸", color = if (arrowFocused || focused) OnFocus else Muted, fontSize = 22.sp)
-            }
-        }
     }
 }
 
