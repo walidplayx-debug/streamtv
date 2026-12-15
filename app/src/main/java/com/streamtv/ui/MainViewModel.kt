@@ -96,6 +96,8 @@ data class TvState(
     val hidden: Set<String> = emptySet(),
     /** Programmes to be reminded of (see [reminderRecord]), and the one starting now, shown as a card. */
     val reminders: Set<String> = emptySet(), val reminderDue: Reminder? = null,
+    /** The reminder card plays a short chime (Settings › TV guide). */
+    val reminderSound: Boolean = true,
     /** The region open in the country list ("": none); null until the viewer opens or closes one (then the chosen country's). */
     val openRegion: String? = null,
     /** Channels that need the PIN before they play (by key). */
@@ -232,6 +234,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (missed.isNotEmpty()) preferences.saveReminders(saved - missed)
             scheduleReminders()
         }
+        viewModelScope.launch { preferences.reminderSound.collect { on -> _state.value = _state.value.copy(reminderSound = on) } }
         viewModelScope.launch { preferences.lockedKeys.collect { keys -> _state.value = _state.value.copy(locked = keys) } }
         viewModelScope.launch { preferences.channelNames.collect { names -> _state.value = _state.value.copy(names = names) } }
         viewModelScope.launch { preferences.channelLogos.collect { logos -> _state.value = _state.value.copy(logos = logos) } }
@@ -728,6 +731,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scheduleReminders()
     }
     fun dismissReminder() { _state.value = _state.value.copy(reminderDue = null) }
+    fun setReminderSound(on: Boolean) {
+        _state.value = _state.value.copy(reminderSound = on)
+        viewModelScope.launch { preferences.saveReminderSound(on) }
+    }
     /** Waits for the next reminder (only while the app runs), then shows it and waits for the one after. */
     private fun scheduleReminders() {
         reminderJob?.cancel()

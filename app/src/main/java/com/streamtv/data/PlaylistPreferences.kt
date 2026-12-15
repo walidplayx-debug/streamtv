@@ -86,6 +86,10 @@ class PlaylistPreferences(private val context: Context) {
     /** Programmes to be reminded of, one line each: "channel key<TAB>start<TAB>title". */
     val reminders: Flow<Set<String>> = context.dataStore.data.map { it[remindersKey] ?: emptySet() }
     suspend fun saveReminders(records: Set<String>) { context.dataStore.edit { it[remindersKey] = records } }
+    /** Whether the reminder card plays its chime (on unless the viewer turned it off). */
+    private val reminderSoundKey = booleanPreferencesKey("reminder_sound")
+    val reminderSound: Flow<Boolean> = context.dataStore.data.map { it[reminderSoundKey] != false }
+    suspend fun saveReminderSound(on: Boolean) { context.dataStore.edit { it[reminderSoundKey] = on } }
     val lockedKeys: Flow<Set<String>> = context.dataStore.data.map { it[lockedKey] ?: emptySet() }
     suspend fun saveLocked(keys: Set<String>) { context.dataStore.edit { it[lockedKey] = keys } }
     val pin: Flow<String> = context.dataStore.data.map { it[pinKey].orEmpty() }

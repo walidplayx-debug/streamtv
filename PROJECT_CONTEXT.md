@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (74) — Owner: the reminder card appeared silently and the channel then changed by itself after 10 s, so a look
+  away missed it. It now plays one short two-note chime (his pick, 3 of 4 samples; `res/raw/reminder_chime.mp3`, 17 KB,
+  `playReminderChime` in `MainScreen.kt`, media volume) as the card appears; same conditions as the card. Settings › TV
+  guide has a "Reminder sound" row (ring = on, default on; `reminderSound` pref, `setReminderSound`). Not seen on the TV.
 - 13 Dec (73) — Owner, tile without a logo (names `nameFace` does not handle): centred; the first word is small only
   when it is not Arabic (OSN) or is "قناة"; other Arabic names are whole and large. Two-word names are still as in (62);
   asked him whether they should become two large centred lines. Not seen on the TV.

@@ -226,6 +226,9 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         val channel = state.channels.firstOrNull { it.key == due.channelKey }
         // Over a film or an episode it only asks; anywhere else it moves to the channel by itself.
         val watchingTitle = state.playing && state.selected?.kind()?.let { it != ChannelKind.Live } == true
+        // One chime as the card appears, so a look away does not miss the channel changing by itself.
+        val chimeContext = LocalContext.current
+        LaunchedEffect(due) { if (state.reminderSound) playReminderChime(chimeContext) }
         ReminderCard(due, channel?.name.orEmpty(), auto = channel != null && !watchingTitle,
             onGo = { model.dismissReminder(); channel?.let { model.select(it) } }, onDismiss = model::dismissReminder)
     }
@@ -3432,6 +3435,7 @@ private fun SettingsContent(
                     }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp)) }
                     Text("${state.programs.size} ${t("programmes loaded")}", color = Muted, fontSize = 17.sp, modifier = Modifier.padding(top = 16.dp))
+                    CardRow("Reminder sound", Modifier.padding(top = 14.dp), chosen = state.reminderSound) { model.setReminderSound(!state.reminderSound) }
                 }
                 // For tonight only: playback stops at the chosen time, with a warning a minute before.
                 "Sleep timer" -> {
@@ -3841,6 +3845,17 @@ private fun ReminderCard(due: Reminder, channelName: String, auto: Boolean, onGo
 
 /** How long a reminder's "go now" button takes to fill before it goes by itself. */
 private const val ReminderCountdownMillis = 10_000
+
+/** The reminder card's chime: one short sound on the media volume, so it follows the TV's own volume. */
+private fun playReminderChime(context: android.content.Context) {
+    runCatching {
+        android.media.MediaPlayer.create(context, R.raw.reminder_chime)?.apply {
+            setOnCompletionListener { it.release() }
+            setOnErrorListener { player, _, _ -> player.release(); true }
+            start()
+        }
+    }
+}
 
 /** A minute before the sleep timer stops playback: OK adds half an hour, Back lets it stop. */
 @Composable
