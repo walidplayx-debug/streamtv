@@ -1071,7 +1071,11 @@ private fun LiveContent(
                 Key.DirectionDown, Key.DirectionUp -> {
                     val now = android.os.SystemClock.uptimeMillis()
                     if (ListPace.skip(event.nativeKeyEvent.repeatCount > 0, now, lastArrow[0])) true
-                    else { lastArrow[0] = now; false }
+                    else {
+                        lastArrow[0] = now
+                        if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0) stepHeld(groupsState, centreKey, event.key == Key.DirectionDown)
+                        false
+                    }
                 }
                 else -> false
             }
@@ -1529,7 +1533,11 @@ private fun LibraryContent(
                             if (event.type != KeyEventType.KeyDown || (event.key != Key.DirectionDown && event.key != Key.DirectionUp)) return@onPreviewKeyEvent false
                             val now = android.os.SystemClock.uptimeMillis()
                             if (ListPace.skip(event.nativeKeyEvent.repeatCount > 0, now, lastStep[0])) true
-                            else { lastStep[0] = now; false }
+                            else {
+                                lastStep[0] = now
+                                if (event.nativeKeyEvent.repeatCount > 0) stepHeld(menuState, centreKey, event.key == Key.DirectionDown)
+                                false
+                            }
                         }
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
@@ -2442,6 +2450,23 @@ private fun lastTopIndex(state: LazyGridState, columns: Int): Int {
     val stride = first.size.height + info.mainAxisItemSpacing
     val rows = ((info.viewportSize.height - info.beforeContentPadding + info.mainAxisItemSpacing) / stride).coerceAtLeast(1)
     return ((info.totalItemsCount + columns - 1) / columns - rows).coerceAtLeast(0) * columns
+}
+
+/**
+ * A held arrow moves the list one row in the same key press that moves the focus, so both change in one frame:
+ * the green row stays in the middle and the row between the two is never drawn (owner, 15 Dec: a second green
+ * row showed). The focus then lands as usual and [CentreFocus] only corrects what is left. Going down, the list
+ * waits until the focused row has reached the middle.
+ */
+private fun stepHeld(state: LazyListState, key: Any?, down: Boolean) {
+    val info = state.layoutInfo
+    val rows = info.visibleItemsInfo
+    val row = rows.firstOrNull { it.key == key } ?: return
+    val next = rows.firstOrNull { it.index == row.index + if (down) 1 else -1 } ?: return
+    val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+    val centre = row.offset + row.size / 2
+    if (down && centre < middle - 1) return
+    state.dispatchRawDelta((next.offset + next.size / 2 - centre).toFloat())
 }
 
 /** True while an arrow is held down a side list: the rows then do not grow (owner, 15 Dec: a second green frame showed). */

@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (83) — Owner, on 82: a second pale green row still showed holding an arrow (slow-motion frames: focus moves one
+  frame, the list follows the next). Now a held arrow scrolls the list one row inside the key press that moves the focus
+  (`stepHeld`, Live TV and Movies/Series lists), so the green row stays in the middle and no frame has it one row off;
+  `CentreFocus` only corrects the rest. Single presses unchanged. Screen-only, not unit tested. Not seen on the TV: hold
+  Down in Series › Arabic and in Live TV's list; if it still shows, the fallback is hiding the green while an arrow is held.
 - 15 Dec (82) — Owner, on 81 (video, 699): holding an arrow in a category list, a second green row showed for a moment.
   Game mode did not change it, so not the TV. Read from his frames: the green row sat one row off ~1 frame in 5. Now a held
   arrow moves the list in the same frame as the focus (`CentreFocus` no longer waits a frame when it snaps), and rows do
