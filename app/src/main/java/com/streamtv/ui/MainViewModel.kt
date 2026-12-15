@@ -106,6 +106,8 @@ data class TvState(
     val names: Map<String, String> = emptyMap(),
     /** Logos picked by the viewer (by channel key). */
     val logos: Map<String, String> = emptyMap(),
+    /** Tile colours the viewer chose (by channel key): "light", "dark" or a gradient "g0".."g7"; none = automatic. */
+    val tileStyles: Map<String, String> = emptyMap(),
     val pinSet: Boolean = false,
     val pin: PinPrompt? = null,
     /** A series asked to open from outside its page (search): the Series page opens it. */
@@ -238,6 +240,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferences.lockedKeys.collect { keys -> _state.value = _state.value.copy(locked = keys) } }
         viewModelScope.launch { preferences.channelNames.collect { names -> _state.value = _state.value.copy(names = names) } }
         viewModelScope.launch { preferences.channelLogos.collect { logos -> _state.value = _state.value.copy(logos = logos) } }
+        viewModelScope.launch { preferences.channelTileStyles.collect { styles -> _state.value = _state.value.copy(tileStyles = styles) } }
         // Until the viewer picks a PIN, 0000 is it, so locking and deleting always ask for one.
         viewModelScope.launch { preferences.pin.collect { value -> pinCode = value; _state.value = _state.value.copy(pinSet = true) } }
     }
@@ -386,6 +389,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setLanguage(code: String) {
         _state.value = _state.value.copy(language = code)
         viewModelScope.launch { preferences.saveLanguage(code) }
+    }
+    /** The tile colour chosen for [channel]; null puts the automatic one back. */
+    fun setTileStyle(channel: Channel, style: String?) {
+        val styles = if (style == null) _state.value.tileStyles - channel.key else _state.value.tileStyles + (channel.key to style)
+        _state.value = _state.value.copy(tileStyles = styles)
+        viewModelScope.launch { preferences.saveChannelTileStyles(styles) }
     }
     /** A logo picked by the viewer for [channel]; null puts the playlist's own logo back. */
     fun setChannelLogo(channel: Channel, url: String?) {

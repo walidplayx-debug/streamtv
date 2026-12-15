@@ -255,6 +255,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var renaming by remember { mutableStateOf<Channel?>(null) }
     // "Search logo" from the channel card: a screen of its own, like renaming.
     var logoFor by remember { mutableStateOf<Channel?>(null) }
+    // "Tile colour" from the channel card: a small card of its own, with the choices.
+    var tileFor by remember { mutableStateOf<Channel?>(null) }
     logoFor?.let { target ->
         LogoSearchScreen(
             // The search starts from the channel's plain name: "[osn] OSN Discovery ID (mav) HD" -> "OSN Discovery ID".
@@ -325,6 +327,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         if (option != "lock" && option != "hide" && option != "favorite" && option != "goto") optionsFor = null
         when (option) {
             "logo" -> logoFor = target
+            "tile" -> tileFor = target
             "goto" -> { numberError = null; numberAsk = "" }
             "favorite" -> model.toggleFavorite(target)
             "history" -> model.removeFromHistory(target)
@@ -357,7 +360,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var closeCard by remember { mutableStateOf(false) }
     if (closeCard && prompt == null) SideEffect { closeCard = false; if (!state.playing) returnKey = backTo(optionsFor?.key); optionsFor = null }
     val cardChannel = if (closeCard && prompt == null) null else optionsFor
-    SideEffect { OptionsMark.key = cardChannel?.key }
+    SideEffect { OptionsMark.key = cardChannel?.key; TileStyles.map = state.tileStyles }
     val onLiveList = !state.playing && state.tab == "Live TV"
     // On Live TV and Search (not over the video) the options take the side panel's place, in the same glass (owner, 7 Dec).
     val inPanel = !state.playing && (state.tab == "Live TV" || state.tab == "Search")
@@ -404,6 +407,19 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 }, onCancel = { numberAsk = null })
             },
             options = if (inPanel) null else cardOptions
+        )
+    }
+    // The tile colour choices: automatic (the old rule), light, dark, or the next ready gradient.
+    tileFor?.let { target ->
+        val current = state.tileStyles[target.key]
+        FlipCardDialog(
+            atEnd = state.playing, pin = null, question = null,
+            onPinSubmit = {}, onPinCancel = {}, onQuestionCancel = {},
+            onDismiss = { tileFor = null }, onIdle = { tileFor = null }, options = null,
+            menu = CardMenu(t("Tile colour"), listOf(Triple("Auto", "tile", "auto"), Triple("Light", "tile", "light"), Triple("Dark", "tile", "dark"), Triple("Gradient", "tile", "gradient"))) { id ->
+                tileFor = null
+                model.setTileStyle(target, when (id) { "auto" -> null; "gradient" -> nextTileGradient(current); else -> id })
+            }
         )
     }
     val openOptions: (Channel) -> Unit = { target -> optionsFor = target }
@@ -2844,6 +2860,10 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
     val (pressed, press) = rememberPress(onClick)
     // A dark or see-through logo gets a soft silver tile instead of the dark one, same shape and size.
     var light by remember(channel.logo) { mutableStateOf(channel.logo?.let { LogoTone.known[it] } == true) }
+    // The tile colour the viewer chose for this channel (owner, 15 Dec) wins over the automatic light or dark one.
+    val style = TileStyles.map[channel.key]
+    val gradient = style?.takeIf { it.startsWith("g") }?.drop(1)?.toIntOrNull()?.let { TileGradients.getOrNull(it) }
+    val onLight = when { style == "light" -> true; style == "dark" || gradient != null -> false; else -> light }
     val scale by animateFloatAsState(if (pressed) 1.07f else if (focused) 1.17f else 1f, spring(dampingRatio = .7f, stiffness = 380f), label = "cardScale")
     Box(
         // The focused tile grows and sits above its neighbours.
@@ -2853,15 +2873,16 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
             .shadow(4.dp, RoundedCornerShape(10.dp))
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.linearGradient(when {
-                light && focused -> ActivePalette.current.lightTileFocused
-                light -> ActivePalette.current.lightTile
+                gradient != null -> if (focused) gradient.map { androidx.compose.ui.graphics.lerp(it, White, .14f) } else gradient
+                onLight && focused -> ActivePalette.current.lightTileFocused
+                onLight -> ActivePalette.current.lightTile
                 focused -> ActivePalette.current.tileFocused
                 else -> ActivePalette.current.tile
             }))
             // No white frame. Only the tile whose options are open (long OK) takes the green ring, so it is clear which channel
             // they change (owner, 12 Dec: a ring on every focused tile was not liked); never while arranging Favourites.
             .then(if (ring && OptionsMark.key == channel.key) Modifier.border(3.dp, FocusBrush, RoundedCornerShape(10.dp))
-                else Modifier.border(1.dp, White.copy(alpha = if (light) (if (focused) .30f else .18f) else if (focused) .16f else .07f), RoundedCornerShape(10.dp)))
+                else Modifier.border(1.dp, White.copy(alpha = if (onLight) (if (focused) .30f else .18f) else if (focused) .16f else .07f), RoundedCornerShape(10.dp)))
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) {
@@ -2903,7 +2924,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
                 fontSize = 12.sp, corner = 4.dp, placeholder = Brush.linearGradient(channelGradient(channel.name)), onNeedsLight = { light = it }
             )
             Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, top = 40.dp, bottom = 6.dp)) {
-                FittedName(sportLabelText(mark), color = if (light) Color(0xFF2A3045) else White, whole = true)
+                FittedName(sportLabelText(mark), color = if (onLight) Color(0xFF2A3045) else White, whole = true)
             }
         } else {
         ChannelLogo(
@@ -2919,7 +2940,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
             placeholder = Brush.linearGradient(channelGradient(channel.name)), logoPadding = 2.dp,
             group = channel.group, compact = mark != null, onNeedsLight = { light = it }
         )
-        if (mark != null) SportLabel(mark, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 6.dp).height(22.dp))
+        if (mark != null) SportLabel(mark, onLight, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 6.dp).height(22.dp))
         }
         // The same channel in another quality: a small badge in the corner where reading starts
         // (top left, top right in Arabic), always there (owner, 12 Dec): a small picture moves over for it; the star keeps the other one.
@@ -2938,6 +2959,9 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
 
 /** The channel whose options are open (long OK); its tile keeps the green ring meanwhile (owner, 12 Dec). */
 private object OptionsMark { var key by mutableStateOf<String?>(null) }
+
+/** The tile colours the viewer chose, by channel key; read by every tile (owner, 15 Dec). */
+private object TileStyles { var map by mutableStateOf<Map<String, String>>(emptyMap()) }
 
 /** A favourite's mark: a star engraved into the tile itself, nothing laid over it. */
 @Composable

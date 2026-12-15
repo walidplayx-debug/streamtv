@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (77) — Owner: a tile colour he can set per channel, because the automatic one is sometimes wrong. Channel options
+  (long OK) have "Tile colour" under "Search logo": Auto (the old light/dark rule, untouched), Light, Dark, Gradient (each
+  pick goes to the next of 8 ready gradients, `TileGradients` in `Palette.kt`, `nextTileGradient`, tested in
+  `TileGradientTest`). Saved per channel key (`channel_tile_styles`, `setTileStyle`), read by `ChannelCard` through
+  `TileStyles`. The options card is 390 dp tall (a row more). Not seen on the TV; the build is the compiler.
 - 15 Dec (76) — Owner (measured on his prototype video vs TV photo): tab icons 18→15 dp and the glass panel's corner
   22→14 dp (`GlassPanel`), so icon size and corner roundness match the proposal's proportions. Tab squares unchanged. Not seen on the TV.
 - 15 Dec (75) — Owner: tab focus and colours. The white focus square now slides from tab to tab with a light stretch

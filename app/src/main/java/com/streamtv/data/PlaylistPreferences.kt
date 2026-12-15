@@ -34,6 +34,7 @@ class PlaylistPreferences(private val context: Context) {
     private val recentVodKey = stringPreferencesKey("recent_vod_keys")
     private val positionsKey = stringPreferencesKey("vod_positions")
     private val logosKey = stringPreferencesKey("channel_logos")
+    private val tileStylesKey = stringPreferencesKey("channel_tile_styles")
     val playlistUrl: Flow<String> = context.dataStore.data.map { it[playlistKey].orEmpty() }
     val epgUrl: Flow<String> = context.dataStore.data.map { it[epgKey].orEmpty() }
     val favoriteIds: Flow<Set<String>> = context.dataStore.data.map { it[favoritesKey] ?: emptySet() }
@@ -113,6 +114,16 @@ class PlaylistPreferences(private val context: Context) {
     }.distinctUntilChanged()
     suspend fun saveChannelLogos(logos: Map<String, String>) {
         context.dataStore.edit { it[logosKey] = logos.entries.joinToString("\n") { (key, url) -> key + "\t" + url } }
+    }
+    /** Tile colours chosen by the viewer ("light", "dark" or "g0".."g7"), one "key<TAB>style" per line. */
+    val channelTileStyles: Flow<Map<String, String>> = context.dataStore.data.map { prefs ->
+        prefs[tileStylesKey].orEmpty().split("\n").mapNotNull { line ->
+            val cut = line.lastIndexOf('\t')
+            if (cut <= 0) null else line.substring(0, cut) to line.substring(cut + 1)
+        }.toMap()
+    }.distinctUntilChanged()
+    suspend fun saveChannelTileStyles(styles: Map<String, String>) {
+        context.dataStore.edit { it[tileStylesKey] = styles.entries.joinToString("\n") { (key, style) -> key + "\t" + style } }
     }
     suspend fun saveLastChannel(id: String) { context.dataStore.edit { it[lastChannelKey] = id } }
     /** Movies and episodes watched, newest first; kept apart from the channels' history. */

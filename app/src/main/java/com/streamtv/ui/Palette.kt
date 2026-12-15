@@ -230,6 +230,20 @@ val TabColours = mapOf(
     "Settings" to Color(0xFF5E5E64)
 )
 
+/** Ready gradients for a tile the viewer sets to "Gradient" (owner, 15 Dec): mid to deep, so the white words stay clear. */
+val TileGradients = listOf(
+    listOf(Color(0xFF2A7FA8), Color(0xFF123B63)), listOf(Color(0xFF5B5BD6), Color(0xFF2D2A7A)),
+    listOf(Color(0xFF9B3D7A), Color(0xFF4A1A45)), listOf(Color(0xFFB8454F), Color(0xFF5A1E2B)),
+    listOf(Color(0xFFB9772B), Color(0xFF5E3512)), listOf(Color(0xFF2E8B6A), Color(0xFF124A3A)),
+    listOf(Color(0xFF2F9AA0), Color(0xFF0F4C5C)), listOf(Color(0xFF5F6B85), Color(0xFF2A3145))
+)
+
+/** The gradient after [current] ("g0".."g7"); the first one when [current] is not a gradient. */
+fun nextTileGradient(current: String?): String {
+    val at = current?.takeIf { it.startsWith("g") }?.drop(1)?.toIntOrNull()
+    return "g" + if (at == null || at !in TileGradients.indices) 0 else (at + 1) % TileGradients.size
+}
+
 /** A soft round glow of colour, fading out to nothing: the look of a blurred picture, drawn cheaply. */
 data class Glow(val colour: Color, val x: Float, val y: Float, val radius: Float)
 

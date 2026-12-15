@@ -81,7 +81,7 @@ private val CardWidth = 264.dp
 // One row height in every language (Arabic letters made the rows taller), and a channel card
 // as tall as its most rows (heading 28 + 8, six rows of 42 + 4, 16 above and below): it never changes size.
 private val OptionRowHeight = 42.dp
-private val OptionsHeight = 344.dp
+private val OptionsHeight = 390.dp
 
 /** What the front of the card offers for a channel. [onPick] gets "favorite", "history", "hide", "lock" or "rename". */
 class CardOptions(
@@ -695,6 +695,8 @@ private fun ChannelOptionsFront(
     row("Rename", "edit", "rename")
     // Find another logo for the channel and pick one.
     row("Search logo", "logo", "logo")
+    // Light, dark or a gradient for this channel's tile (owner, 15 Dec).
+    row("Tile colour", "tile", "tile")
     if (options.movable) row("Move", "move", "move")
 }
 
@@ -788,6 +790,13 @@ private fun OptionIcon(kind: String, tint: Color, modifier: Modifier = Modifier)
                 val hill = Path().apply { moveTo(w * .16f, h * .76f); lineTo(w * .42f, h * .46f); lineTo(w * .6f, h * .64f); lineTo(w * .7f, h * .54f); lineTo(w * .84f, h * .76f) }
                 drawPath(hill, tint, style = line)
                 drawCircle(tint, radius = w * .07f, center = Offset(w * .68f, h * .36f))
+            }
+            "tile" -> {
+                // A rounded square, half filled: the tile and its colour.
+                drawRoundRect(tint, Offset(w * .1f, h * .1f), androidx.compose.ui.geometry.Size(w * .8f, h * .8f),
+                    androidx.compose.ui.geometry.CornerRadius(w * .16f), style = line)
+                drawRoundRect(tint.copy(alpha = .55f), Offset(w * .26f, h * .26f), androidx.compose.ui.geometry.Size(w * .48f, h * .48f),
+                    androidx.compose.ui.geometry.CornerRadius(w * .08f))
             }
             "move" -> {
                 // Up and down arrows.
