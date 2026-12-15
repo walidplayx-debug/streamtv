@@ -68,6 +68,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
@@ -659,51 +660,101 @@ private fun TabStrip() {
     val fresh = android.os.SystemClock.uptimeMillis() - tabs.move.at < 700
     // The open tab keeps its colour only while the remote is on the tabs (owner, 7 Dec); down in the page it stays stretched, uncoloured.
     var onTabs by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().height(36.dp).onFocusChanged { onTabs = it.hasFocus; tabs.onFocus(it.hasFocus) }
-            // Down from Movies or Series stayed on the tab (seen on the emulator, 12 Dec): it goes to the open section.
-            .onPreviewKeyEvent { event ->
-                event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown &&
-                    TabDown.target?.let { runCatching { it.requestFocus() }.isSuccess } == true
+    // The white focus square is one shape drawn behind the row (owner, 15 Dec): it slides between
+    // squares with a slight stretch instead of jumping. Its two edges are animated apart, the front
+    // one quicker than the tail. Places are measured from the left in Arabic too, so place(), not
+    // placeRelative(). At rest on the open tab it fades out and the tab's own colour shows.
+    var focusedItem by remember { mutableStateOf<String?>(null) }
+    val spots = remember { mutableStateMapOf<String, Rect>() }
+    val pillLeft = remember { Animatable(0f) }
+    val pillRight = remember { Animatable(0f) }
+    var pillFrom by remember { mutableStateOf<String?>(null) }
+    val spot = focusedItem?.let { spots[it] }
+    LaunchedEffect(focusedItem, spot) {
+        if (focusedItem == null || spot == null) { pillFrom = null; return@LaunchedEffect }
+        if (pillFrom == null) {
+            pillLeft.snapTo(spot.left); pillRight.snapTo(spot.right)
+        } else {
+            val rightwards = (spot.left + spot.right) > (pillLeft.value + pillRight.value)
+            kotlinx.coroutines.coroutineScope {
+                launch { pillLeft.animateTo(spot.left, tween(if (rightwards) 280 else 180, easing = FastOutSlowInEasing)) }
+                launch { pillRight.animateTo(spot.right, tween(if (rightwards) 180 else 280, easing = FastOutSlowInEasing)) }
             }
-            // Coming in from anywhere lands on the open tab, not the nearest square (owner, 8 Dec: Settings or Search lit
-            // beside the open one); Left and Right stop at the row's ends, only Down leaves it.
-            .focusProperties {
-                enter = { if (tabs.locked) FocusRequester.Cancel else tabs.focus }
-                exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
-            }.focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
-    ) {
-        for (item in TabOrder) {
-            val open = item == tabs.tab
-            // One width for the open tab whatever its name, as the owner's reference.
-            val target = if (open) 3.6f else 1f
-            val start = if (!fresh) target else if (open) 1f else if (item == tabs.move.before) 3.6f else 1f
-            val weight = remember { Animatable(start) }
-            LaunchedEffect(target) { weight.animateTo(target, tween(260, easing = FastOutSlowInEasing)) }
-            TabSquare(item, open, onTabs, weight.value > 2.2f, Modifier.weight(weight.value).then(if (open) Modifier.focusRequester(tabs.focus) else Modifier)
-                // Locked (arranging Favourites): no square takes the focus, so the arrow from the tiles reaches Done.
-                .focusProperties { canFocus = !tabs.locked },
-                alert = item == "Settings" && UpdateNotice.available) { tabs.onSelect(item) }
+        }
+        pillFrom = focusedItem
+    }
+    val pillMoving = spot != null &&
+        (kotlin.math.abs(pillLeft.value - spot.left) > 1f || kotlin.math.abs(pillRight.value - spot.right) > 1f)
+    val pillAlpha by animateFloatAsState(
+        if (onTabs && focusedItem != null && (focusedItem != tabs.tab || pillMoving)) 1f else 0f,
+        tween(160), label = "tabPill"
+    )
+    Box(Modifier.fillMaxWidth().height(36.dp)) {
+        Box(
+            Modifier.layout { measurable, constraints ->
+                val width = (pillRight.value - pillLeft.value).toInt().coerceAtLeast(0)
+                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = 36.dp.roundToPx(), maxHeight = 36.dp.roundToPx()))
+                layout(constraints.maxWidth, 36.dp.roundToPx()) { placeable.place(pillLeft.value.toInt(), 0) }
+            }.graphicsLayer { scaleX = 1.08f; scaleY = 1.08f; alpha = pillAlpha }
+                .shadow(8.dp, RoundedCornerShape(10.dp)).background(White, RoundedCornerShape(10.dp))
+        )
+        Row(
+            Modifier.fillMaxWidth().height(36.dp)
+                .onFocusChanged { onTabs = it.hasFocus; if (!it.hasFocus) focusedItem = null; tabs.onFocus(it.hasFocus) }
+                // Down from Movies or Series stayed on the tab (seen on the emulator, 12 Dec): it goes to the open section.
+                .onPreviewKeyEvent { event ->
+                    event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown &&
+                        TabDown.target?.let { runCatching { it.requestFocus() }.isSuccess } == true
+                }
+                // Coming in from anywhere lands on the open tab, not the nearest square (owner, 8 Dec: Settings or Search lit
+                // beside the open one); Left and Right stop at the row's ends, only Down leaves it.
+                .focusProperties {
+                    enter = { if (tabs.locked) FocusRequester.Cancel else tabs.focus }
+                    exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
+                }.focusGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            for (item in TabOrder) {
+                val open = item == tabs.tab
+                // One width for the open tab whatever its name, as the owner's reference.
+                val target = if (open) 3.6f else 1f
+                val start = if (!fresh) target else if (open) 1f else if (item == tabs.move.before) 3.6f else 1f
+                val weight = remember { Animatable(start) }
+                LaunchedEffect(target) { weight.animateTo(target, tween(260, easing = FastOutSlowInEasing)) }
+                // Covered by the sliding white square: dark ink, and the open tab's colour gives way to it.
+                val here = spots[item]
+                val covered = pillAlpha > .4f && here != null &&
+                    (here.left + here.right) / 2f >= pillLeft.value && (here.left + here.right) / 2f <= pillRight.value
+                TabSquare(item, open, onTabs, covered, weight.value > 2.2f, Modifier.weight(weight.value)
+                    .onGloballyPositioned {
+                        val at = it.positionInParent()
+                        val rect = Rect(at.x, at.y, at.x + it.size.width, at.y + it.size.height)
+                        if (spots[item] != rect) spots[item] = rect
+                    }
+                    .then(if (open) Modifier.focusRequester(tabs.focus) else Modifier)
+                    // Locked (arranging Favourites): no square takes the focus, so the arrow from the tiles reaches Done.
+                    .focusProperties { canFocus = !tabs.locked },
+                    alert = item == "Settings" && UpdateNotice.available,
+                    onFocused = { focusedItem = item }) { tabs.onSelect(item) }
+            }
         }
     }
 }
 
 @Composable
-private fun TabSquare(item: String, open: Boolean, coloured: Boolean, named: Boolean, modifier: Modifier, alert: Boolean, onClick: () -> Unit) {
+private fun TabSquare(item: String, open: Boolean, coloured: Boolean, covered: Boolean, named: Boolean, modifier: Modifier, alert: Boolean, onFocused: () -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     val shape = RoundedCornerShape(10.dp)
     val colour = TabColours.getValue(item)
-    // Search's white needs dark ink.
-    val lit = open && coloured
-    // A tab in focus turns white with a dark icon and lifts on a shadow (owner, 7 Dec: the light focus was missed).
-    val ink = if (lit) (if (colour.luminance() > .6f) Color(0xFF141416) else White) else if (focused) Color(0xFF141416) else if (open) White else White.copy(alpha = .65f)
+    val lit = open && coloured && !covered
+    // A tab in focus turns white with a dark icon (owner, 7 Dec: the light focus was missed); the white
+    // itself is the sliding square behind the row, so a focused or covered square lets it show through.
+    val ink = if (covered || focused) Color(0xFF141416) else if (lit) (if (colour.luminance() > .6f) Color(0xFF141416) else White) else if (open) White else White.copy(alpha = .65f)
     Row(
-        modifier.height(36.dp).zIndex(if (focused) 1f else 0f).scale(if (pressed) .95f else if (focused) 1.08f else 1f)
-            .then(if (focused) Modifier.shadow(8.dp, shape) else Modifier).clip(shape)
-            .background(if (lit) colour else if (focused) White else White.copy(alpha = .07f))
-            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+        modifier.height(36.dp).scale(if (pressed) .95f else 1f).clip(shape)
+            .background(if (lit) colour else if (focused || covered) Color.Transparent else White.copy(alpha = .07f))
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }.clickable(onClick = press)
             .padding(horizontal = if (named) 8.dp else 0.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
