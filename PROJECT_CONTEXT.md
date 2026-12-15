@@ -37,7 +37,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
 - **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
 - **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
 - **Background (7 Dec):** grey lit from the middle by default; Settings › Backgrounds (kept, 8 Dec) offers 8 drawn backdrops (no photos), `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
-- **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, as tall as the tiles since 8 Dec (14); side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, in its `TabColours` colour (cold gradient since 15 Dec: green, teal, blue, blue-violet, grey) only while the focus is on the tabs; OK changes page; the white focus square slides between tabs with a slight stretch and fades into the open tab's colour at rest, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
+- **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, as tall as the tiles since 8 Dec (14); side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, in its `TabColours` colour (green, blue, pink, white, grey) only while the focus is on the tabs; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
 - **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); `focusColours()` / `paletteWithFocus()` in `Palette.kt` remain. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
@@ -116,16 +116,6 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
-- 15 Dec (76) — Owner's TV video: the sliding white tab square (75) was wider than its tab, overlapped
-  neighbours, lagged across two squares, hid icons, and washed the open tab pale. Fixed in `TabStrip`/
-  `TabSquare`: no ×1.08 scale (exact tab size at rest), tail lag 100→40 ms (front 150/tail 190), dark ink
-  only once the square is ≥60% over a tab, and on the open tab the square is gone at once instead of
-  fading over its colour. Colours unchanged. Not seen on the TV.
-- 15 Dec (75) — Owner: tab colours are now a cold gradient (Live TV green, Movies teal #1595A3, Series blue
-  #2B7CD3, Search blue-violet #6673C9, Settings grey; `TabColours`), and the white focus square slides between
-  tabs with a slight stretch (front edge 180 ms, tail 280 ms) instead of jumping, fading into the open tab's
-  colour at rest (`TabStrip`/`TabSquare` in `MainScreen.kt`; places measured from the left in Arabic too).
-  Not seen on the TV.
 - 15 Dec (74) — Owner: the reminder card appeared silently and the channel then changed by itself after 10 s, so a look
   away missed it. It now plays one short two-note chime (his pick, 3 of 4 samples; `res/raw/reminder_chime.mp3`, 17 KB,
   `playReminderChime` in `MainScreen.kt`, media volume) as the card appears; same conditions as the card. Settings › TV
