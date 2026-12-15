@@ -669,25 +669,27 @@ private fun TabStrip() {
     val pillLeft = remember { Animatable(0f) }
     val pillRight = remember { Animatable(0f) }
     var pillFrom by remember { mutableStateOf<String?>(null) }
-    val spot = focusedItem?.let { spots[it] }
-    LaunchedEffect(focusedItem, spot) {
+    // Keyed on the focused tab only: the squares move while the open tab stretches after OK, and
+    // chasing those places restarted the slide and left the square wider than its tab (owner's video).
+    LaunchedEffect(focusedItem) {
+        val spot = focusedItem?.let { spots[it] }
         if (focusedItem == null || spot == null) { pillFrom = null; return@LaunchedEffect }
-        if (pillFrom == null) {
+        if (pillFrom == null || pillFrom == focusedItem) {
             pillLeft.snapTo(spot.left); pillRight.snapTo(spot.right)
         } else {
+            // A slight stretch only: the tail lags the front by 40 ms, never a whole square behind.
             val rightwards = (spot.left + spot.right) > (pillLeft.value + pillRight.value)
             kotlinx.coroutines.coroutineScope {
-                launch { pillLeft.animateTo(spot.left, tween(if (rightwards) 280 else 180, easing = FastOutSlowInEasing)) }
-                launch { pillRight.animateTo(spot.right, tween(if (rightwards) 180 else 280, easing = FastOutSlowInEasing)) }
+                launch { pillLeft.animateTo(spot.left, tween(if (rightwards) 190 else 150, easing = FastOutSlowInEasing)) }
+                launch { pillRight.animateTo(spot.right, tween(if (rightwards) 150 else 190, easing = FastOutSlowInEasing)) }
             }
         }
         pillFrom = focusedItem
     }
-    val pillMoving = spot != null &&
-        (kotlin.math.abs(pillLeft.value - spot.left) > 1f || kotlin.math.abs(pillRight.value - spot.right) > 1f)
+    // On the open tab the pill is gone at once, not faded over its colour (that washed it pale).
     val pillAlpha by animateFloatAsState(
-        if (onTabs && focusedItem != null && (focusedItem != tabs.tab || pillMoving)) 1f else 0f,
-        tween(160), label = "tabPill"
+        if (onTabs && focusedItem != null && focusedItem != tabs.tab) 1f else 0f,
+        tween(120), label = "tabPill"
     )
     Box(Modifier.fillMaxWidth().height(36.dp)) {
         Box(
@@ -695,8 +697,9 @@ private fun TabStrip() {
                 val width = (pillRight.value - pillLeft.value).toInt().coerceAtLeast(0)
                 val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = 36.dp.roundToPx(), maxHeight = 36.dp.roundToPx()))
                 layout(constraints.maxWidth, 36.dp.roundToPx()) { placeable.place(pillLeft.value.toInt(), 0) }
-            }.graphicsLayer { scaleX = 1.08f; scaleY = 1.08f; alpha = pillAlpha }
-                .shadow(8.dp, RoundedCornerShape(10.dp)).background(White, RoundedCornerShape(10.dp))
+            // No scale: at rest the square is exactly its tab's size and place (the ×1.08 overlapped neighbours).
+            }.graphicsLayer { alpha = pillAlpha }
+                .shadow(4.dp, RoundedCornerShape(10.dp)).background(White, RoundedCornerShape(10.dp))
         )
         Row(
             Modifier.fillMaxWidth().height(36.dp)
@@ -721,10 +724,14 @@ private fun TabStrip() {
                 val start = if (!fresh) target else if (open) 1f else if (item == tabs.move.before) 3.6f else 1f
                 val weight = remember { Animatable(start) }
                 LaunchedEffect(target) { weight.animateTo(target, tween(260, easing = FastOutSlowInEasing)) }
-                // Covered by the sliding white square: dark ink, and the open tab's colour gives way to it.
+                // Covered only once the white square is mostly over this tab: dark ink any earlier left a
+                // dark icon on the dark panel while the square was still on its way. The open tab keeps
+                // its colour while it is the focused one, so the returning square never whitens it.
                 val here = spots[item]
+                val overlap = if (here == null) 0f else
+                    (minOf(here.right, pillRight.value) - maxOf(here.left, pillLeft.value)).coerceAtLeast(0f)
                 val covered = pillAlpha > .4f && here != null &&
-                    (here.left + here.right) / 2f >= pillLeft.value && (here.left + here.right) / 2f <= pillRight.value
+                    overlap >= (here.right - here.left) * .6f && !(open && focusedItem == item)
                 TabSquare(item, open, onTabs, covered, weight.value > 2.2f, Modifier.weight(weight.value)
                     .onGloballyPositioned {
                         val at = it.positionInParent()
@@ -750,10 +757,12 @@ private fun TabSquare(item: String, open: Boolean, coloured: Boolean, covered: B
     val lit = open && coloured && !covered
     // A tab in focus turns white with a dark icon (owner, 7 Dec: the light focus was missed); the white
     // itself is the sliding square behind the row, so a focused or covered square lets it show through.
-    val ink = if (covered || focused) Color(0xFF141416) else if (lit) (if (colour.luminance() > .6f) Color(0xFF141416) else White) else if (open) White else White.copy(alpha = .65f)
+    // Dark ink only when the white square is actually under the icon; focused-but-not-yet-covered
+    // keeps white ink, or the icon vanishes on the dark panel during the slide.
+    val ink = if (covered) Color(0xFF141416) else if (lit) (if (colour.luminance() > .6f) Color(0xFF141416) else White) else if (open || focused) White else White.copy(alpha = .65f)
     Row(
         modifier.height(36.dp).scale(if (pressed) .95f else 1f).clip(shape)
-            .background(if (lit) colour else if (focused || covered) Color.Transparent else White.copy(alpha = .07f))
+            .background(if (lit) colour else if (covered) Color.Transparent else White.copy(alpha = .07f))
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }.clickable(onClick = press)
             .padding(horizontal = if (named) 8.dp else 0.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically

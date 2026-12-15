@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 15 Dec (76) — Owner's TV video: the sliding white tab square (75) was wider than its tab, overlapped
+  neighbours, lagged across two squares, hid icons, and washed the open tab pale. Fixed in `TabStrip`/
+  `TabSquare`: no ×1.08 scale (exact tab size at rest), tail lag 100→40 ms (front 150/tail 190), dark ink
+  only once the square is ≥60% over a tab, and on the open tab the square is gone at once instead of
+  fading over its colour. Colours unchanged. Not seen on the TV.
 - 15 Dec (75) — Owner: tab colours are now a cold gradient (Live TV green, Movies teal #1595A3, Series blue
   #2B7CD3, Search blue-violet #6673C9, Settings grey; `TabColours`), and the white focus square slides between
   tabs with a slight stretch (front edge 180 ms, tail 280 ms) instead of jumping, fading into the open tab's
