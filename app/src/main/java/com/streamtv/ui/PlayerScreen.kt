@@ -43,6 +43,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -858,9 +861,9 @@ fun PlayerScreen(
             exit = slideOutHorizontally(targetOffsetX = { side * it }, animationSpec = tween(220)) + fadeOut(tween(180))
         ) {
             Column(
-                // The main panel's glass, darker over the video (owner, 16 Dec: 85%).
+                // The main panel's glass, darker over the video (owner, 16 Dec: 90%).
                 Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
-                    .background(PanelGlass.copy(alpha = .85f)).background(PanelShine)
+                    .background(PanelGlass.copy(alpha = .90f)).background(PanelShine)
                     .border(1.dp, PanelEdge, RoundedCornerShape(14.dp))
                     .padding(top = 8.dp)
             ) {
@@ -1027,11 +1030,23 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
         }
         if (direction == 0) false else { if (event.type == KeyEventType.KeyDown) page(direction); true }
     }) {
-    // Ten channels in view (owner, 16 Dec), whatever the TV's text size.
-    val rowHeight = maxHeight / 10 - 2.dp
+    // Eight channels in view (owner, 16 Dec), whatever the TV's text size.
+    val rowHeight = maxHeight / 8 - 2.dp
+    // Rows melt away a little before the list's edges, like Apple TV (owner, 16 Dec), only on a side that has more.
+    val fadeTop by remember { derivedStateOf { listState.canScrollBackward } }
+    val fadeBottom by remember { derivedStateOf { listState.canScrollForward } }
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val gap = 6.dp.toPx() / size.height
+                val edge = gap + 36.dp.toPx() / size.height
+                val top = if (fadeTop) Color.Transparent else Color.Black
+                val bottom = if (fadeBottom) Color.Transparent else Color.Black
+                drawRect(Brush.verticalGradient(0f to top, gap to top, edge to Color.Black, 1f - edge to Color.Black, 1f - gap to bottom, 1f to bottom), blendMode = BlendMode.DstIn)
+            },
         // Room on every side so the 1.04 focus scale and the last row are never clipped.
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 22.dp),
         // Compact rows: about half as many again fit on screen, with the same logo, name, group and quality.
@@ -1069,14 +1084,14 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ChannelLogo(item.name, item.logo, Modifier.size(26.dp), fontSize = 10.sp, corner = 6.dp)
+                ChannelLogo(item.name, item.logo, Modifier.size(32.dp), fontSize = 12.sp, corner = 7.dp)
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
                     Text(
                         channelDisplayName(item.name),
                         color = if (focused) ActivePalette.current.onLit else Color.White.copy(alpha = .80f),
-                        fontSize = 12.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 15.sp,
+                        lineHeight = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Start,
                         maxLines = 1,
@@ -1085,8 +1100,8 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                     Text(
                         item.group,
                         color = if (focused) ActivePalette.current.onLit.copy(alpha = .7f) else Color.White.copy(alpha = .46f),
-                        fontSize = 9.sp,
-                        lineHeight = 11.sp,
+                        fontSize = 11.sp,
+                        lineHeight = 13.sp,
                         textAlign = TextAlign.Start,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1100,7 +1115,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                             .background(if (focused) ActivePalette.current.onLit.copy(alpha = .12f) else Color.White.copy(alpha = .10f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(quality, color = if (focused) ActivePalette.current.onLit.copy(alpha = .8f) else Color.White.copy(alpha = .60f), fontSize = 8.sp,
+                        Text(quality, color = if (focused) ActivePalette.current.onLit.copy(alpha = .8f) else Color.White.copy(alpha = .60f), fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }

@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 16 Dec (93) — Owner, on (92) seen on the TV (photo) and an Apple TV video: the player's channel list is darker (glass
+  90%), shows 8 rows instead of 10 with the earlier, larger text and logo (name 15 sp, group 11, logo 32 dp), and rows melt
+  away 36 dp before the list's top/bottom edge, 6 dp clear of it, only on a side that has more rows (DstIn mask, the same
+  way as the Movies/Series menu). Separator lines were shown as pictures and not picked. Screen-only, not unit tested.
 - 16 Dec (92) — Owner asked (pictures sent, he picked each step): the player's side channel list now looks like the main
   pages' glass panel — same place and size (start 25 dp, 317 × 472 dp, centred +2 dp), corner 14 dp, `PanelGlass` at 85%
   (darker than the main 58% because it sits on video) with `PanelShine` and `PanelEdge`, the panel's thin line under the
