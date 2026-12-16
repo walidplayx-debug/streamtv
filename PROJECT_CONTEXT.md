@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 16 Dec (86) — Player's side channel list, from the owner's picks on mockups (pictures on a 55" TV): the list name in the
+  middle with the lists before/after named small on each side and dots under it (which list is open); black glass a little
+  lighter and clearer (`ListGlass` 0xC2101114, only this panel); a faint line between rows (none beside the focused row); the
+  whole panel 10% smaller, same proportions, kept to the edge (`graphicsLayer` scale). Screen-only, not unit tested. Not seen
+  on the TV: open the list while watching, step the lists with Left/Right on the name, check Arabic.
 - 15 Dec (85) — Owner cancelled (84), the ▸ on big countries opening All / News / Sports / Music / Movies / Family / Other:
   reverted whole (commit 10789d8 and its test). Do not bring it back unasked (see section 7).
 - 15 Dec (83) — Owner, on 82: a second pale green row still showed holding an arrow (slow-motion frames: focus moves one
