@@ -24,7 +24,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,8 +43,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -99,8 +96,6 @@ private val PlayerWhite = Color.White
 private val PlayerMuted get() = ActivePalette.current.overlayMuted
 private val PlayerGlass get() = ActivePalette.current.panel
 private val PlayerGlassBorder = Color(0x33FFFFFF)
-/** The channel list's glass (owner, 16 Dec): black, a little lighter and clearer than the other player cards. */
-private val ListGlass = Color(0xC2101114)
 private const val InfoBarMillis = 4000L
 /** On the bar's small buttons or their menu, left alone this long, the bar closes. */
 private const val TrackIdleMillis = 10_000L
@@ -865,10 +860,8 @@ fun PlayerScreen(
             exit = slideOutHorizontally(targetOffsetX = { side * it }, animationSpec = tween(220)) + fadeOut(tween(180))
         ) {
             Column(
-                // 10% smaller, same proportions, kept against the screen's edge (owner, 16 Dec).
-                Modifier.fillMaxSize().graphicsLayer { scaleX = .9f; scaleY = .9f; transformOrigin = TransformOrigin(if (rtl) 1f else 0f, .5f) }
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(ListGlass)
+                Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))
+                    .background(PlayerGlass)
                     .border(1.dp, PlayerGlassBorder, RoundedCornerShape(28.dp))
                     .padding(top = 10.dp)
             ) {
@@ -891,11 +884,7 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val arrow = if (!many || pickerOpen) 0f else if (nameFocused) 1f else .5f
-                    // The lists before and after, named on each side (owner, 16 Dec); with two lists only the other one shows.
-                    val previous = if (lists.size > 2) t(lists[(listIndex - 1 + lists.size) % lists.size].first) else ""
-                    val next = if (many) t(lists[(listIndex + 1) % lists.size].first) else ""
-                    Text(if (previous.isEmpty()) "" else (if (rtl) "› " else "‹ ") + previous, Modifier.weight(.6f), color = PlayerWhite.copy(alpha = arrow * .9f),
-                        fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start)
+                    Text(if (rtl) "›" else "‹", color = PlayerWhite.copy(alpha = arrow), fontSize = 21.sp)
                     AnimatedContent(
                         targetState = listTitle,
                         modifier = Modifier.weight(1f).scale(pop.value),
@@ -912,15 +901,7 @@ fun PlayerScreen(
                             Text(if (size == 1) "1 ${t("channel")}" else "$size ${t("channels")}", color = Color(0x99FFFFFF), fontSize = 11.sp, maxLines = 1, lineHeight = 13.sp)
                         }
                     }
-                    Text(if (next.isEmpty()) "" else next + (if (rtl) " ‹" else " ›"), Modifier.weight(.6f), color = PlayerWhite.copy(alpha = arrow * .9f),
-                        fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
-                }
-                // Dots under the name: which of the lists is open.
-                if (many) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
-                    lists.indices.forEach { i ->
-                        Box(Modifier.padding(horizontal = 2.dp).size(width = if (i == listIndex) 14.dp else 4.dp, height = 4.dp)
-                            .clip(CircleShape).background(PlayerWhite.copy(alpha = if (i == listIndex) 1f else .35f)))
-                    }
+                    Text(if (rtl) "‹" else "›", color = PlayerWhite.copy(alpha = arrow), fontSize = 21.sp)
                 }
                 Spacer(Modifier.height(4.dp))
                 AnimatedContent(
@@ -1000,7 +981,6 @@ private fun ListPicker(lists: List<Pair<String, List<Channel>>>, current: String
 /** One list of the side panel. Opens scrolled to, and focused on, the playing channel. */
 @Composable
 private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: Boolean, onClose: () -> Unit, onPick: (Channel) -> Unit) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val playingIndex = remember(items) { items.indexOfFirst { it.key == playing.key } }
     val anchorKey = remember(items) { (items.getOrNull(playingIndex) ?: items.firstOrNull())?.key }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (playingIndex - 2).coerceAtLeast(0))
@@ -1042,7 +1022,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
         // Compact rows: about half as many again fit on screen, with the same logo, name, group and quality.
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        itemsIndexed(items, key = { _, it -> it.key }) { index, item ->
+        items(items, key = { it.key }) { item ->
             val isPlaying = item.key == playing.key
             val focused = focusedKey == item.key
             // The "now playing" mark fades out instead of snapping off when another channel is picked.
@@ -1055,14 +1035,6 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
             Row(
                 (if (item.key == anchorKey) Modifier.focusRequester(anchor) else Modifier)
                     .focusRequester(rowFocus.getOrPut(item.key) { FocusRequester() })
-                    // A faint line between rows, from the name on (owner, 16 Dec); none next to the focused row.
-                    .drawBehind {
-                        if (index > 0 && !focused && focusedKey != items[index - 1].key) {
-                            val y = -1.dp.toPx()
-                            val (x0, x1) = if (rtl) 12.dp.toPx() to size.width - 55.dp.toPx() else 55.dp.toPx() to size.width - 12.dp.toPx()
-                            drawLine(Color.White.copy(alpha = .08f), Offset(x0, y), Offset(x1, y), 1.dp.toPx())
-                        }
-                    }
                     .fillMaxWidth().scale(itemScale).clip(RoundedCornerShape(16.dp))
                     // The focus colour picked in Settings, as everywhere in the app.
                     .background(

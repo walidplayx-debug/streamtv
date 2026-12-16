@@ -116,11 +116,7 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
-- 16 Dec (86) — Player's side channel list, from the owner's picks on mockups (pictures on a 55" TV): the list name in the
-  middle with the lists before/after named small on each side and dots under it (which list is open); black glass a little
-  lighter and clearer (`ListGlass` 0xC2101114, only this panel); a faint line between rows (none beside the focused row); the
-  whole panel 10% smaller, same proportions, kept to the edge (`graphicsLayer` scale). Screen-only, not unit tested. Not seen
-  on the TV: open the list while watching, step the lists with Left/Right on the name, check Arabic.
+- 16 Dec (87) — Owner tried (86) on the TV and preferred the old list: reverted whole. Do not bring it back unasked (section 7).
 - 15 Dec (85) — Owner cancelled (84), the ▸ on big countries opening All / News / Sports / Music / Movies / Family / Other:
   reverted whole (commit 10789d8 and its test). Do not bring it back unasked (see section 7).
 - 15 Dec (83) — Owner, on 82: a second pale green row still showed holding an arrow (slow-motion frames: focus moves one
@@ -570,6 +566,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
+- **Side channel list restyle** (16 Dec): lists named on each side + dots, lighter black glass, row lines, panel 10% smaller.
+  Picked by the owner from mockups, built as (86), he tried it and asked for the old one back (87). Do not bring back unasked.
 - **Sections inside a big country** (15 Dec): a country with 300+ channels (USA) with a ▸ of its own opening All / News /
   Sports / Music / Movies / Family / Other, one section per channel. Built as (84), the owner tried the idea and cancelled it
   in the same hour (85). Do not bring back unasked.
