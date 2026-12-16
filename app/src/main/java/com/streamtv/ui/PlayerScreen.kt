@@ -991,6 +991,10 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
     val rowFocus = remember(items) { HashMap<String, FocusRequester>() }
     val pageScope = rememberCoroutineScope()
     val lastPage = remember { longArrayOf(0L) }
+    // The same rule as the other side lists (owner, 16 Dec): the focused row stays in the middle; a held arrow
+    // steps at a steady pace and the list moves in the same key press (ListPace, stepHeld, CentreFocus).
+    val lastArrow = remember { longArrayOf(0L) }
+    CentreFocus(listState, focusedKey)
     fun page(direction: Int) {
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastPage[0] < 140L) return
@@ -1005,6 +1009,14 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
         }
     }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+        if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
+            val now = android.os.SystemClock.uptimeMillis()
+            val repeat = event.nativeKeyEvent.repeatCount > 0
+            if (ListPace.skip(repeat, now, lastArrow[0])) return@onPreviewKeyEvent true
+            lastArrow[0] = now
+            if (event.type == KeyEventType.KeyDown && repeat) stepHeld(listState, focusedKey, event.key == Key.DirectionDown)
+            return@onPreviewKeyEvent false
+        }
         val direction = when (event.key) {
             Key.ChannelDown, Key.PageDown -> 1
             Key.ChannelUp, Key.PageUp -> -1

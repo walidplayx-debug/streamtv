@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 16 Dec (91) — Player's side channel list now moves like the other side lists (owner picked it from a video): the
+  focused row stays in the middle, a held arrow steps at the `ListPace` pace and moves the list in the same key press
+  (`CentreFocus` and `stepHeld` made internal in MainScreen.kt and called from `ChannelListPage`). CH+/CH− paging and the
+  look unchanged. Screen-only, not unit tested. Not seen on the TV: open the list while watching, press and hold Down.
 - 16 Dec (90) — Clean-up asked by the owner, nothing the viewer sees changes: 37 texts no screen uses any more were
   removed with their translations in all languages (old Appearance colours, "BY ORIGIN", "NOW PLAYING FROM", "Paste"…),
   30 unused imports and the unused `FocusHues` list. Checked and kept on purpose: the 1 s stall check while a live channel

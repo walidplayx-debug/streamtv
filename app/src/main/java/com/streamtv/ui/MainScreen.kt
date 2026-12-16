@@ -2450,7 +2450,7 @@ private fun lastTopIndex(state: LazyGridState, columns: Int): Int {
  * row showed). The focus then lands as usual and [CentreFocus] only corrects what is left. Going down, the list
  * waits until the focused row has reached the middle.
  */
-private fun stepHeld(state: LazyListState, key: Any?, down: Boolean) {
+internal fun stepHeld(state: LazyListState, key: Any?, down: Boolean) {
     val info = state.layoutInfo
     val rows = info.visibleItemsInfo
     val row = rows.firstOrNull { it.key == key } ?: return
@@ -2470,7 +2470,7 @@ private var heldArrow by mutableStateOf(false)
  * moves on. [key] is the focused row's item key.
  */
 @Composable
-private fun CentreFocus(state: LazyListState, key: Any?) {
+internal fun CentreFocus(state: LazyListState, key: Any?) {
     // The row focused before: going down, the list never moves down to centre a row still above the
     // middle (the entries over it came back into view); the focus walks down until it reaches the middle.
     val last = remember(state) { arrayOfNulls<Any>(1) }
