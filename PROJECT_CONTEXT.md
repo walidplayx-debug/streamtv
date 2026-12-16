@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 16 Dec (94) — Owner, on (93) (photo: a faded half row under the list's name looked like wasted room): 9 rows in view, so
+  the centred focused row has four whole rows on each side; text and logo a little smaller (name 13 sp, group 10, logo
+  28 dp, quality 9); no fade at the top any more (rows go under the line below the name), the bottom fade stays.
 - 16 Dec (93) — Owner, on (92) seen on the TV (photo) and an Apple TV video: the player's channel list is darker (glass
   90%), shows 8 rows instead of 10 with the earlier, larger text and logo (name 15 sp, group 11, logo 32 dp), and rows melt
   away 36 dp before the list's top/bottom edge, 6 dp clear of it, only on a side that has more rows (DstIn mask, the same
