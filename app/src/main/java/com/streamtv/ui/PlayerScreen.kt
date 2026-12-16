@@ -24,6 +24,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +44,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -96,6 +98,10 @@ private val PlayerWhite = Color.White
 private val PlayerMuted get() = ActivePalette.current.overlayMuted
 private val PlayerGlass get() = ActivePalette.current.panel
 private val PlayerGlassBorder = Color(0x33FFFFFF)
+/** The channel list's glass (owner, 16 Dec, "A"): dark grey, less see-through, a soft shine at the top and a brighter top edge. */
+private val ListGlass = Brush.linearGradient(listOf(Color(0xE62C2F36), Color(0xEB141519)))
+private val ListShine = Brush.verticalGradient(0f to Color(0x1AFFFFFF), .28f to Color.Transparent)
+private val ListEdge = Brush.verticalGradient(listOf(Color(0x57FFFFFF), Color(0x29FFFFFF)))
 private const val InfoBarMillis = 4000L
 /** On the bar's small buttons or their menu, left alone this long, the bar closes. */
 private const val TrackIdleMillis = 10_000L
@@ -854,15 +860,16 @@ fun PlayerScreen(
 
         AnimatedVisibility(
             visible = overlayState == OverlayState.ChannelList,
-            modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight().padding(24.dp).width(340.dp),
+            // The size of the home pages' glass panel (owner, 16 Dec): 289 × 472 dp, centred, near the edge.
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 25.dp).height(472.dp).width(289.dp),
             enter = slideInHorizontally(initialOffsetX = { side * it },
                 animationSpec = spring(dampingRatio = .86f, stiffness = 300f)) + fadeIn(tween(220)),
             exit = slideOutHorizontally(targetOffsetX = { side * it }, animationSpec = tween(220)) + fadeOut(tween(180))
         ) {
             Column(
                 Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))
-                    .background(PlayerGlass)
-                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(28.dp))
+                    .background(ListGlass).background(ListShine)
+                    .border(1.dp, ListEdge, RoundedCornerShape(28.dp))
                     .padding(top = 10.dp)
             ) {
                 val many = lists.size > 1
@@ -884,7 +891,11 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val arrow = if (!many || pickerOpen) 0f else if (nameFocused) 1f else .5f
-                    Text(if (rtl) "›" else "‹", color = PlayerWhite.copy(alpha = arrow), fontSize = 21.sp)
+                    // The lists before and after, named on each side (owner, 16 Dec); with two lists only the other one shows.
+                    val previous = if (lists.size > 2) t(lists[(listIndex - 1 + lists.size) % lists.size].first) else ""
+                    val next = if (many) t(lists[(listIndex + 1) % lists.size].first) else ""
+                    Text(if (previous.isEmpty()) "" else (if (rtl) "› " else "‹ ") + previous, Modifier.weight(.6f), color = PlayerWhite.copy(alpha = arrow * .9f),
+                        fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start)
                     AnimatedContent(
                         targetState = listTitle,
                         modifier = Modifier.weight(1f).scale(pop.value),
@@ -901,7 +912,15 @@ fun PlayerScreen(
                             Text(if (size == 1) "1 ${t("channel")}" else "$size ${t("channels")}", color = Color(0x99FFFFFF), fontSize = 11.sp, maxLines = 1, lineHeight = 13.sp)
                         }
                     }
-                    Text(if (rtl) "‹" else "›", color = PlayerWhite.copy(alpha = arrow), fontSize = 21.sp)
+                    Text(if (next.isEmpty()) "" else next + (if (rtl) " ‹" else " ›"), Modifier.weight(.6f), color = PlayerWhite.copy(alpha = arrow * .9f),
+                        fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
+                }
+                // Dots under the name: which of the lists is open.
+                if (many) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.Center) {
+                    lists.indices.forEach { i ->
+                        Box(Modifier.padding(horizontal = 2.dp).size(width = if (i == listIndex) 14.dp else 4.dp, height = 4.dp)
+                            .clip(CircleShape).background(PlayerWhite.copy(alpha = if (i == listIndex) 1f else .35f)))
+                    }
                 }
                 Spacer(Modifier.height(4.dp))
                 AnimatedContent(
@@ -981,6 +1000,7 @@ private fun ListPicker(lists: List<Pair<String, List<Channel>>>, current: String
 /** One list of the side panel. Opens scrolled to, and focused on, the playing channel. */
 @Composable
 private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: Boolean, onClose: () -> Unit, onPick: (Channel) -> Unit) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val playingIndex = remember(items) { items.indexOfFirst { it.key == playing.key } }
     val anchorKey = remember(items) { (items.getOrNull(playingIndex) ?: items.firstOrNull())?.key }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (playingIndex - 2).coerceAtLeast(0))
@@ -1016,13 +1036,14 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
     }) {
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
-        // Room on every side so the 1.04 focus scale and the last row are never clipped.
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 22.dp),
+        // A small empty strip under the last row, so no row runs down to the panel's edge (owner, 16 Dec).
+        modifier = Modifier.fillMaxSize().padding(bottom = 10.dp),
+        // Room on every side so the 1.04 focus scale and the last row are never clipped; a little more at the sides (owner, 16 Dec).
+        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 22.dp),
         // Compact rows: about half as many again fit on screen, with the same logo, name, group and quality.
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        items(items, key = { it.key }) { item ->
+        itemsIndexed(items, key = { _, it -> it.key }) { index, item ->
             val isPlaying = item.key == playing.key
             val focused = focusedKey == item.key
             // The "now playing" mark fades out instead of snapping off when another channel is picked.
@@ -1035,7 +1056,15 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
             Row(
                 (if (item.key == anchorKey) Modifier.focusRequester(anchor) else Modifier)
                     .focusRequester(rowFocus.getOrPut(item.key) { FocusRequester() })
-                    .fillMaxWidth().scale(itemScale).clip(RoundedCornerShape(16.dp))
+                    // A faint line between rows, from the name on (owner, 16 Dec); none next to the focused row.
+                    .drawBehind {
+                        if (index > 0 && !focused && focusedKey != items[index - 1].key) {
+                            val y = -1.dp.toPx()
+                            val (x0, x1) = if (rtl) 12.dp.toPx() to size.width - 44.dp.toPx() else 44.dp.toPx() to size.width - 12.dp.toPx()
+                            drawLine(Color.White.copy(alpha = .08f), Offset(x0, y), Offset(x1, y), 1.dp.toPx())
+                        }
+                    }
+                    .fillMaxWidth().scale(itemScale).clip(RoundedCornerShape(12.dp))
                     // The focus colour picked in Settings, as everywhere in the app.
                     .background(
                         if (focused) Brush.verticalGradient(ActivePalette.current.listFocus)
@@ -1051,17 +1080,18 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                         }
                     }
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (isPlaying) onClose() else onPick(item) }
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    // Rows 25% smaller (owner, 16 Dec): more channels in view.
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ChannelLogo(item.name, item.logo, Modifier.size(32.dp), fontSize = 12.sp, corner = 7.dp)
-                Spacer(Modifier.width(11.dp))
+                ChannelLogo(item.name, item.logo, Modifier.size(24.dp), fontSize = 9.sp, corner = 5.dp)
+                Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
                     Text(
                         channelDisplayName(item.name),
                         color = if (focused) ActivePalette.current.onLit else Color.White.copy(alpha = .80f),
-                        fontSize = 15.sp,
-                        lineHeight = 18.sp,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Start,
                         maxLines = 1,
@@ -1070,8 +1100,8 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                     Text(
                         item.group,
                         color = if (focused) ActivePalette.current.onLit.copy(alpha = .7f) else Color.White.copy(alpha = .46f),
-                        fontSize = 11.sp,
-                        lineHeight = 13.sp,
+                        fontSize = 8.sp,
+                        lineHeight = 10.sp,
                         textAlign = TextAlign.Start,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1085,7 +1115,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                             .background(if (focused) ActivePalette.current.onLit.copy(alpha = .12f) else Color.White.copy(alpha = .10f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(quality, color = if (focused) ActivePalette.current.onLit.copy(alpha = .8f) else Color.White.copy(alpha = .60f), fontSize = 10.sp,
+                        Text(quality, color = if (focused) ActivePalette.current.onLit.copy(alpha = .8f) else Color.White.copy(alpha = .60f), fontSize = 8.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
