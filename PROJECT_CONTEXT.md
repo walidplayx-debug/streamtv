@@ -116,12 +116,7 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
-- 16 Dec (88) — Player's side channel list, five notes picked from mockups (55" TV pictures): same size as the home pages'
-  glass panel (289 × 472 dp, centred, 25 dp from the edge); glass "A" (dark grey, less see-through, a soft shine at the
-  top, brighter top edge: `ListGlass`/`ListShine`/`ListEdge`); the lists before/after named on each side of the name
-  with dots under it; rows 25% smaller (logo 24 dp, name 11 sp); a little more room at the sides; a faint line between
-  rows (none beside the focused one); a 10 dp empty strip under the last row. Screen-only, not unit tested. Not seen on
-  the TV: open the list while watching, step the lists on the name, check Arabic and that the small text reads from the sofa.
+- 16 Dec (89) — Owner: the side channel list goes back to how it was before 86 (no more changes to it); (88) reverted whole.
 - 16 Dec (87) — Owner tried (86) on the TV and preferred the old list: reverted whole. Do not bring it back unasked (section 7).
 - 15 Dec (85) — Owner cancelled (84), the ▸ on big countries opening All / News / Sports / Music / Movies / Family / Other:
   reverted whole (commit 10789d8 and its test). Do not bring it back unasked (see section 7).
@@ -572,8 +567,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
-- **Side channel list restyle** (16 Dec): the first try (86: lighter black glass, panel 10% smaller) was reverted (87); the
-  owner then picked (88) instead (too see-through and too few rows were his complaints about 86).
+- **Side channel list restyle** (16 Dec): tried twice from mockups, (86) and (88) (side list names + dots, other glass, row
+  lines, smaller rows, other sizes); both reverted, the owner closed the topic: "خلص رجع الي كان". Do not bring back unasked.
 - **Sections inside a big country** (15 Dec): a country with 300+ channels (USA) with a ▸ of its own opening All / News /
   Sports / Music / Movies / Family / Other, one section per channel. Built as (84), the owner tried the idea and cancelled it
   in the same hour (85). Do not bring back unasked.
