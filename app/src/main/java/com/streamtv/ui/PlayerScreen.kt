@@ -92,7 +92,6 @@ import kotlin.math.roundToInt
 
 private val PlayerWhite = Color.White
 private val PlayerMuted get() = ActivePalette.current.overlayMuted
-private val PlayerGlass get() = ActivePalette.current.panel
 private val PlayerGlassBorder = Color(0x33FFFFFF)
 private const val InfoBarMillis = 4000L
 /** On the bar's small buttons or their menu, left alone this long, the bar closes. */
@@ -852,16 +851,18 @@ fun PlayerScreen(
 
         AnimatedVisibility(
             visible = overlayState == OverlayState.ChannelList,
-            modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight().padding(24.dp).width(340.dp),
+            // The main pages' glass panel: same place and size (owner, 16 Dec).
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 25.dp).offset(y = 2.dp).width(317.dp).height(472.dp),
             enter = slideInHorizontally(initialOffsetX = { side * it },
                 animationSpec = spring(dampingRatio = .86f, stiffness = 300f)) + fadeIn(tween(220)),
             exit = slideOutHorizontally(targetOffsetX = { side * it }, animationSpec = tween(220)) + fadeOut(tween(180))
         ) {
             Column(
-                Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))
-                    .background(PlayerGlass)
-                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(28.dp))
-                    .padding(top = 10.dp)
+                // The main panel's glass, darker over the video (owner, 16 Dec: 85%).
+                Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
+                    .background(PanelGlass.copy(alpha = .85f)).background(PanelShine)
+                    .border(1.dp, PanelEdge, RoundedCornerShape(14.dp))
+                    .padding(top = 8.dp)
             ) {
                 val many = lists.size > 1
                 val pop = remember { Animatable(1f) }
@@ -882,7 +883,7 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val arrow = if (!many || pickerOpen) 0f else if (nameFocused) 1f else .5f
-                    Text(if (rtl) "›" else "‹", color = PlayerWhite.copy(alpha = arrow), fontSize = 21.sp)
+                    Text(if (rtl) "›" else "‹", color = PlayerWhite.copy(alpha = arrow), fontSize = 17.sp)
                     AnimatedContent(
                         targetState = listTitle,
                         modifier = Modifier.weight(1f).scale(pop.value),
@@ -893,15 +894,17 @@ fun PlayerScreen(
                         label = "listTitle"
                     ) { title ->
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(t(title), color = PlayerWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 21.sp)
+                            Text(t(title), color = PlayerWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp)
                             val size = lists.firstOrNull { it.first == title }?.second?.size ?: 0
-                            Text(if (size == 1) "1 ${t("channel")}" else "$size ${t("channels")}", color = Color(0x99FFFFFF), fontSize = 11.sp, maxLines = 1, lineHeight = 13.sp)
+                            Text(if (size == 1) "1 ${t("channel")}" else "$size ${t("channels")}", color = Color(0x99FFFFFF), fontSize = 9.sp, maxLines = 1, lineHeight = 11.sp)
                         }
                     }
-                    Text(if (rtl) "‹" else "›", color = PlayerWhite.copy(alpha = arrow), fontSize = 21.sp)
+                    Text(if (rtl) "‹" else "›", color = PlayerWhite.copy(alpha = arrow), fontSize = 17.sp)
                 }
-                Spacer(Modifier.height(4.dp))
+                // The main panel's thin line under its tabs.
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 5.dp).height(1.dp)
+                    .background(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = .14f), Color.Transparent))))
                 AnimatedContent(
                     targetState = if (pickerOpen) ListPickerKey else listTitle,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -1008,7 +1011,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
             runCatching { rowFocus[items[to].key]?.requestFocus() }
         }
     }
-    Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+    BoxWithConstraints(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
         if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
             val now = android.os.SystemClock.uptimeMillis()
             val repeat = event.nativeKeyEvent.repeatCount > 0
@@ -1024,6 +1027,8 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
         }
         if (direction == 0) false else { if (event.type == KeyEventType.KeyDown) page(direction); true }
     }) {
+    // Ten channels in view (owner, 16 Dec), whatever the TV's text size.
+    val rowHeight = maxHeight / 10 - 2.dp
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -1045,7 +1050,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
             Row(
                 (if (item.key == anchorKey) Modifier.focusRequester(anchor) else Modifier)
                     .focusRequester(rowFocus.getOrPut(item.key) { FocusRequester() })
-                    .fillMaxWidth().scale(itemScale).clip(RoundedCornerShape(16.dp))
+                    .fillMaxWidth().height(rowHeight).scale(itemScale).clip(RoundedCornerShape(16.dp))
                     // The focus colour picked in Settings, as everywhere in the app.
                     .background(
                         if (focused) Brush.verticalGradient(ActivePalette.current.listFocus)
@@ -1061,17 +1066,17 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                         }
                     }
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (isPlaying) onClose() else onPick(item) }
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ChannelLogo(item.name, item.logo, Modifier.size(32.dp), fontSize = 12.sp, corner = 7.dp)
+                ChannelLogo(item.name, item.logo, Modifier.size(26.dp), fontSize = 10.sp, corner = 6.dp)
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
                     Text(
                         channelDisplayName(item.name),
                         color = if (focused) ActivePalette.current.onLit else Color.White.copy(alpha = .80f),
-                        fontSize = 15.sp,
-                        lineHeight = 18.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Start,
                         maxLines = 1,
@@ -1080,8 +1085,8 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                     Text(
                         item.group,
                         color = if (focused) ActivePalette.current.onLit.copy(alpha = .7f) else Color.White.copy(alpha = .46f),
-                        fontSize = 11.sp,
-                        lineHeight = 13.sp,
+                        fontSize = 9.sp,
+                        lineHeight = 11.sp,
                         textAlign = TextAlign.Start,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1095,7 +1100,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
                             .background(if (focused) ActivePalette.current.onLit.copy(alpha = .12f) else Color.White.copy(alpha = .10f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(quality, color = if (focused) ActivePalette.current.onLit.copy(alpha = .8f) else Color.White.copy(alpha = .60f), fontSize = 10.sp,
+                        Text(quality, color = if (focused) ActivePalette.current.onLit.copy(alpha = .8f) else Color.White.copy(alpha = .60f), fontSize = 8.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }

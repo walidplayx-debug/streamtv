@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 16 Dec (92) — Owner asked (pictures sent, he picked each step): the player's side channel list now looks like the main
+  pages' glass panel — same place and size (start 25 dp, 317 × 472 dp, centred +2 dp), corner 14 dp, `PanelGlass` at 85%
+  (darker than the main 58% because it sits on video) with `PanelShine` and `PanelEdge`, the panel's thin line under the
+  header. Exactly 10 rows in view (row height = list height / 10, whatever the TV's font scale); text, logo (26 dp) and
+  header (title 14 sp, count 9 sp, arrows 17 sp) smaller. Header kept as ‹ name › (option A of four shown). Moving,
+  focus, CH+/CH− unchanged. Screen-only, not unit tested. Not seen on the TV: open the list while watching.
 - 16 Dec (91) — Player's side channel list now moves like the other side lists (owner picked it from a video): the
   focused row stays in the middle, a held arrow steps at the `ListPace` pace and moves the list in the same key press
   (`CentreFocus` and `stepHeld` made internal in MainScreen.kt and called from `ChannelListPage`). CH+/CH− paging and the
@@ -576,8 +582,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
-- **Side channel list restyle** (16 Dec): tried twice from mockups, (86) and (88) (side list names + dots, other glass, row
-  lines, smaller rows, other sizes); both reverted, the owner closed the topic: "خلص رجع الي كان". Do not bring back unasked.
+- **Side channel list restyle** (16 Dec): tried twice from mockups, (86) and (88); both reverted. Later the same day the
+  owner asked himself for the main panel's look and built it as (92). The header options he did NOT pick (tab-like squares
+  with icons, name + square arrows, neighbours faded with dots): do not bring back unasked.
 - **Sections inside a big country** (15 Dec): a country with 300+ channels (USA) with a ▸ of its own opening All / News /
   Sports / Music / Movies / Family / Other, one section per channel. Built as (84), the owner tried the idea and cancelled it
   in the same hour (85). Do not bring back unasked.
