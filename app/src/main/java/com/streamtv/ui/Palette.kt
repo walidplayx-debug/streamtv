@@ -106,11 +106,9 @@ object Palettes {
 
 /**
  * The colour of the focused row, button and menu item everywhere, picked in Settings:
- * white, green, red, blue or blue grey ([FocusHues]; "blue" is the blue grey), each light, medium or dark (0..2).
+ * white, green, red, blue or blue grey ("blue" is the blue grey), each light, medium or dark (0..2).
  * Gives the fill and the text drawn on it.
  */
-internal val FocusHues = listOf("white", "green", "red", "trueblue", "blue")
-
 internal fun focusColours(hue: String, shade: Int): Pair<Color, Color> {
     val dark = Color(0xFF1C1C1E)
     val i = shade.coerceIn(0, 2)

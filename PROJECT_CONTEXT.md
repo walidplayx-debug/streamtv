@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 16 Dec (90) — Clean-up asked by the owner, nothing the viewer sees changes: 37 texts no screen uses any more were
+  removed with their translations in all languages (old Appearance colours, "BY ORIGIN", "NOW PLAYING FROM", "Paste"…),
+  30 unused imports and the unused `FocusHues` list. Checked and kept on purpose: the 1 s stall check while a live channel
+  plays, the 0.5 s clock of the film bar (only on screen), the update check every 6 h (only on screen), the wiggle while
+  arranging Favourites (owner's choice).
 - 16 Dec (89) — Owner: the side channel list goes back to how it was before 86 (no more changes to it); (88) reverted whole.
 - 16 Dec (87) — Owner tried (86) on the TV and preferred the old list: reverted whole. Do not bring it back unasked (section 7).
 - 15 Dec (85) — Owner cancelled (84), the ▸ on big countries opening All / News / Sports / Music / Movies / Family / Other:
