@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 16 Dec (95) — Owner, on (94) (photo at the end of Favorites: half a row under the name; names too small; too see-through):
+  glass 95%; list padding 8 dp top and bottom and row height = (list height − 32 dp) / 9, so nine whole rows at the start,
+  the end and with the focus centred (the old 6/22 padding pushed half a row in at the end); name 14 sp, group 11, logo
+  30 dp, quality 10. Picture shown first, owner said «طيب».
 - 16 Dec (94) — Owner, on (93) (photo: a faded half row under the list's name looked like wasted room): 9 rows in view, so
   the centred focused row has four whole rows on each side; text and logo a little smaller (name 13 sp, group 10, logo
   28 dp, quality 9); no fade at the top any more (rows go under the line below the name), the bottom fade stays.
