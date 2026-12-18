@@ -96,7 +96,8 @@ import kotlin.math.roundToInt
 private val PlayerWhite = Color.White
 private val PlayerMuted get() = ActivePalette.current.overlayMuted
 private val PlayerGlassBorder = Color(0x33FFFFFF)
-private const val InfoBarMillis = 4000L
+/** The channel bar on its own (no button under the remote) closes after this long (owner, 18 Dec: 3 s, was 4). */
+private const val InfoBarMillis = 3000L
 /** On the bar's small buttons or their menu, left alone this long, the bar closes. */
 private const val TrackIdleMillis = 10_000L
 /** With a guide, the info bar turns over to its back after this long. */

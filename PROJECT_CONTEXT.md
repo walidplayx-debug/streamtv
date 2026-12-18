@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 18 Dec (98) — Owner: the channel bar alone closes after 3 s (was 4); on its buttons or menus still 10 s. Also settled
+  today, nothing built: no greyscale-only colours ("lifeless"), no floating/glass/shadowed bar buttons, no Settings card
+  redesign (same-size card, white glass, colour options and Gemini's layout were all shown and dropped).
 - 18 Dec (97) — Owner, on (96) seen on the TV: the faint lines between the side list's rows are removed ("not nice");
   do not bring them back unasked. The quality button stays.
 - 18 Dec (96) — Owner (pictures shown, option A): the info bar has a quality button beside EPG (EPG stays at the edge),
