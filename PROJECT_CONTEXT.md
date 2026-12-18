@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 18 Dec (100) — Owner, on (99): the error card is wide and short like a TV screen (600×338 dp, 16:9), Gemini's
+  dinosaurs (cut from the owner's pictures, `res/drawable-nodpi/dino_*.png`, `DinoPicture.kt`) on the start side, words
+  and two equal 140×44 buttons beside them (focus stays the app's green). A stepped old-game movement three times when the
+  card opens, then still (hop + sparks; "?" + snow). The hand-drawn `PixelDino.kt` is gone.
 - 18 Dec (99) — Owner (pictures shown): the player's error card has a still green pixel dinosaur (`PixelDino.kt`) and a
   light word. TV offline (no internet network, or not online and the address lookup failed, `tvOffline`): the dinosaur
   bites the cable, «Oops! You're not connected», no reconnect attempts, and the channel starts again by itself when the

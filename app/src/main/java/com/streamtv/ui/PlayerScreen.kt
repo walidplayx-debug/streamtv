@@ -752,27 +752,31 @@ fun PlayerScreen(
         }
 
         if (showErrorCard) {
-            Column(
-                Modifier.align(Alignment.Center).width(360.dp).clip(RoundedCornerShape(22.dp))
+            // Wide and short like a TV screen (16:9, owner, 18 Dec): the dinosaur on the start side, the words and the
+            // buttons beside it.
+            Row(
+                Modifier.align(Alignment.Center).width(600.dp).height(338.dp).clip(RoundedCornerShape(22.dp))
                     .background(ActivePalette.current.panel)
                     .border(1.dp, PlayerGlassBorder, RoundedCornerShape(22.dp))
-                    .padding(horizontal = 22.dp, vertical = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // A pixel dinosaur and a light word (owner, 18 Dec): biting the cable when the TV is offline,
-                // puzzled at a snowy TV when the channel does not answer.
-                PixelDino(offline)
-                Spacer(Modifier.height(12.dp))
-                Text(t(if (offline) "Oops! You're not connected" else "Oops! Channel not answering"), color = PlayerWhite,
-                    fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(5.dp))
-                // Its own direction from its words: in Arabic the full stop ends up on the left.
-                Text(t(if (offline) "Back by itself once you're online." else "Try again, or watch the next one."), color = PlayerMuted, fontSize = 13.sp,
-                    textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CardButton("Retry", Modifier.focusRequester(retryFocusRequester)) { autoRetries = 0; restart() }
-                    CardButton("Next channel") { onZap(1) }
+                // Gemini's dinosaurs (owner, 18 Dec): biting the cable when the TV is offline, puzzled at a snowy TV
+                // when the channel does not answer.
+                DinoPicture(offline, Modifier.width(240.dp).height(200.dp))
+                Spacer(Modifier.width(24.dp))
+                Column {
+                    Text(t(if (offline) "Oops! You're not connected" else "Oops! Channel not answering"), color = PlayerWhite,
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    // Its own direction from its words: in Arabic the full stop ends up on the left.
+                    Text(t(if (offline) "Back by itself once you're online." else "Try again, or watch the next one."), color = PlayerMuted, fontSize = 13.sp,
+                        style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
+                    Spacer(Modifier.height(22.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CardButton("Retry", Modifier.focusRequester(retryFocusRequester).width(140.dp).height(44.dp)) { autoRetries = 0; restart() }
+                        CardButton("Next channel", Modifier.width(140.dp).height(44.dp)) { onZap(1) }
+                    }
                 }
             }
         }
