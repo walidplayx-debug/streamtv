@@ -24,7 +24,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +46,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -1065,7 +1063,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
         // Compact rows: about half as many again fit on screen, with the same logo, name, group and quality.
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        itemsIndexed(items, key = { _, it -> it.key }) { index, item ->
+        items(items, key = { it.key }) { item ->
             val isPlaying = item.key == playing.key
             val focused = focusedKey == item.key
             // The "now playing" mark fades out instead of snapping off when another channel is picked.
@@ -1078,18 +1076,7 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
             Row(
                 (if (item.key == anchorKey) Modifier.focusRequester(anchor) else Modifier)
                     .focusRequester(rowFocus.getOrPut(item.key) { FocusRequester() })
-                    .fillMaxWidth().height(rowHeight)
-                    // A faint line above the row, from the name to the end, none beside the focused row (owner, 18 Dec):
-                    // on the dark glass the rows ran into each other.
-                    .drawBehind {
-                        if (index > 0 && !focused && focusedKey != items[index - 1].key) {
-                            val start = 53.dp.toPx(); val end = size.width - 12.dp.toPx(); val y = -1.dp.toPx()
-                            val rtlRow = layoutDirection == LayoutDirection.Rtl
-                            drawLine(Color.White.copy(alpha = .08f), Offset(if (rtlRow) size.width - end else start, y),
-                                Offset(if (rtlRow) size.width - start else end, y), strokeWidth = 1.dp.toPx())
-                        }
-                    }
-                    .scale(itemScale).clip(RoundedCornerShape(16.dp))
+                    .fillMaxWidth().height(rowHeight).scale(itemScale).clip(RoundedCornerShape(16.dp))
                     // The focus colour picked in Settings, as everywhere in the app.
                     .background(
                         if (focused) Brush.verticalGradient(ActivePalette.current.listFocus)

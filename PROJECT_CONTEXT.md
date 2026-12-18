@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 18 Dec (97) — Owner, on (96) seen on the TV: the faint lines between the side list's rows are removed ("not nice");
+  do not bring them back unasked. The quality button stays.
 - 18 Dec (96) — Owner (pictures shown, option A): the info bar has a quality button beside EPG (EPG stays at the edge),
   shown once the first frame comes: SD/HD/4K from the picture's real size (`pictureQuality`, ExoPlayer `videoFormat` on
   `onVideoSizeChanged`), not the name; OK opens a card above it (bar grey, flush with the bar's end like the other menus):
