@@ -774,7 +774,8 @@ fun PlayerScreen(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                     // The provider's decoration left out ("SY : Syria TV 4K" -> "Syria TV 4K", "سوريا ➤ Syria" -> one half).
                     val language = LocalAppLanguage.current
-                    Text(channelDisplayName(tidyName(channel.name, language)), color = PlayerWhite, fontSize = 17.sp,
+                    // 5% larger (owner, 18 Dec).
+                    Text(channelDisplayName(tidyName(channel.name, language)), color = PlayerWhite, fontSize = 17.85.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // What is on now; without a guide, the group (and the quality) as before.
                     Text(current?.title ?: barLabel(tidyName(channel.group, language), channelQuality(channel.name)),
