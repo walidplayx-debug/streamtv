@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 18 Dec (101) — Owner (pictures of 62/50/45% on a TV): the error card drawn at 64% (`scale(.64f)`), 40% of the
+  screen's width; layout unchanged inside.
 - 18 Dec (100) — Owner, on (99): the error card is wide and short like a TV screen (600×338 dp, 16:9), Gemini's
   dinosaurs (cut from the owner's pictures, `res/drawable-nodpi/dino_*.png`, `DinoPicture.kt`) on the start side, words
   and two equal 140×44 buttons beside them (focus stays the app's green). A stepped old-game movement three times when the

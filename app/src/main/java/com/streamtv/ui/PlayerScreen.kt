@@ -753,9 +753,9 @@ fun PlayerScreen(
 
         if (showErrorCard) {
             // Wide and short like a TV screen (16:9, owner, 18 Dec): the dinosaur on the start side, the words and the
-            // buttons beside it.
+            // buttons beside it. Drawn at 64%, all of it together, so it is 40% of the screen's width (owner, 18 Dec).
             Row(
-                Modifier.align(Alignment.Center).width(600.dp).height(338.dp).clip(RoundedCornerShape(22.dp))
+                Modifier.align(Alignment.Center).scale(.64f).width(600.dp).height(338.dp).clip(RoundedCornerShape(22.dp))
                     .background(ActivePalette.current.panel)
                     .border(1.dp, PlayerGlassBorder, RoundedCornerShape(22.dp))
                     .padding(horizontal = 24.dp),
