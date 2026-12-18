@@ -168,6 +168,8 @@ fun PlayerScreen(
     // when there are two or more, subtitles when there are any. A second OK on the bar reaches them.
     var liveSounds by remember { mutableStateOf<List<Tracks.Group>>(emptyList()) }
     var liveTextTracks by remember { mutableStateOf<List<Tracks.Group>>(emptyList()) }
+    // The picture as it really arrives, measured, not the name's "4K" (owner, 18 Dec): for the bar's quality button.
+    var picture by remember { mutableStateOf<androidx.media3.common.Format?>(null) }
     // Streams always list a caption slot (CEA-608), even with nothing in it: such a track counts
     // only once text has really come on this channel. Tracks the stream names with a language count at once.
     var captionsSeen by remember { mutableStateOf(false) }
@@ -187,8 +189,9 @@ fun PlayerScreen(
     // Sound, subtitles and the TV guide appear only when the channel provides them.
     // The guide always last, at the bar's edge; sound and subtitles, which come from the stream a moment later, appear
     // beside it without moving it (owner, 12 Dec). No "More": the options stay on a held OK.
+    // The picture's quality beside the guide once the first frame has come (owner, 18 Dec).
     val trackButtons = listOfNotNull("subtitles".takeIf { liveSubtitles.isNotEmpty() }, "audio".takeIf { liveSounds.size > 1 },
-        "guide".takeIf { guide.isNotEmpty() })
+        "quality".takeIf { picture != null }, "guide".takeIf { guide.isNotEmpty() })
     // Where each icon sits across the screen, so its menu opens right above it.
     val trackButtonX = remember { mutableStateMapOf<String, Float>() }
     // The info bar's left and right edges across the screen: its menus open flush with its end (owner, 12 Dec).
@@ -335,7 +338,7 @@ fun PlayerScreen(
         failed = false
         played = false
         audioWarning = false
-        liveSounds = emptyList(); liveTextTracks = emptyList(); captionsSeen = false
+        liveSounds = emptyList(); liveTextTracks = emptyList(); captionsSeen = false; picture = null
         trackButton = -1; trackMenu = null
         buffering = true
         autoRetries = 0
@@ -366,6 +369,9 @@ fun PlayerScreen(
                 // Roll-up captions repeat and pile lines: the last two different lines are enough.
                 val lines = cues.flatMap { it.text.toString().lines() }.map { it.trim() }.filter { it.isNotEmpty() }.distinct().takeLast(2)
                 view.setCues(if (lines.isEmpty()) emptyList() else listOf(androidx.media3.common.text.Cue.Builder().setText(lines.joinToString("\n")).build()))
+            }
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                picture = player.videoFormat?.takeIf { it.width > 0 && it.height > 0 }
             }
             override fun onTracksChanged(tracks: Tracks) {
                 val audioGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
@@ -575,6 +581,8 @@ fun PlayerScreen(
                     if (menu != null) {
                         val rows = when (menu) { "audio" -> liveSounds.size; "guide" -> guide.size; else -> liveSubtitles.size + 1 }
                         when {
+                            // The quality card only shows the picture: OK closes it.
+                            menu == "quality" -> if (ok && first) trackMenu = null
                             event.key == Key.DirectionUp -> trackMenuIndex = (trackMenuIndex - 1).coerceAtLeast(0)
                             event.key == Key.DirectionDown -> trackMenuIndex = (trackMenuIndex + 1).coerceAtMost((rows - 1).coerceAtLeast(0))
                             // In the guide, OK on a coming programme sets (or clears) a reminder; on others it closes the list.
@@ -800,6 +808,7 @@ fun PlayerScreen(
                     ) {
                         when (name) {
                             "guide" -> BarLetters("EPG", ink)
+                            "quality" -> BarLetters(picture?.let { pictureQuality(it.width, it.height) }.orEmpty(), ink)
                             "subtitles" -> BarLetters("CC", ink)
                             // Smaller beside a language, so both fit the pill.
                             else -> TrackGlyph(name, ink, if (code.isNotEmpty()) 13.dp else 16.dp)
@@ -846,7 +855,8 @@ fun PlayerScreen(
             }
             val audioWord = t("Audio")
             val subtitleWord = t("Subtitles")
-            if (shown[0] == "guide") GuideWheel(guide, trackMenuIndex, reminders.filter { it.startsWith(channel.key + "\t") }.mapNotNullTo(HashSet()) { Reminder.of(it)?.start })
+            if (shown[0] == "quality") picture?.let { QualityCard(it) }
+            else if (shown[0] == "guide") GuideWheel(guide, trackMenuIndex, reminders.filter { it.startsWith(channel.key + "\t") }.mapNotNullTo(HashSet()) { Reminder.of(it)?.start })
             else if (shown[0] == "audio") TrackWheel(audioWord, liveSounds.mapIndexed { i, g -> MenuRow(label(g, i, audioWord), checked = g.isSelected) }, trackMenuIndex)
             else TrackWheel(subtitleWord, listOf(MenuRow(t("Off"), checked = !subtitlesShown)) +
                 liveSubtitles.mapIndexed { i, g -> MenuRow(label(g, i, subtitleWord), checked = subtitlesShown && g.isSelected) }, trackMenuIndex)
@@ -1209,6 +1219,45 @@ private val BarInk = Color(0xFF1A1A1C)
 private fun BarLetters(text: String, ink: Color) {
     Text(text, color = ink, fontSize = 12.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
         style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
+}
+
+/** The picture as it really arrives, above the bar's quality button: its size, then what the stream says of its speed, codec and rate. */
+@Composable
+private fun QualityCard(format: androidx.media3.common.Format) {
+    Column(
+        Modifier.width(TrackWheelWidth).clip(RoundedCornerShape(20.dp))
+            // The info bar's grey card (owner, 12 Dec).
+            .background(BarGrey)
+            .border(1.dp, Brush.verticalGradient(listOf(PlayerWhite.copy(alpha = .10f), PlayerWhite.copy(alpha = .22f))), RoundedCornerShape(20.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("${format.width} × ${format.height}", color = PlayerWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        pictureDetails(format.frameRate, format.sampleMimeType, format.bitrate).forEach {
+            Text(it, color = PlayerMuted, fontSize = 11.sp, maxLines = 1)
+        }
+    }
+}
+
+/** SD, HD or 4K from the picture's real size (a wide film's short height still counts by its width). */
+internal fun pictureQuality(width: Int, height: Int): String = when {
+    width >= 3200 || height >= 2000 -> "4K"
+    width >= 1200 || height >= 700 -> "HD"
+    else -> "SD"
+}
+
+/** "50 fps · HEVC" and "6.2 Mb/s", each part only when the stream says it (unknown values are below zero). */
+internal fun pictureDetails(fps: Float, mime: String?, bitrate: Int): List<String> {
+    val rate = if (fps > 0f) Math.round(fps * 100) / 100f else 0f
+    val speed = if (rate <= 0f) null else (if (rate % 1f == 0f) rate.toInt().toString() else rate.toString()) + " fps"
+    val codec = when (mime) {
+        "video/hevc" -> "HEVC"; "video/avc" -> "H.264"; "video/av01" -> "AV1"
+        "video/x-vnd.on2.vp9" -> "VP9"; "video/mpeg2" -> "MPEG-2"; "video/dolby-vision" -> "Dolby Vision"
+        else -> null
+    }
+    val first = listOfNotNull(speed, codec).joinToString(" · ")
+    val second = if (bitrate > 0) String.format(java.util.Locale.US, "%.1f Mb/s", bitrate / 1_000_000f) else ""
+    return listOf(first, second).filter { it.isNotEmpty() }
 }
 
 /**

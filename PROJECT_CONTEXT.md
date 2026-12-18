@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 18 Dec (96) — Owner (pictures shown, option A): the info bar has a quality button beside EPG (EPG stays at the edge),
+  shown once the first frame comes: SD/HD/4K from the picture's real size (`pictureQuality`, ExoPlayer `videoFormat` on
+  `onVideoSizeChanged`), not the name; OK opens a card above it (bar grey, flush with the bar's end like the other menus):
+  size, then fps · codec and Mb/s only when the stream says them (bitrate is usually the provider's declared figure; the
+  owner kept it). Channel name in the bar 5% larger (17.85 sp). Side channel list: a faint line (white 8%) above each row
+  from the name to the end, none beside the focused row. `PictureQualityTest` covers the sizes and the card's lines.
 - 16 Dec (95) — Owner, on (94) (photo at the end of Favorites: half a row under the name; names too small; too see-through):
   glass 95%; list padding 8 dp top and bottom and row height = (list height − 32 dp) / 9, so nine whole rows at the start,
   the end and with the focus centred (the old 6/22 padding pushed half a row in at the end); name 14 sp, group 11, logo
