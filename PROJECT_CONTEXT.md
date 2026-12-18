@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 18 Dec (99) — Owner (pictures shown): the player's error card has a still green pixel dinosaur (`PixelDino.kt`) and a
+  light word. TV offline (no internet network, or not online and the address lookup failed, `tvOffline`): the dinosaur
+  bites the cable, «Oops! You're not connected», no reconnect attempts, and the channel starts again by itself when the
+  internet returns (NetworkCallback). Otherwise: the dinosaur at a snowy TV, «Oops! Channel not answering». The channel
+  name was dropped from the card (as in the picture). Films/series card unchanged. `OfflineTest`.
 - 18 Dec (98) — Owner: the channel bar alone closes after 3 s (was 4); on its buttons or menus still 10 s. Also settled
   today, nothing built: no greyscale-only colours ("lifeless"), no floating/glass/shadowed bar buttons, no Settings card
   redesign (same-size card, white glass, colour options and Gemini's layout were all shown and dropped).

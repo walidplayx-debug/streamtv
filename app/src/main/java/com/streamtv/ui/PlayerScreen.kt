@@ -158,6 +158,10 @@ fun PlayerScreen(
     }
     var buffering by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
+    // The TV itself has no internet (owner, 18 Dec): the card shows the dinosaur biting the cable and the channel comes
+    // back by itself once the internet returns. A failed address lookup counts toward it (see tvOffline).
+    var offline by remember { mutableStateOf(false) }
+    val lookupFailed = remember { booleanArrayOf(false) }
     // Whether this channel has shown a picture since it was opened: opening gets ten seconds
     // to answer (below); a channel that already played keeps the patient reconnects.
     var played by remember { mutableStateOf(false) }
@@ -287,6 +291,8 @@ fun PlayerScreen(
     // A fresh start always joins the stream at its live point, never where it dropped.
     fun restart() {
         failed = false
+        offline = false
+        lookupFailed[0] = false
         buffering = true
         player.stop()
         player.setMediaSource(Players.stream(context, channel.url))
@@ -298,8 +304,22 @@ fun PlayerScreen(
     // over, so a long match survives any number of short drops.
     val retryScope = rememberCoroutineScope()
     val retryJob = remember { arrayOfNulls<Job>(1) }
+    val connectivity = remember { context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager }
+    fun isOffline(): Boolean {
+        val caps = runCatching { connectivity.activeNetwork?.let { connectivity.getNetworkCapabilities(it) } }.getOrNull()
+        return tvOffline(caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
+            caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true, lookupFailed[0])
+    }
     fun onStreamProblem() {
         if (retryJob[0]?.isActive == true) return
+        // Offline: no point in reconnecting now; the card waits for the internet instead.
+        if (isOffline()) {
+            player.stop()
+            buffering = false
+            offline = true
+            failed = true
+            return
+        }
         if (autoRetries < RetryPauses.size) {
             val pause = RetryPauses[autoRetries]
             autoRetries++
@@ -311,8 +331,22 @@ fun PlayerScreen(
         } else {
             player.stop()
             buffering = false
+            offline = isOffline()
             failed = true
         }
+    }
+    // Back online: a channel the offline card stopped starts again by itself.
+    DisposableEffect(connectivity) {
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
+                val online = !tvOffline(caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                    caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED), lookupFailed[0])
+                if (online) retryScope.launch { if (offline && failed) { autoRetries = 0; restart() } }
+            }
+        }
+        val request = android.net.NetworkRequest.Builder().addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
+        runCatching { connectivity.registerNetworkCallback(request, callback) }
+        onDispose { runCatching { connectivity.unregisterNetworkCallback(callback) } }
     }
     fun showInfoBar() {
         overlayState = OverlayState.InfoBar
@@ -337,6 +371,8 @@ fun PlayerScreen(
     LaunchedEffect(channel.url) {
         retryJob[0]?.cancel()
         failed = false
+        offline = false
+        lookupFailed[0] = false
         played = false
         audioWarning = false
         liveSounds = emptyList(); liveTextTracks = emptyList(); captionsSeen = false; picture = null
@@ -401,6 +437,7 @@ fun PlayerScreen(
                 Log.e("STV-Audio", "${channel.name}: playback error ${error.errorCodeName}: ${error.message}", error)
                 val causeText = generateSequence<Throwable>(error) { it.cause }.joinToString(" ") { it.javaClass.simpleName + ": " + (it.message ?: "") }
                 if (causeText.contains("audio", ignoreCase = true) || causeText.contains("decoder", ignoreCase = true)) audioWarning = true
+                if (causeText.contains("UnknownHostException")) lookupFailed[0] = true
                 streamProblem()
             }
         }
@@ -441,6 +478,7 @@ fun PlayerScreen(
                 retryJob[0]?.cancel()
                 player.stop()
                 buffering = false
+                offline = isOffline()
                 failed = true
             }
         }
@@ -721,13 +759,15 @@ fun PlayerScreen(
                     .padding(horizontal = 22.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(t("Can't play this channel"), color = PlayerWhite, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                // A pixel dinosaur and a light word (owner, 18 Dec): biting the cable when the TV is offline,
+                // puzzled at a snowy TV when the channel does not answer.
+                PixelDino(offline)
+                Spacer(Modifier.height(12.dp))
+                Text(t(if (offline) "Oops! You're not connected" else "Oops! Channel not answering"), color = PlayerWhite,
+                    fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(5.dp))
-                Text(channelDisplayName(channel.name), color = PlayerMuted, fontSize = 14.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(4.dp))
                 // Its own direction from its words: in Arabic the full stop ends up on the left.
-                Text(t("The stream is not responding right now."), color = PlayerMuted, fontSize = 13.sp,
+                Text(t(if (offline) "Back by itself once you're online." else "Try again, or watch the next one."), color = PlayerMuted, fontSize = 13.sp,
                     textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1241,6 +1281,10 @@ private fun QualityCard(format: androidx.media3.common.Format) {
         }
     }
 }
+
+/** The TV is offline with no network that reaches the internet, or with one that is not online and could not even look up the stream's address. */
+internal fun tvOffline(hasInternet: Boolean, validated: Boolean, lookupFailed: Boolean): Boolean =
+    !hasInternet || (!validated && lookupFailed)
 
 /** SD, HD or 4K from the picture's real size (a wide film's short height still counts by its width). */
 internal fun pictureQuality(width: Int, height: Int): String = when {
