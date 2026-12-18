@@ -1236,6 +1236,7 @@ private fun BarLetters(text: String, ink: Color) {
 }
 
 /** The picture as it really arrives, above the bar's quality button: its size, then what the stream says of its speed, codec and rate. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun QualityCard(format: androidx.media3.common.Format) {
     Column(
@@ -1247,8 +1248,8 @@ private fun QualityCard(format: androidx.media3.common.Format) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("${format.width} × ${format.height}", color = PlayerWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        pictureDetails(format.frameRate, format.sampleMimeType, format.bitrate).forEach {
-            Text(it, color = PlayerMuted, fontSize = 11.sp, maxLines = 1)
+        for (line in pictureDetails(format.frameRate, format.sampleMimeType, format.bitrate)) {
+            Text(line, color = PlayerMuted, fontSize = 11.sp, maxLines = 1)
         }
     }
 }
