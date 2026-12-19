@@ -2894,12 +2894,13 @@ private fun ChannelGrid(
                 val lifted = channel.key == liftKey
                 val wiggling = wiggle != null && (lifted || channel.key == focusedKey)
                 CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
-                Box {
+                // The focused (or carried) tile above its neighbours, its tick above it (owner, 19 Dec: the tick hid behind).
+                Box(Modifier.zIndex(if (lifted) 2f else if (channel.key == focusedKey) 1f else 0f)) {
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outside) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
                     .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle.value } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }, ring = wiggle == null, marking = selected != null)
                 // A marked tile: a green tick in its corner (Select several).
-                if (selected != null && channel.key in selected) SelectedTick(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp))
+                if (selected != null && channel.key in selected) SelectedTick(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).zIndex(2f))
                 }
                 }
             }
@@ -3389,6 +3390,16 @@ private fun SettingsContent(
     // The sections as a list in the middle. Moving over them opens nothing: a section opens its
     // own page only when OK is pressed on it, and Back brings the list back on that section.
     val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Parental control", "Backgrounds", "About")
+    // What each section is for, in the note at the panel's bottom (owner, 19 Dec).
+    val sectionHelp = mapOf(
+        "Playlist" to t("Your playlists: play, refresh, edit or add one, and how channels are grouped."),
+        "TV guide" to t("Shows what is on now and next. Add an XMLTV link to fill it."),
+        "Sleep timer" to t("Stops playback at a time you choose."),
+        "Language" to t("The language of the app's words."),
+        "Parental control" to t("Lock or hide channels behind a 4-digit PIN, and change the PIN."),
+        "Backgrounds" to t("The picture behind every page. OK keeps one."),
+        "About" to t("The app's version and updates.")
+    )
     // One focus target per row that never changes, so opening a section does not rebuild its row.
     val rows = remember { sections.associateWith { FocusRequester() } }
     val pageScope = rememberCoroutineScope()
@@ -3427,19 +3438,21 @@ private fun SettingsContent(
     Row(Modifier.fillMaxSize()) {
         GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
             PanelSwap(if (pin != null) 3 else if (pinDone) 4 else 0, Modifier.weight(1f)) { face ->
-            if (face == 3) keptPin[0]?.let { PanelPin(it) } else if (face == 4) PinChanged() else
+            if (face == 3) keptPin[0]?.let { PanelPin(it) } else if (face == 4) PinChanged() else {
             Column(Modifier.weight(1f).fillMaxWidth().focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()
                 .verticalScroll(rememberScrollState())) {
                 sections.forEach { item ->
                     FocusRow(
                         item, values[item] ?: "", item == section,
-                        modifier = Modifier.focusRequester(rows.getValue(item)), onFocus = { if (item != section) onSection(item) },
+                        modifier = Modifier.focusRequester(rows.getValue(item)), onFocus = { PanelHelp.text = sectionHelp.getValue(item); if (item != section) onSection(item) },
                         alert = item == "About" && UpdateNotice.available, compact = true
                     ) {
                         onSection(item)
                         pageScope.launch { withFrameNanos { }; runCatching { pageFocus.requestFocus() } }
                     }
                 }
+            }
+            PanelHelpNote()
             }
             }
         }
@@ -3682,14 +3695,16 @@ private fun SettingsContent(
                         }
                     }
                     // One row of logo tiles, the channel's name under each; OK unlocks or shows it again.
+                    val showHelp = t("The hidden channels show after the PIN.")
                     @Composable
                     fun Shelf(shelf: String, channels: List<Channel>, onPick: (Channel) -> Unit, dimmed: Boolean = false) {
+                        val pickHelp = t(if (dimmed) "OK unlocks this channel." else "OK brings this channel back.")
                         if (channels.isEmpty()) { Text(t("Nothing here yet"), Modifier.padding(vertical = 8.dp), color = Muted, fontSize = 14.sp); return }
                         // A locked tile is smaller, with room around it: at its 1.17 focus growth it stays inside the row.
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { i, channel ->
                                 Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(60.dp)
+                                    ChannelCard(channel, channel.name, false, null, null, false, false, {}, onFocus = { PanelHelp.text = pickHelp }, modifier = Modifier.fillMaxWidth().height(60.dp)
                                         .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), onClick = { refocus = shelf; onPick(channel) }, locked = dimmed)
                                     Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
@@ -3700,19 +3715,21 @@ private fun SettingsContent(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Heading("Locked", locked.size)
                         Spacer(Modifier.weight(1f))
-                        CountTab("Change PIN", null, false, Modifier.width(200.dp).focusRequester(pinFocus), {}) { model.changePin() }
+                        val pinHelp = t("Asks the current PIN, then the new one twice.")
+                        CountTab("Change PIN", null, false, Modifier.width(200.dp).focusRequester(pinFocus), { PanelHelp.text = pinHelp }) { model.changePin() }
                     }
                     Shelf("locked", locked, onPick = { model.toggleLock(it) }, dimmed = true)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Heading("Hidden", hiddenChannels.size, if (hiddenOpen || hiddenChannels.isEmpty()) null else "PIN")
                         if (hiddenOpen && hiddenChannels.size > 1) {
                             Spacer(Modifier.weight(1f))
-                            CountTab("Restore all", hiddenChannels.size, false, Modifier.width(200.dp), {}) { refocus = "hidden"; model.restoreHidden() }
+                            val allHelp = t("Brings every hidden channel back.")
+                            CountTab("Restore all", hiddenChannels.size, false, Modifier.width(200.dp), { PanelHelp.text = allHelp }) { refocus = "hidden"; model.restoreHidden() }
                         }
                     }
                     // Before the PIN nothing of them shows, not even dim logos (owner, 8 Dec): only how many, and the way in.
                     if (hiddenOpen || hiddenChannels.isEmpty()) Shelf("hidden", hiddenChannels, onPick = { model.unhideChannel(it.key) })
-                    else CountTab("Show list", null, false, Modifier.padding(vertical = 4.dp).width(200.dp).focusRequester(shelfFocus.getValue("hidden")), {}) {
+                    else CountTab("Show list", null, false, Modifier.padding(vertical = 4.dp).width(200.dp).focusRequester(shelfFocus.getValue("hidden")), { PanelHelp.text = showHelp }) {
                         model.protect { hiddenOpen = true }
                     }
                     Heading("Sections", hiddenSections.size)
@@ -3833,6 +3850,10 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
     var focused by remember { mutableStateOf(false) }
     var editFocused by remember { mutableStateOf(false) }
     var reloadFocused by remember { mutableStateOf(false) }
+    // What each part of the row does, in the panel's note (owner, 19 Dec).
+    val rowHelp = t(if (active) "The playlist playing now." else "OK plays this playlist.")
+    val reloadHelp = t("Downloads %s again from its link, with any new channels.").format(entry.name)
+    val editHelp = t("Rename it, change its link or remove it.")
     val (pressed, press) = rememberPress(onOpen)
     // Edit sits inside the playlist's own row, a small button at its end (owner, 12 Dec: outside it, it read as stray text).
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(44.dp).clip(RoundedCornerShape(14.dp))
@@ -3840,7 +3861,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
         Row(
             modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
                 .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(Color.Transparent))
-                .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+                .onFocusChanged { focused = it.isFocused; if (it.isFocused) PanelHelp.text = rowHelp }.clickable(onClick = press)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -3857,7 +3878,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             Box(
                 Modifier.padding(5.dp).fillMaxHeight().width(40.dp).clip(RoundedCornerShape(10.dp))
                     .background(if (reloadFocused) ActivePalette.current.lit else Color.Transparent)
-                    .onFocusChanged { reloadFocused = it.isFocused }.clickable(onClick = onReload),
+                    .onFocusChanged { reloadFocused = it.isFocused; if (it.isFocused) PanelHelp.text = reloadHelp }.clickable(onClick = onReload),
                 contentAlignment = Alignment.Center
             ) { SyncMark(if (reloadFocused) OnFocus else White) }
         }
@@ -3866,7 +3887,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
         Box(
             editModifier.padding(5.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
                 .background(if (editFocused) ActivePalette.current.lit else Color.Transparent)
-                .onFocusChanged { editFocused = it.isFocused }.clickable(onClick = onEdit)
+                .onFocusChanged { editFocused = it.isFocused; if (it.isFocused) PanelHelp.text = editHelp }.clickable(onClick = onEdit)
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -3929,11 +3950,23 @@ private fun SyncMark(colour: Color, size: Dp = 20.dp) {
 @Composable
 private fun ActionRow(label: String, hint: String?, modifier: Modifier = Modifier, colour: Color = White, plus: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    // What the row does, in the note at the panel's bottom (owner, 19 Dec).
+    val help = t(when (label) {
+        "Add a playlist" -> "An M3U link, an Xtream login, a file, or send it from a phone."
+        "M3U" -> "Type the playlist's link."
+        "Xtream" -> "The server, user name and password from your provider."
+        "File" -> "An .m3u file from a USB stick."
+        "Phone" -> "Scan a code with your phone and send the playlist from it."
+        "Rename" -> "A name of your own, up to 30 letters."
+        "Change link" -> "Type a new link for this playlist."
+        "Remove" -> "Removes this playlist and its channels from the TV."
+        else -> ""
+    })
     val (pressed, press) = rememberPress(onClick)
     Row(
         modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp))
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
-            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused) PanelHelp.text = help }.clickable(onClick = press)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -4039,11 +4072,13 @@ private fun CountTab(label: String, count: Int?, open: Boolean, modifier: Modifi
 private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modifier, centred: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
+    // The compact ones are Group by's (owner, 19 Dec: what they do, in the panel's note).
+    val help = if (compact) t("How Live TV's side list divides the channels.") else null
     Row(
         modifier.height(44.dp).clip(RoundedCornerShape(14.dp))
             // A soft rounded block (owner, 9 Dec, Gemini's look); the ring says which one is chosen.
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else if (compact) 0f else .07f)))
-            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+            .onFocusChanged { focused = it.isFocused; if (it.isFocused && help != null) PanelHelp.text = help }.clickable(onClick = press)
             .padding(horizontal = if (compact) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
