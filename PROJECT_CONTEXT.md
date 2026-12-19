@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 19 Dec (107) — Owner (pictures): while marking several the focused tile keeps its size and takes the green frame
+  (`ChannelCard(marking)`); a channel's option rows are lower (36 dp, 15 sp) so all fit the side panel.
 - 19 Dec (106) — Owner: the ready lists are dropped altogether (Kids / Sports / My list, Add to list, their rows in
   Live TV); Favourites as before; Select several stays without Add to list. `focusRestorer` removed from the Settings
   page: entering a section's page left the focus nowhere; after a PIN the focus goes to the page's first row again.

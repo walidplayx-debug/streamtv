@@ -80,7 +80,8 @@ private val CardBorder = Color(0x33FFFFFF)
 private val CardWidth = 264.dp
 // One row height in every language (Arabic letters made the rows taller), and a channel card
 // as tall as its most rows (heading 28 + 8, six rows of 42 + 4, 16 above and below): it never changes size.
-private val OptionRowHeight = 42.dp
+// A little lower (owner, 19 Dec): every option fits the side panel, the last one too.
+private val OptionRowHeight = 36.dp
 private val OptionsHeight = 344.dp
 
 /** What the front of the card offers for a channel. [onPick] gets "favorite", "hide", "lock" or "rename". */
@@ -857,7 +858,7 @@ private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Bo
     ) {
         OptionIcon(icon, if (focused) ActivePalette.current.onLit.copy(alpha = .7f) else if (icon == "starFilled") CardWhite else Color(0xB3FFFFFF), Modifier.size(20.dp))
         Spacer(Modifier.width(14.dp))
-        Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 16.sp,
+        Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 15.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false))
         // A row that is one of several shows the ring of a choice, filled when it is the kept one.

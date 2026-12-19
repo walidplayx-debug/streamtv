@@ -2897,7 +2897,7 @@ private fun ChannelGrid(
                 Box {
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outside) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
-                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle.value } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }, ring = wiggle == null)
+                    .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle.value } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }, ring = wiggle == null, marking = selected != null)
                 // A marked tile: a green tick in its corner (Select several).
                 if (selected != null && channel.key in selected) SelectedTick(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp))
                 }
@@ -2937,7 +2937,7 @@ private fun ChannelKeyHint(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, locked: Boolean = false, ring: Boolean = true) {
+private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, locked: Boolean = false, ring: Boolean = true, marking: Boolean = false) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -2949,7 +2949,8 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
     val style = TileStyles.map[channel.key]
     val gradient = tileGradient(style)
     val onLight = when { style == "light" -> true; style == "dark" || gradient != null -> false; else -> light }
-    val scale by animateFloatAsState(if (pressed) 1.07f else if (focused) 1.17f else 1f, spring(dampingRatio = .7f, stiffness = 380f), label = "cardScale")
+    // Marking several, the focused tile keeps its size and takes a green frame instead (owner, 19 Dec).
+    val scale by animateFloatAsState(if (marking) 1f else if (pressed) 1.07f else if (focused) 1.17f else 1f, spring(dampingRatio = .7f, stiffness = 380f), label = "cardScale")
     Box(
         // The focused tile grows and sits above its neighbours.
         modifier.zIndex(if (focused) 1f else 0f).scale(scale)
@@ -2966,7 +2967,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
             }))
             // No white frame. Only the tile whose options are open (long OK) takes the green ring, so it is clear which channel
             // they change (owner, 12 Dec: a ring on every focused tile was not liked); never while arranging Favourites.
-            .then(if (ring && OptionsMark.key == channel.key) Modifier.border(3.dp, FocusBrush, RoundedCornerShape(10.dp))
+            .then(if ((ring && OptionsMark.key == channel.key) || (marking && focused)) Modifier.border(3.dp, FocusBrush, RoundedCornerShape(10.dp))
                 else Modifier.border(1.dp, White.copy(alpha = if (onLight) (if (focused) .30f else .18f) else if (focused) .16f else .07f), RoundedCornerShape(10.dp)))
             .onFocusChanged {
                 focused = it.isFocused
