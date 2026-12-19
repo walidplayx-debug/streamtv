@@ -92,6 +92,8 @@ class CardOptions(
     val tileColour: Boolean = false, val tileNow: String? = null,
     /** The style under the focus ([keep] false: only shown on the tile) or chosen with OK ([keep] true). */
     val onTile: (style: String?, keep: Boolean) -> Unit = { _, _ -> },
+    /** The ready lists the channel is in ("kids", "sports", "mine"). */
+    val lists: Set<String> = emptySet(),
     val onPick: (String) -> Unit
 )
 
@@ -107,7 +109,7 @@ class CardMenu(
 )
 
 /** What the back of the card shows: who it is about, what it asks, and what went wrong last time. */
-data class PinFace(val heading: String, val message: String, val error: String?)
+data class PinFace(val heading: String, val message: String, val error: String?, val title: String? = null, val step: Int? = null)
 
 /** A yes/no question on the back of the card, used when no PIN is set (hiding a channel, removing a playlist). */
 class CardQuestion(val heading: String, val question: String, val confirmLabel: String, val action: () -> Unit)
@@ -133,7 +135,10 @@ fun pinFace(prompt: PinPrompt, wrong: Boolean): PinFace {
         wrong -> "Wrong PIN"
         else -> null
     }
-    return PinFace(heading = prompt.channel?.name ?: prompt.label ?: "Parental control", message = message, error = error)
+    // Changing the PIN: a big title and the step, so each step is felt (owner, 19 Dec: only a small line changed).
+    val step = if (!prompt.changing) null else when (prompt.purpose) { "verify" -> 1; "set" -> 2; "repeat" -> 3; else -> null }
+    val title = if (step == null) null else listOf("Current PIN", "New PIN", "Confirm")[step - 1]
+    return PinFace(heading = prompt.channel?.name ?: prompt.label ?: "Parental control", message = message, error = error, title = title, step = step)
 }
 
 /** requestFocus() throws while the target is not on screen yet; wait a few frames for it. */
@@ -362,7 +367,14 @@ private fun PinBack(
     face: PinFace, digits: String, enabled: Boolean, first: FocusRequester,
     onDigit: (Char) -> Unit, onDelete: () -> Unit, onCancel: () -> Unit
 ) {
-    Text(t(face.heading), color = CardWhite, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+    face.step?.let { step ->
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(3) { i -> Box(Modifier.width(18.dp).height(5.dp).clip(CircleShape).background(if (i < step) ActivePalette.current.number else CardMuted.copy(alpha = .35f))) }
+        }
+        Text("$step / 3", Modifier.padding(top = 4.dp), color = CardMuted, fontSize = 12.sp)
+        Spacer(Modifier.height(4.dp))
+    }
+    Text(t(face.title ?: face.heading), color = CardWhite, fontSize = if (face.title != null) 21.sp else 17.sp, fontWeight = FontWeight.Bold,
         maxLines = 1, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(4.dp))
     Text(t(face.message), color = CardMuted, fontSize = 14.sp, textAlign = TextAlign.Center,
@@ -509,7 +521,7 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
     var tilePage by remember { mutableStateOf(false) }
     val cameBack = remember { booleanArrayOf(false) }
     val rows = remember(options) {
-        CardOptions(options.channel, options.starred, options.locked, options.movable, options.tileColour, options.tileNow, options.onTile) { pick ->
+        CardOptions(options.channel, options.starred, options.locked, options.movable, options.tileColour, options.tileNow, options.onTile, options.lists) { pick ->
             if (pick == "tile") { cameBack[0] = true; tilePage = true } else options.onPick(pick)
         }
     }
@@ -762,6 +774,11 @@ private fun ChannelOptionsFront(
     Spacer(Modifier.height(8.dp))
     // A favourite's star is filled in white; taking it out leaves the outline again.
     row(if (starred) "Remove from favorites" else "Add to favorites", if (starred) "starFilled" else "star", "favorite")
+    // The three ready lists (owner, 19 Dec): OK puts the channel in or takes it out; the ring says which.
+    for ((key, name) in ChannelLists) {
+        val requester = remember(key) { focus.getOrPut("list:$key") { FocusRequester() } }
+        OptionRow(name, "list", enabled, settled, Modifier.focusRequester(requester), { onFocused("list:$key") }, chosen = key in options.lists) { options.onPick("list:$key") }
+    }
     row("Hide channel", "hide", "hide")
     row(if (locked) "Unlock channel" else "Lock channel", "lock", "lock")
     row("Rename", "edit", "rename")
@@ -820,6 +837,8 @@ private fun OptionIcon(kind: String, tint: Color, modifier: Modifier = Modifier)
         val h = size.height
         val line = Stroke(width = w * .09f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (kind) {
+            // Three lines: a list.
+            "list" -> for (i in 0..2) drawLine(tint, Offset(w * .15f, h * (.25f + i * .25f)), Offset(w * .85f, h * (.25f + i * .25f)), line.width, StrokeCap.Round)
             "star", "starFilled" -> {
                 val path = Path()
                 val outer = w * .46f

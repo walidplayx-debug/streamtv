@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 19 Dec (104) — Owner's batch of five: (1) changing the PIN numbers its steps (Current PIN / New PIN / Confirm,
+  1/3…3/3, `PinPrompt.changing`, `PinFace.title/step`) and ends on a green tick "PIN changed" in the panel (`PinChanged`);
+  (2) the Settings page keeps its last focused row (`focusRestorer`), so coming back from a PIN or a screen lands where it
+  was; (3) Left from Group by goes to the sections (only the far end stays); (4) after "Show list" in Parental control the
+  focus goes to the hidden channels, no longer lost; (5) three ready lists beside Favourites: Kids, Sports and My list
+  (My list behind the PIN, never reopened on start): rows with a ring in a channel's options, shown under Favorites in
+  Live TV once they have channels (`ChannelLists`, prefs `list_<name>`).
 - 19 Dec (103) — Owner's batch of five: in Settings the PIN pad is pushed into the side panel (`PanelSwap` + `PanelPin`,
   `settingsPin`) instead of the card, the focus going back where it was asked from; Group by in one strip (only the
   chosen filled); a thin line above it and a grey heading; an empty ring before the playlists not playing; backdrops

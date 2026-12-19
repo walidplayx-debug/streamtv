@@ -55,9 +55,14 @@ data class PlaylistEntry(val name: String, val url: String)
  * [mismatch]: the second entry of a new PIN did not match the first; it is chosen again.
  * [label] and [reason]: heading and message of a "confirm" question.
  */
+/** The three ready lists beside Favourites (owner, 19 Dec): Kids, Sports, and My list behind the PIN. */
+internal val ChannelLists = listOf("kids" to "Kids", "sports" to "Sports", "mine" to "My list")
+
 data class PinPrompt(
     val purpose: String, val channel: Channel? = null, val from: List<Channel>? = null, val title: String? = null,
-    val then: String = "lock", val mismatch: Boolean = false, val label: String? = null, val reason: String? = null
+    val then: String = "lock", val mismatch: Boolean = false, val label: String? = null, val reason: String? = null,
+    /** Changing the PIN from Settings: its three steps are numbered (owner, 19 Dec). */
+    val changing: Boolean = false
 )
 
 data class TvState(
@@ -72,7 +77,7 @@ data class TvState(
     val imported: Int = 0,
     /** At start, while the films and series of the cached playlist are still being read after its live channels. */
     val restLoading: Boolean = false,
-    val favorites: Set<String> = emptySet(), val tab: String = "Live TV", val playing: Boolean = false, val searchQuery: String = "",
+    val favorites: Set<String> = emptySet(), val lists: Map<String, Set<String>> = emptyMap(), val tab: String = "Live TV", val playing: Boolean = false, val searchQuery: String = "",
     /** The list the playing channel was opened from; the player browses and zaps inside it. */
     val queue: List<Channel> = emptyList(),
     /** Name of that list, shown as the heading of the in-player channel list. */
@@ -300,6 +305,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.favoriteIds.collect { ids -> _state.value = _state.value.copy(favorites = ids) }
         }
+        for ((name, _) in ChannelLists) viewModelScope.launch {
+            preferences.listIds(name).collect { ids -> _state.value = _state.value.copy(lists = _state.value.lists + (name to ids)) }
+        }
         viewModelScope.launch {
             preferences.favoriteOrder.collect { keys -> _state.value = _state.value.copy(favoriteOrder = keys) }
         }
@@ -353,7 +361,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             // The app reopens on the side list's last choice (a country, say).
-            val choice = preferences.liveChoice.first()
+            // My list is behind the PIN: the app does not reopen on it.
+            val choice = preferences.liveChoice.first().takeIf { it != "__list:mine" }.orEmpty()
             if (_state.value.searchQuery.isBlank()) _state.value = _state.value.copy(searchQuery = choice)
         }
         viewModelScope.launch {
@@ -895,7 +904,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferences.saveLocked(keys) }
     }
     fun changePin() {
-        _state.value = _state.value.copy(pin = PinPrompt("verify"), pinError = false)
+        _state.value = _state.value.copy(pin = PinPrompt("verify", changing = true), pinError = false)
     }
     /** Runs [action] only after the PIN (0000 until the viewer picks one) is entered. */
     fun protect(label: String? = null, reason: String? = null, action: () -> Unit) {
@@ -938,10 +947,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             "lock" -> prompt.channel?.let { setLocked(_state.value.locked + it.key) }
             "hide" -> prompt.channel?.let { hideChannel(it) }
             // The old PIN was right: the same card now asks for the new one.
-            "verify" -> { _state.value = _state.value.copy(pin = PinPrompt("set")); return false }
+            "verify" -> { _state.value = _state.value.copy(pin = PinPrompt("set", changing = prompt.changing)); return false }
             "confirm" -> { val action = pendingAction; pendingAction = null; action?.invoke() }
         }
         return true
+    }
+    /** A channel into one of the ready lists, or out of it (owner, 19 Dec). */
+    fun toggleList(name: String, channel: Channel) {
+        val ids = _state.value.lists[name].orEmpty().let { if (channel.key in it) it - channel.key else it + channel.key }
+        _state.value = _state.value.copy(lists = _state.value.lists + (name to ids))
+        viewModelScope.launch { preferences.saveList(name, ids) }
     }
     /** Favourites are kept per playlist entry, so two streams that share an id stay independent. */
     fun toggleFavorite(channel: Channel) {

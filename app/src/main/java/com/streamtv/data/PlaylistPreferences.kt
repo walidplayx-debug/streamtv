@@ -55,6 +55,9 @@ class PlaylistPreferences(private val context: Context) {
     suspend fun epgOff(): Boolean = context.dataStore.data.first()[epgOffKey] == true
     suspend fun saveEpgOff(off: Boolean) { context.dataStore.edit { it[epgOffKey] = off } }
     suspend fun saveFavorites(ids: Set<String>) { context.dataStore.edit { it[favoritesKey] = ids } }
+    /** The three ready lists (owner, 19 Dec): the channel keys in "kids", "sports" or "mine". */
+    fun listIds(name: String): Flow<Set<String>> = context.dataStore.data.map { it[stringSetPreferencesKey("list_$name")] ?: emptySet() }
+    suspend fun saveList(name: String, ids: Set<String>) { context.dataStore.edit { it[stringSetPreferencesKey("list_$name")] = ids } }
     suspend fun savePlaylists(entries: Set<String>) { context.dataStore.edit { it[playlistsKey] = entries } }
     val recentKeys: Flow<List<String>> = context.dataStore.data.map { it[recentKey].orEmpty().split("\n").filter { key -> key.isNotBlank() } }
     suspend fun saveRecent(keys: List<String>) { context.dataStore.edit { it[recentKey] = keys.joinToString("\n") } }
