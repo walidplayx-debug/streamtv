@@ -989,7 +989,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * An Xtream account arrives in two parts: its live channels first (seconds), then its movies
      * and series while the viewer can already watch, as the big IPTV apps do.
      */
-    fun loadPlaylist(urlOverride: String? = null, openLive: Boolean = false, quiet: Boolean = false, adding: PlaylistEntry? = null) {
+    fun loadPlaylist(urlOverride: String? = null, openLive: Boolean = false, quiet: Boolean = false, adding: PlaylistEntry? = null, refresh: Boolean = false) {
         val url = (urlOverride ?: _state.value.playlistUrl).trim()
         startPlaylistJob {
             if (!quiet) _state.value = _state.value.copy(loading = true, error = null)
@@ -1017,8 +1017,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 moveOldFavorites(channels)
                 preferences.savePlaylist(url)
                 dao.replaceAll(channels)
-                if (guide != null && _state.value.epgUrl.isBlank() && !preferences.epgOff()) {
-                    _state.value = _state.value.copy(epgUrl = guide)
+                if (takesPlaylistGuide(guide, _state.value.epgUrl, preferences.epgOff(), refresh)) {
+                    _state.value = _state.value.copy(epgUrl = guide!!)
+                    if (refresh) preferences.saveEpgOff(false)
                     loadEpg(silent = true)
                 }
                 if (!quiet) {
@@ -1063,6 +1064,13 @@ internal const val IMPORT_PUBLISH_EVERY = 50_000
 /** How a reminder is saved: "channel key<TAB>start<TAB>title". */
 internal fun reminderRecord(channel: Channel, program: EpgProgram): String =
     channel.key + "\t" + program.startEpochMillis + "\t" + program.title.replace('\t', ' ')
+
+/**
+ * True when the guide a playlist brings ([guide]) is to be used: none is set, and the guide was not removed in
+ * Settings ([off]), or the viewer pressed Refresh, which brings it back (owner, 19 Dec).
+ */
+internal fun takesPlaylistGuide(guide: String?, current: String, off: Boolean, refresh: Boolean): Boolean =
+    guide != null && current.isBlank() && (refresh || !off)
 
 /** True when [epgUrl] is the guide of the Xtream account behind [playlistUrl]. */
 internal fun cameWithPlaylist(epgUrl: String, playlistUrl: String): Boolean =

@@ -3541,7 +3541,7 @@ private fun SettingsContent(
                                     PlaylistRow(item, active, { if (!active) model.selectPlaylist(item) }, detail, if (active) Modifier.focusRequester(activeFocus) else Modifier,
                                         Modifier.focusRequester(editButtons.getOrPut(item.url) { FocusRequester() }),
                                         // Refresh inside the playing playlist's own row (owner, 19 Dec), not in the row of buttons.
-                                        onReload = if (active && item.url.startsWith("http")) { { if (!state.loading) model.loadPlaylist() } } else null) {
+                                        onReload = if (active && item.url.startsWith("http")) { { if (!state.loading) model.loadPlaylist(refresh = true) } } else null) {
                                         details = if (details == item.url) null else item.url
                                     }
                                 }

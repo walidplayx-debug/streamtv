@@ -13,4 +13,10 @@ class PlaylistGuideTest {
     @Test fun aGuideOfAnotherAccountStays() = assertFalse(cameWithPlaylist(guideOfA, b))
     @Test fun aGuideTheViewerTypedStays() = assertFalse(cameWithPlaylist("http://epg.example/guide.xml", a))
     @Test fun noGuideNothingToDrop() = assertFalse(cameWithPlaylist("", a))
+
+    // Owner, 19 Dec: a guide removed in Settings comes back with the playlist's own on Refresh.
+    @Test fun refreshBringsBackARemovedGuide() = assertTrue(takesPlaylistGuide(guideOfA, "", off = true, refresh = true))
+    @Test fun aRemovedGuideStaysOffOtherwise() = assertFalse(takesPlaylistGuide(guideOfA, "", off = true, refresh = false))
+    @Test fun refreshKeepsAGuideTheViewerSet() = assertFalse(takesPlaylistGuide(guideOfA, "http://epg.example/guide.xml", off = false, refresh = true))
+    @Test fun noGuideInThePlaylist() = assertFalse(takesPlaylistGuide(null, "", off = true, refresh = true))
 }
