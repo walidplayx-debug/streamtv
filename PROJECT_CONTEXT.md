@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 19 Dec (103) — Owner's batch of five: in Settings the PIN pad is pushed into the side panel (`PanelSwap` + `PanelPin`,
+  `settingsPin`) instead of the card, the focus going back where it was asked from; Group by in one strip (only the
+  chosen filled); a thin line above it and a grey heading; an empty ring before the playlists not playing; backdrops
+  Night sky (in Sky's place, 8) and Slate (in Coffee's, 4), darker and easier to watch.
 - 19 Dec (102) — Owner (pictures, "less crowded"): Settings › Playlist redone. The playing playlist first, its row
   holds Refresh (two round arrows, `SyncMark`) and Edit after thin lines; names take the room there is, then "…"
   (rename keeps at most 30 letters). The five pills are gone: one "+ Add a playlist" row opens M3U / Xtream / File /

@@ -138,7 +138,7 @@ fun Modifier.pageBackdrop(): Modifier = drawBehind { Backdrops.draw(this, Backdr
  */
 object Backdrops {
     /** Their names in Settings, in this order. */
-    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Coffee", "Dusk", "Clouds", "Steel", "Sky", "Sunset", "Mint", "Lavender")
+    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Slate", "Dusk", "Clouds", "Steel", "Night sky", "Sunset", "Mint", "Lavender")
     val count = names.size
     var chosen by mutableIntStateOf(0)
 
@@ -182,16 +182,17 @@ object Backdrops {
             2 -> waves(SolidColor(Color(0xFF121826)), listOf(Color(0xFF1A2336), Color(0xFF1F2B42), Color(0xFF24334E), Color(0xFF2A3B5A)))
             // Near black under a soft spotlight from above.
             3 -> { drawRect(Color(0xFF0E0E10)); cloud(Color.White.copy(alpha = .16f), .5f, 0f, .7f) }
-            // Coffee waves.
-            4 -> waves(Brush.verticalGradient(listOf(Color(0xFF1A1411), Color(0xFF241B16))), listOf(Color(0xFF2E231D), Color(0xFF382A22), Color(0xFF433228), Color(0xFF4E3A2E)))
+            // Slate: blue-grey lit from the middle (owner, 19 Dec, in Coffee's place).
+            4 -> lit(Color(0xFF3B4350), Color(0xFF2C333D), Color(0xFF181C22))
             // Dusk: blue and green clouds on the dark.
             5 -> { drawRect(Color(0xFF0D1420)); cloud(Color(0xFF2E7FA8).copy(alpha = .40f), .25f, .35f, .5f); cloud(Color(0xFF2FA37A).copy(alpha = .30f), .7f, .6f, .5f) }
             // Blue and silver clouds on grey.
             6 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
             // Calm steel blue, darker at the edges.
             7 -> lit(Color(0xFF45566E), Color(0xFF3A495E), Color(0xFF232C38))
-            // Four lighter, coloured ones (owner, 12 Dec: the others are nearly all dark). Sky: light blue, deeper below.
-            8 -> { drawRect(Brush.verticalGradient(listOf(Color(0xFF5B8FE0), Color(0xFF2A4F9A)))); cloud(Color(0xFFBFD8FF).copy(alpha = .35f), .5f, .2f, .5f) }
+            // Night sky: dark navy, a soft blue light from above (owner, 19 Dec, in Sky's place: easier to watch).
+            8 -> { drawRect(Brush.verticalGradient(listOf(Color(0xFF16233F), Color(0xFF0A1020)))); cloud(Color(0xFF3D6BB8).copy(alpha = .30f), .5f, 0f, .6f); cloud(Color(0xFF1C3A6E).copy(alpha = .25f), .15f, .9f, .5f) }
+            // Three lighter, coloured ones (owner, 12 Dec: the others are nearly all dark).
             // Sunset: orange, rose and violet.
             9 -> drawRect(Brush.linearGradient(
                 0f to Color(0xFFE0875A), .5f to Color(0xFFB0507A), 1f to Color(0xFF4B3A8A),

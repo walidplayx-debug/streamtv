@@ -376,7 +376,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     // A PIN asked for from the options in the side panel is typed in the panel too (owner, 7 Dec).
     val panelPin = if (inPanel && cardChannel != null && prompt != null) PanelPinAsk(pinFace(prompt, state.pinError),
         onSubmit = { code -> if (model.submitPin(code)) closeCard = true }, onCancel = model::cancelPin) else null
-    if ((cardChannel != null && !inPanel) || (prompt != null && panelPin == null) || question != null || numberAsk != null) {
+    // In Settings too the PIN is typed in the side panel, in place of the sections (owner, 19 Dec).
+    val settingsPin = if (!state.playing && state.tab == "Settings" && cardChannel == null && prompt != null) PanelPinAsk(pinFace(prompt, state.pinError),
+        onSubmit = { code -> model.submitPin(code) }, onCancel = model::cancelPin) else null
+    if ((cardChannel != null && !inPanel) || (prompt != null && panelPin == null && settingsPin == null) || question != null || numberAsk != null) {
         FlipCardDialog(
             atEnd = state.playing,
             atList = false,
@@ -572,7 +575,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 } else {
                     question = CardQuestion(request.subject, request.question, request.confirmLabel) { request.action(); question = null }
                 }
-            }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit)
+            }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit, settingsPin)
             else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, options = if (inPanel) cardOptions else null, onCloseOptions = closeOptions,
                 pin = panelPin, arranging = arranging, liftKey = liftKey, onLift = { liftKey = it; lastMoved = it },
                 onLifted = { order -> if (order != null) model.saveFavoriteOrder(order); liftKey = null },
@@ -3326,7 +3329,8 @@ private fun Globe(tint: Color, modifier: Modifier) {
 private fun SettingsContent(
     state: TvState, model: MainViewModel, section: String, onSection: (String) -> Unit,
     onConfirm: (ConfirmRequest) -> Unit, onEditPlaylist: (String, PlaylistEntry) -> Unit, onEntry: (String) -> Unit,
-    pageOpenState: MutableState<Boolean>, detailsState: MutableState<String?>, lastEdit: MutableState<String?>
+    pageOpenState: MutableState<Boolean>, detailsState: MutableState<String?>, lastEdit: MutableState<String?>,
+    pin: PanelPinAsk? = null
 ) {
     val context = LocalContext.current
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -3357,8 +3361,23 @@ private fun SettingsContent(
     )
     // Layout A (owner, 7 Dec): the sections and their values in the glass panel; the section under
     // the remote shows its page beside it. OK (or the side arrow) goes into the page; Back returns to its row.
+    // The PIN pushed into the panel (owner, 19 Dec); once answered or left, the focus goes back where it was asked from.
+    val keptPin = remember { arrayOfNulls<PanelPinAsk>(1) }
+    if (pin != null) keptPin[0] = pin
+    val askedFromPage = remember { booleanArrayOf(false) }
+    var hadPin by remember { mutableStateOf(false) }
+    if (pin != null && !hadPin) SideEffect { askedFromPage[0] = pageOpen; hadPin = true }
+    LaunchedEffect(pin == null) {
+        if (pin == null && hadPin) {
+            hadPin = false
+            withFrameNanos { }; withFrameNanos { }
+            runCatching { if (askedFromPage[0]) pageFocus.requestFocus() else rows.getValue(section).requestFocus() }
+        }
+    }
     Row(Modifier.fillMaxSize()) {
         GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
+            PanelSwap(if (pin != null) 3 else 0, Modifier.weight(1f)) { face ->
+            if (face == 3) keptPin[0]?.let { PanelPin(it) } else
             Column(Modifier.weight(1f).fillMaxWidth().focusProperties { enter = { rows[section] ?: FocusRequester.Default } }.focusGroup()
                 .verticalScroll(rememberScrollState())) {
                 sections.forEach { item ->
@@ -3371,6 +3390,7 @@ private fun SettingsContent(
                         pageScope.launch { withFrameNanos { }; runCatching { pageFocus.requestFocus() } }
                     }
                 }
+            }
             }
         }
         Spacer(Modifier.width(2.dp))
@@ -3500,7 +3520,10 @@ private fun SettingsContent(
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
                     // How the Live TV side list divides the channels.
                     Spacer(Modifier.height(16.dp))
-                    Text(t("Group channels by"), Modifier.padding(horizontal = 14.dp), color = White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    // A thin line above and a grey heading (owner, 19 Dec).
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(1.dp).background(White.copy(alpha = .10f)))
+                    Spacer(Modifier.height(12.dp))
+                    Text(t("Group channels by"), Modifier.padding(horizontal = 14.dp), color = Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(8.dp))
                     // Left or Right past the row's ends stays in it: it fell onto Reset order below by itself (owner, 7 Dec).
                     var groupFocused by remember { mutableStateOf(false) }
@@ -3509,8 +3532,8 @@ private fun SettingsContent(
                         exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
                     }.focusGroup().onFocusChanged { groupFocused = it.hasFocus }) {
                     ChoiceFrame {
-                        // All four in one row (owner, 19 Dec), a little tighter so no name is cut.
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // All four in one strip (owner, 19 Dec), a little tighter so no name is cut; only the chosen one filled.
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(White.copy(alpha = .07f)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (choice in GroupMode.entries) {
                                 ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f), compact = true) { model.setGroupMode(choice.key) }
                             }
@@ -3763,8 +3786,8 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // The playing list: the same chosen ring as every other choice in the app.
-            if (active) RadioMark(true, Modifier.padding(end = 10.dp), ink = if (focused) OnFocus else null)
+            // The playing list: the same chosen ring as every other choice in the app; the others an empty ring (owner, 19 Dec).
+            RadioMark(active, Modifier.padding(end = 10.dp), ink = if (focused) OnFocus else null)
             // As much of the name as there is room for, then "…" (owner, 19 Dec); the counts keep their place.
             Text(entry.name, Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // The playing list's channel counts, at the far end of the row.
@@ -3934,7 +3957,7 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
     Row(
         modifier.height(44.dp).clip(RoundedCornerShape(14.dp))
             // A soft rounded block (owner, 9 Dec, Gemini's look); the ring says which one is chosen.
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else .07f)))
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else if (compact) 0f else .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = if (compact) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
