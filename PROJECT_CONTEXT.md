@@ -116,10 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
-- 19 Dec (108) — Owner (pictures): two quiet lines at the bottom of the side panel say what the row under the remote
-  does (`PanelHelp` / `PanelHelpNote`): a channel's options, Select several (and how marking works while on the tiles),
-  the Settings sections, and the Playlist page's rows, Group by and Parental control's buttons and shelves; other pages
-  keep their section's line. The tick on a marked tile is drawn above the focused tile (it hid behind it).
+- 19 Dec (109) — Owner: the two help lines under the side panels (108) are dropped (they cut the last option); the
+  marking tick stays drawn above the focused tile.
 - 19 Dec (107) — Owner (pictures): while marking several the focused tile keeps its size and takes the green frame
   (`ChannelCard(marking)`); a channel's option rows are lower (36 dp, 15 sp) so all fit the side panel.
 - 19 Dec (106) — Owner: the ready lists are dropped altogether (Kids / Sports / My list, Add to list, their rows in

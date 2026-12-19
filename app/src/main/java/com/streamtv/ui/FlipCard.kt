@@ -551,11 +551,10 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
                 }
             }
     ) {
-        PanelSwap(if (tilePage) 1 else 0, Modifier.weight(1f).fillMaxWidth()) { face ->
+        PanelSwap(if (tilePage) 1 else 0, Modifier.fillMaxSize()) { face ->
             if (face == 1) TileColourPage(options) { style -> options.onTile(style, true); onClose() }
             else ChannelOptionsFront(rows, enabled = true, settled = true, focus = focus, onFocused = {})
         }
-        PanelHelpNote()
     }
 }
 
@@ -614,38 +613,6 @@ private fun TileSwatch(colours: List<Color>, chosen: Boolean, modifier: Modifier
     ) { if (chosen) RadioMark(true, ink = CardWhite) }
 }
 
-/**
- * Two quiet lines at the bottom of a side panel saying what the row under the remote does (owner, 19 Dec, Apple's
- * way). Rows set [text] when they take the focus; [PanelHelpNote] shows it.
- */
-object PanelHelp {
-    var text by mutableStateOf("")
-}
-
-@Composable
-fun PanelHelpNote(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(CardWhite.copy(alpha = .10f)))
-        // Always two lines high, so nothing above it moves when the words change.
-        Text(PanelHelp.text, Modifier.padding(top = 8.dp, bottom = 4.dp), color = CardMuted, fontSize = 13.sp, lineHeight = 17.sp,
-            maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** What each of a channel's options does, for the note under them. */
-@Composable
-private fun optionHelp(option: String, options: CardOptions): String = when (option) {
-    "favorite" -> t(if (options.starred) "Takes the channel out of Favorites." else "Puts the channel in Favorites, at the top of Live TV.")
-    "select" -> t("Mark several channels with OK, then choose one action for all.")
-    "hide" -> t("The channel leaves every list. Bring it back in Settings › Parental control.")
-    "lock" -> t(if (options.locked) "The channel plays without the PIN again." else "The channel asks for the PIN before it plays.")
-    "rename" -> t("Gives the channel a name of your own.")
-    "logo" -> t("Finds another logo for the channel.")
-    "tile" -> t("Light, dark or a colour for this channel's tile.")
-    "move" -> t("Moves the channel to another place in Favorites.")
-    else -> ""
-}
-
 /** Select several (owner, 19 Dec): the channels marked on the grid, and what to do with all of them. */
 class SelectAsk(
     val keys: Set<String>,
@@ -658,19 +625,8 @@ class SelectAsk(
 @Composable
 fun SelectPanel(ask: SelectAsk) {
     var page by remember { mutableIntStateOf(0) }
-    val n = ask.keys.size
-    val marking = t("OK marks or unmarks a channel. Back ends.")
-    val helps = mapOf(
-        "favorite" to t("Puts the %d marked channels in Favorites.").format(n),
-        "lock" to t("Locks the %d marked channels; the PIN is asked once.").format(n),
-        "hide" to t("Hides the %d marked channels; the PIN is asked once.").format(n),
-        "tile" to t("One tile colour for the %d marked channels.").format(n),
-        "done" to t("Ends marking; nothing changes.")
-    )
-    // While the remote is on the tiles, the note says how marking works.
-    LaunchedEffect(Unit) { PanelHelp.text = marking }
     Column(
-        Modifier.fillMaxSize().padding(top = 8.dp).onFocusChanged { if (!it.hasFocus) PanelHelp.text = marking }.onPreviewKeyEvent { event ->
+        Modifier.fillMaxSize().padding(top = 8.dp).onPreviewKeyEvent { event ->
             if (event.key != Key.Back) return@onPreviewKeyEvent false
             if (event.type == KeyEventType.KeyUp) {
                 if (page == 1) ask.tile?.let { it.onTile(it.tileNow, false) }
@@ -679,24 +635,23 @@ fun SelectPanel(ask: SelectAsk) {
             true
         }
     ) {
-        PanelSwap(page, Modifier.weight(1f).fillMaxWidth()) { face ->
+        PanelSwap(page, Modifier.fillMaxSize()) { face ->
             when (face) {
                 1 -> ask.tile?.let { options -> TileColourPage(options) { style -> options.onTile(style, true); ask.onDone() } }
                 else -> {
-                    Text("$n ${t("selected")}", color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    Text("${ask.keys.size} ${t("selected")}", color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                         modifier = Modifier.padding(horizontal = 12.dp))
                     Text(t("OK marks a channel"), color = CardMuted, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                     Spacer(Modifier.height(6.dp))
-                    val enabled = n > 0
-                    OptionRow("Add to favorites", "star", enabled, true, Modifier, { PanelHelp.text = helps.getValue("favorite") }) { ask.onPick("favorite") }
-                    OptionRow("Lock channel", "lock", enabled, true, Modifier, { PanelHelp.text = helps.getValue("lock") }) { ask.onPick("lock") }
-                    OptionRow("Hide channel", "hide", enabled, true, Modifier, { PanelHelp.text = helps.getValue("hide") }) { ask.onPick("hide") }
-                    if (ask.tile != null) OptionRow("Tile colour", "tile", enabled, true, Modifier, { PanelHelp.text = helps.getValue("tile") }) { page = 1 }
-                    OptionRow("Done", "select", true, true, Modifier, { PanelHelp.text = helps.getValue("done") }) { ask.onDone() }
+                    val enabled = ask.keys.isNotEmpty()
+                    OptionRow("Add to favorites", "star", enabled, true, Modifier, {}) { ask.onPick("favorite") }
+                    OptionRow("Lock channel", "lock", enabled, true, Modifier, {}) { ask.onPick("lock") }
+                    OptionRow("Hide channel", "hide", enabled, true, Modifier, {}) { ask.onPick("hide") }
+                    if (ask.tile != null) OptionRow("Tile colour", "tile", enabled, true, Modifier, {}) { page = 1 }
+                    OptionRow("Done", "select", true, true, Modifier, {}) { ask.onDone() }
                 }
             }
         }
-        PanelHelpNote()
     }
 }
 
@@ -880,8 +835,7 @@ private fun OptionItem(
     focus: MutableMap<String, FocusRequester>, onFocused: (String) -> Unit
 ) {
     val requester = remember(option) { focus.getOrPut(option) { FocusRequester() } }
-    val help = optionHelp(option, options)
-    OptionRow(label, icon, enabled, settled, Modifier.focusRequester(requester), { PanelHelp.text = help; onFocused(option) }) { options.onPick(option) }
+    OptionRow(label, icon, enabled, settled, Modifier.focusRequester(requester), { onFocused(option) }) { options.onPick(option) }
 }
 
 /** One action on the front of the card. */
