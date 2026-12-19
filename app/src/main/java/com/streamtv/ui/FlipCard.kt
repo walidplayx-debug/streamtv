@@ -92,8 +92,6 @@ class CardOptions(
     val tileColour: Boolean = false, val tileNow: String? = null,
     /** The style under the focus ([keep] false: only shown on the tile) or chosen with OK ([keep] true). */
     val onTile: (style: String?, keep: Boolean) -> Unit = { _, _ -> },
-    /** The ready lists the channel is in ("kids", "sports", "mine"). */
-    val lists: Set<String> = emptySet(),
     /** "Select several" is offered (the Live TV grid only). */
     val selectable: Boolean = false,
     val onPick: (String) -> Unit
@@ -521,18 +519,16 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
     val focus = remember { mutableMapOf<String, FocusRequester>() }
     // The Tile colour page, pushed across like the options themselves; Back returns to the options, onto its row.
     var tilePage by remember { mutableStateOf(false) }
-    // "Add to list" opens its page the same way (owner, 19 Dec: one row instead of every list's name).
-    var listPage by remember { mutableStateOf(false) }
-    val cameFrom = remember { arrayOf("favorite") }
+    val cameBack = remember { booleanArrayOf(false) }
     val rows = remember(options) {
-        CardOptions(options.channel, options.starred, options.locked, options.movable, options.tileColour, options.tileNow, options.onTile, options.lists, options.selectable) { pick ->
-            if (pick == "tile") { cameFrom[0] = "tile"; tilePage = true } else if (pick == "lists") { cameFrom[0] = "lists"; listPage = true } else options.onPick(pick)
+        CardOptions(options.channel, options.starred, options.locked, options.movable, options.tileColour, options.tileNow, options.onTile, options.selectable) { pick ->
+            if (pick == "tile") { cameBack[0] = true; tilePage = true } else options.onPick(pick)
         }
     }
-    LaunchedEffect(tilePage, listPage) { if (!tilePage && !listPage) { withFrameNanos { }; focus[cameFrom[0]]?.focusWhenReady() } }
+    LaunchedEffect(tilePage) { if (!tilePage) { withFrameNanos { }; focus[if (cameBack[0]) "tile" else "favorite"]?.focusWhenReady() } }
     var keyTick by remember { mutableStateOf(0) }
     // A little longer on the colours: the tile beside is being looked at.
-    LaunchedEffect(keyTick, tilePage, listPage) { kotlinx.coroutines.delay(if (tilePage || listPage) 20_000L else 8_000L); onClose() }
+    LaunchedEffect(keyTick, tilePage) { kotlinx.coroutines.delay(if (tilePage) 20_000L else 8_000L); onClose() }
     // The long OK that opened the options is still held: its release must not pick the first row.
     val armed = remember { booleanArrayOf(false) }
     Column(
@@ -547,16 +543,15 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
                     ok && !armed[0] -> { if (event.type == KeyEventType.KeyUp) armed[0] = true; true }
                     // Back from the colours puts the tile's own colour back and returns to the options.
                     event.key == Key.Back -> {
-                        if (event.type == KeyEventType.KeyUp) { if (tilePage) { options.onTile(options.tileNow, false); tilePage = false } else if (listPage) listPage = false else onClose() }
+                        if (event.type == KeyEventType.KeyUp) { if (tilePage) { options.onTile(options.tileNow, false); tilePage = false } else onClose() }
                         true
                     }
                     else -> false
                 }
             }
     ) {
-        PanelSwap(if (tilePage) 1 else if (listPage) 2 else 0, Modifier.fillMaxSize()) { face ->
+        PanelSwap(if (tilePage) 1 else 0, Modifier.fillMaxSize()) { face ->
             if (face == 1) TileColourPage(options) { style -> options.onTile(style, true); onClose() }
-            else if (face == 2) ListChoices(options.starred, options.lists) { pick -> options.onPick(pick) }
             else ChannelOptionsFront(rows, enabled = true, settled = true, focus = focus, onFocused = {})
         }
     }
@@ -617,23 +612,6 @@ private fun TileSwatch(colours: List<Color>, chosen: Boolean, modifier: Modifier
     ) { if (chosen) RadioMark(true, ink = CardWhite) }
 }
 
-/** Favorites and the three ready lists, one under the other; [starred]/[lists] tick the ones the channel is in. */
-@Composable
-private fun ListChoices(starred: Boolean?, lists: Set<String>?, onPick: (String) -> Unit) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { withFrameNanos { }; first.focusWhenReady() }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Text(t("Add to list"), color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-            modifier = Modifier.height(28.dp).padding(horizontal = 12.dp))
-        Spacer(Modifier.height(8.dp))
-        val choices = listOf("favorite" to "Favorites") + ChannelLists.map { "list:${it.first}" to it.second }
-        choices.forEachIndexed { i, (id, name) ->
-            val on = if (id == "favorite") starred else lists?.contains(id.removePrefix("list:"))
-            OptionRow(name, if (id == "favorite") "star" else "list", true, true, if (i == 0) Modifier.focusRequester(first) else Modifier, {}, tick = on ?: false) { onPick(id) }
-        }
-    }
-}
-
 /** Select several (owner, 19 Dec): the channels marked on the grid, and what to do with all of them. */
 class SelectAsk(
     val keys: Set<String>,
@@ -659,7 +637,6 @@ fun SelectPanel(ask: SelectAsk) {
         PanelSwap(page, Modifier.fillMaxSize()) { face ->
             when (face) {
                 1 -> ask.tile?.let { options -> TileColourPage(options) { style -> options.onTile(style, true); ask.onDone() } }
-                2 -> ListChoices(null, null) { pick -> ask.onPick(pick) }
                 else -> {
                     Text("${ask.keys.size} ${t("selected")}", color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                         modifier = Modifier.padding(horizontal = 12.dp))
@@ -667,7 +644,6 @@ fun SelectPanel(ask: SelectAsk) {
                     Spacer(Modifier.height(6.dp))
                     val enabled = ask.keys.isNotEmpty()
                     OptionRow("Add to favorites", "star", enabled, true, Modifier, {}) { ask.onPick("favorite") }
-                    OptionRow("Add to list", "list", enabled, true, Modifier, {}) { page = 2 }
                     OptionRow("Lock channel", "lock", enabled, true, Modifier, {}) { ask.onPick("lock") }
                     OptionRow("Hide channel", "hide", enabled, true, Modifier, {}) { ask.onPick("hide") }
                     if (ask.tile != null) OptionRow("Tile colour", "tile", enabled, true, Modifier, {}) { page = 1 }
@@ -840,8 +816,6 @@ private fun ChannelOptionsFront(
     Spacer(Modifier.height(8.dp))
     // A favourite's star is filled in white; taking it out leaves the outline again.
     row(if (starred) "Remove from favorites" else "Add to favorites", if (starred) "starFilled" else "star", "favorite")
-    // One row for the lists, in the side panel (owner, 19 Dec): it opens Favorites, Kids, Sports and My list.
-    if (options.tileColour) row("Add to list", "list", "lists")
     // Several channels marked, then one action for all of them (owner, 19 Dec).
     if (options.selectable) row("Select several", "select", "select")
     row("Hide channel", "hide", "hide")
@@ -865,7 +839,7 @@ private fun OptionItem(
 
 /** One action on the front of the card. */
 @Composable
-private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Boolean, modifier: Modifier, onFocused: () -> Unit, chosen: Boolean? = null, tick: Boolean? = null, onClick: () -> Unit) {
+private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Boolean, modifier: Modifier, onFocused: () -> Unit, chosen: Boolean? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         if (focused) 1.03f else 1f,
@@ -885,9 +859,7 @@ private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Bo
         Spacer(Modifier.width(14.dp))
         Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 16.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = tick != null))
-        // In a list: a tick at the row's end, always in the same place (owner, 19 Dec).
-        if (tick == true) Text("✓", color = if (focused) ActivePalette.current.onLit else ActivePalette.current.number, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            modifier = Modifier.weight(1f, fill = false))
         // A row that is one of several shows the ring of a choice, filled when it is the kept one.
         if (chosen != null) {
             Spacer(Modifier.weight(1f))
@@ -909,8 +881,6 @@ private fun OptionIcon(kind: String, tint: Color, modifier: Modifier = Modifier)
                 drawCircle(tint, w * .42f, center, style = line)
                 drawPath(Path().apply { moveTo(w * .3f, h * .52f); lineTo(w * .45f, h * .66f); lineTo(w * .7f, h * .38f) }, tint, style = line)
             }
-            // Three lines: a list.
-            "list" -> for (i in 0..2) drawLine(tint, Offset(w * .15f, h * (.25f + i * .25f)), Offset(w * .85f, h * (.25f + i * .25f)), line.width, StrokeCap.Round)
             "star", "starFilled" -> {
                 val path = Path()
                 val outer = w * .46f

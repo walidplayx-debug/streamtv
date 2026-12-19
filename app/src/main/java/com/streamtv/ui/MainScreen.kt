@@ -76,7 +76,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.focus.focusRestorer
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
@@ -323,8 +322,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     val handleOption: (Channel, String) -> Unit = { target, option ->
         // Locking and hiding keep the card open: it turns over to ask for the PIN. A favourite keeps
         // it open too, so the star can be seen filling in. Everything else closes it.
-        if (option != "lock" && option != "hide" && option != "favorite" && option != "goto" && !option.startsWith("list:")) optionsFor = null
-        if (option.startsWith("list:")) model.toggleList(option.removePrefix("list:"), target)
+        if (option != "lock" && option != "hide" && option != "favorite" && option != "goto") optionsFor = null
         when (option) {
             "logo" -> logoFor = target
             "goto" -> { numberError = null; numberAsk = "" }
@@ -349,7 +347,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         // These open a screen of their own; come back to the same tile afterwards.
         // The options were in the side panel: the focus goes back to the tile (Move puts it there itself).
         // Lock and Hide come back once their PIN is done (the card closes then).
-        if (option != "favorite" && option != "lock" && option != "hide" && !option.startsWith("list:") && !state.playing) returnKey = target.key
+        if (option != "favorite" && option != "lock" && option != "hide" && !state.playing) returnKey = target.key
     }
     // One card for the channel options and every PIN question: the options on its front, the PIN
     // pad on its back. A PIN asked for on its own (a locked channel, removing a playlist, changing
@@ -376,7 +374,6 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             // The colour of the tile is chosen in the side panel only (Live TV, Search), not over the video.
             tileColour = inPanel, tileNow = state.tileStyles[target.key],
             onTile = { style, keep -> if (keep) { model.setTileStyle(target, style); tilePreview = null } else tilePreview = target.key to style },
-            lists = state.lists.filterValues { target.key in it }.keys,
             selectable = onLiveList
         ) { option -> handleOption(target, option) }
     }
@@ -396,7 +393,6 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 end()
                 when {
                     pick == "favorite" -> model.addFavorites(keys)
-                    pick.startsWith("list:") -> model.addToList(pick.removePrefix("list:"), keys)
                     // Locking and hiding ask the PIN once for all of them.
                     pick == "lock" -> model.protect { model.lockMany(keys) }
                     pick == "hide" -> model.protect { model.hideMany(keys) }
@@ -931,8 +927,6 @@ private fun LiveContent(
         chosen.isBlank() -> false
         // Favourites is always in the list (owner, 7 Dec), empty or not: an empty one explains how to add.
         chosen == "__favorites" -> true
-        // A ready list while it has channels (owner, 19 Dec).
-        chosen.startsWith("__list:") -> live.any { it.key in state.lists[chosen.removePrefix("__list:")].orEmpty() }
         chosen == "__all" -> !noAll
         else -> sections.any { it.token.equals(chosen, true) }
     }
@@ -941,7 +935,6 @@ private fun LiveContent(
     val filtered = when (query) {
         "__favorites" -> live.filter { state.favorites.hasFavorite(it) }.inFavoriteOrder(state.favoriteOrder)
         "__all" -> live
-        in ChannelLists.map { "__list:${it.first}" } -> live.filter { it.key in state.lists[query.removePrefix("__list:")].orEmpty() }
         else -> section?.channels ?: live
     }
     // Only Favourites can be arranged: any other list ends it.
@@ -955,13 +948,11 @@ private fun LiveContent(
     // under it; Favorites, All channels and the "By country" line come back with Back.
     val drilled = regionHeads.isNotEmpty() && !openRegion.isNullOrEmpty()
     // How many rows come before the first section in the list.
-    // The ready lists that have channels, under Favorites.
-    val readyLists = ChannelLists.filter { (key, _) -> live.any { it.key in state.lists[key].orEmpty() } }
-    val lead = (if (drilled) 0 else if (noAll) 2 else 3) + if (drilled) 0 else readyLists.size
+    val lead = if (drilled) 0 else if (noAll) 2 else 3
     val heading = when (query) {
         "__favorites" -> "Favorites"
         "__all" -> "All channels"
-        else -> ChannelLists.firstOrNull { "__list:${it.first}" == query }?.second ?: section?.title ?: "All channels"
+        else -> section?.title ?: "All channels"
     }
     Row(Modifier.fillMaxSize()) {
         val groupsState = rememberLazyListState()
@@ -1137,13 +1128,6 @@ private fun LiveContent(
                 if (!drilled) {
                     // Favorites keeps its size in every mode: the slim rows shrank its green indicator (owner, 11 Dec).
                     item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
-                    // Kids, Sports and My list once they have channels (owner, 19 Dec); My list opens with the PIN.
-                    for ((key, name) in readyLists) item(key = "__list:$key") {
-                        val token = "__list:$key"
-                        FocusRow(name, live.count { it.key in state.lists[key].orEmpty() }.toString(), query == token, Modifier.onFocusChanged { if (it.isFocused) centreKey = token }.then(if (query == token) Modifier.focusRequester(chosenFocus) else Modifier), compact = true) {
-                            if (key == "mine" && query != token) model.protect("My list") { model.setSearchQuery(token) } else model.setSearchQuery(token)
-                        }
-                    }
                 }
                 if (!drilled && !noAll) item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
                 // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
@@ -3471,8 +3455,7 @@ private fun SettingsContent(
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
         }
-        // Back on the page (after a PIN, a screen of its own), the focus returns to the row it was on (owner, 19 Dec).
-        Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusRestorer().focusGroup().verticalScroll(pageScroll)) {
+        Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
             when (section) {
                 "Playlist" -> {
                     var adding by remember { mutableStateOf(false) }

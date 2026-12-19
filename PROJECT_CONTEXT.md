@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 19 Dec (106) — Owner: the ready lists are dropped altogether (Kids / Sports / My list, Add to list, their rows in
+  Live TV); Favourites as before; Select several stays without Add to list. `focusRestorer` removed from the Settings
+  page: entering a section's page left the focus nowhere; after a PIN the focus goes to the page's first row again.
 - 19 Dec (105) — Owner's batch: (1) Playlist › Edit is a page of its own (Add a playlist and Group by hidden while
   it is open; the video showed the page scrolling and jumping); (2) a channel's options have one "Add to list ›" row
   (side panel only) opening Favorites / Kids / Sports / My list with a tick at the row's end (`ListChoices`); (3)
