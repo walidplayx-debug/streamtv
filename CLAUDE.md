@@ -54,7 +54,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   controls sits together in one frame like the tab bar, not one box each; controls side by side
   have the same width and height (44 dp); short words ("Rename", not "Rename playlist"), no
   explaining the obvious; few type sizes and colours. Never drop or restyle something the owner
-  settled while redesigning around it (the framed M3U/Xtream/File/Reload row was lost once).
+  settled while redesigning around it (the framed M3U/Xtream/File/Reload row was lost once; on 19 Dec the owner himself replaced it with one "+ Add a playlist" row and Refresh in the playing playlist's row).
 - **Not one shape for everything (owner, 6 Dec, "bored of the same shape"):** the pill stays where it
   is settled, but new or redesigned screens may use other shapes (Add M3U / Xtream: soft 12 dp corners,
   no card). Show the options as pictures first.

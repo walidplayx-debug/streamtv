@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 19 Dec (102) — Owner (pictures, "less crowded"): Settings › Playlist redone. The playing playlist first, its row
+  holds Refresh (two round arrows, `SyncMark`) and Edit after thin lines; names take the room there is, then "…"
+  (rename keeps at most 30 letters). The five pills are gone: one "+ Add a playlist" row opens M3U / Xtream / File /
+  Phone in the same card (Back returns). Edit lists Rename / Change link / Remove one under the other (`ActionRow`).
+  Group by: all four in one row (`ChoiceBox(compact)`). Over three playlists: the focused one kept in the middle, "2 / 24".
 - 18 Dec (101) — Owner (pictures of 62/50/45% on a TV): the error card drawn at 64% (`scale(.64f)`), 40% of the
   screen's width; layout unchanged inside.
 - 18 Dec (100) — Owner, on (99): the error card is wide and short like a TV screen (600×338 dp, 16:9), Gemini's

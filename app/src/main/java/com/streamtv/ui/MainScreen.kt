@@ -276,7 +276,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             title = if (rename) "Rename playlist" else "Change link", hint = if (rename) "Playlist name" else "Playlist address  https://…",
             initial = if (rename) target.name else target.url, pin = false, error = null, saveLabel = "Save",
             onSave = { value ->
-                if (rename) model.renamePlaylist(target, value) else model.relinkPlaylist(target, value)
+                // A name of at most 30 letters (owner, 19 Dec); the row shows what fits and "…".
+                if (rename) model.renamePlaylist(target, value.trim().take(30)) else model.relinkPlaylist(target, value)
                 // Its buttons stay open under the new address.
                 if (!rename && playlistDetails.value == target.url && value.trim().startsWith("http")) playlistDetails.value = value.trim()
                 playlistEdit = null
@@ -3385,6 +3386,28 @@ private fun SettingsContent(
         Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
             when (section) {
                 "Playlist" -> {
+                    var adding by remember { mutableStateOf(false) }
+                    val addFocus = remember { FocusRequester() }
+                    BackHandler(enabled = adding) { adding = false; pageScope.launch { withFrameNanos { }; runCatching { addFocus.requestFocus() } } }
+                    if (adding) {
+                        val first = remember { FocusRequester() }
+                        LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
+                        Text(t("Add a playlist"), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ActionRow("M3U", "Link", Modifier.focusRequester(first)) { if (!state.loading) { adding = false; onEntry("playlist") } }
+                            ActionRow("Xtream", "Login") { if (!state.loading) { adding = false; onEntry("xtream") } }
+                            ActionRow("File", "From USB") {
+                                adding = false
+                                try {
+                                    filePicker.launch(PlaylistFileTypes)
+                                } catch (_: ActivityNotFoundException) {
+                                    model.setError("No file picker is available on this TV. Use M3U link or Xtream login instead.")
+                                }
+                            }
+                            // Sent from a phone's browser over the home network (owner, 8 Dec: his TV has no file picker).
+                            ActionRow("Phone", "Send from your phone") { if (!state.loading) { adding = false; onEntry("phone") } }
+                        }
+                    } else {
                     val counts = remember(state.channels) { state.channels.groupingBy { it.kind() }.eachCount() }
                     // Your playlists first; the one playing carries its counts (no separate "now playing" line).
                     if (state.playlists.isNotEmpty()) {
@@ -3417,12 +3440,18 @@ private fun SettingsContent(
                         // All the playlists in one frame, like the tab bar; while one is being edited, only that one.
                         // Edit grows this same frame downwards, with the address and options inside it.
                         // No clip on the frame: a focused or pressed pill grows a little and must not be cut.
+                        // The playing playlist first (owner, 19 Dec); with more than three, the focused one is kept in the
+                        // middle of the three in view and "2 / 24" says where the remote is.
+                        val ordered = state.playlists.sortedByDescending { it.url == state.playlistUrl }
+                        val listScroll = rememberScrollState()
+                        val rowPx = with(LocalDensity.current) { 50.dp.toPx() }
+                        var listFocus by remember { mutableIntStateOf(-1) }
                         Column(Modifier.fillMaxWidth().animateContentSize(tween(220))) {
-                        Column(Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())) {
+                        Column(Modifier.heightIn(max = 150.dp).verticalScroll(listScroll)) {
                         // A file being imported (from the phone, say) shows by its own name until it joins the list
                         // (owner, 8 Dec: "Loading…" showed on the playlist already playing).
                         state.importing?.let { Text("$it  ·  ${t("Loading…")}" + if (state.imported > 0) "  ·  ${state.imported}" else "", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        for (item in state.playlists.filter { details == null || it.url == details }) {
+                        for ((index, item) in ordered.filter { details == null || it.url == details }.withIndex()) {
                             // Keyed: opening hides the other rows, and the Edit pressed must keep the focus to close it again.
                             key(item.url) {
                                 val active = item.url == state.playlistUrl
@@ -3430,22 +3459,32 @@ private fun SettingsContent(
                                     else "${counts[ChannelKind.Live] ?: 0} ${t("live")}  ·  ${counts[ChannelKind.Movie] ?: 0} ${t("movies")}  ·  ${counts[ChannelKind.Series] ?: 0} ${t("series")}"
                                 // Back up on the first playlist, the page returns to its top: the title and
                                 // "Your playlists" cannot take the focus, so they would stay scrolled away.
-                                Box(Modifier.onFocusChanged { if (it.hasFocus && item == state.playlists.first()) pageScope.launch { pageScroll.animateScrollTo(0) } }) {
+                                Box(Modifier.onFocusChanged {
+                                    if (it.hasFocus && item == ordered.first()) pageScope.launch { pageScroll.animateScrollTo(0) }
+                                    if (it.hasFocus) { listFocus = index; if (details == null) pageScope.launch { listScroll.animateScrollTo(((index - 1).coerceAtLeast(0) * rowPx).toInt()) } }
+                                    else if (listFocus == index) listFocus = -1
+                                }) {
                                     PlaylistRow(item, active, { if (!active) model.selectPlaylist(item) }, detail, if (active) Modifier.focusRequester(activeFocus) else Modifier,
-                                        Modifier.focusRequester(editButtons.getOrPut(item.url) { FocusRequester() })) {
+                                        Modifier.focusRequester(editButtons.getOrPut(item.url) { FocusRequester() }),
+                                        // Refresh inside the playing playlist's own row (owner, 19 Dec), not in the row of buttons.
+                                        onReload = if (active && item.url.startsWith("http")) { { if (!state.loading) model.loadPlaylist() } } else null) {
                                         details = if (details == item.url) null else item.url
                                     }
                                 }
                             }
                         }
                         }
+                        if (details == null && ordered.size > 3 && listFocus >= 0) {
+                            Text("${listFocus + 1} / ${ordered.size}", Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = Muted, fontSize = 13.sp, textAlign = TextAlign.End)
+                        }
                         state.playlists.firstOrNull { it.url == details }?.let { playing ->
                             Text(playing.url, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
                             // Equal parts, short words. Room around them: the frame clips, and the focused one grows (owner, 10 Dec).
-                            Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 3.dp, end = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                FocusPill("Rename", false, Modifier.weight(1f).then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
-                                if (playing.url.startsWith("http")) FocusPill("Edit link", false, Modifier.weight(1f).then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
-                                FocusPill("Remove", false, Modifier.weight(1f)) {
+                            // One under the other, a short word and what it changes beside it (owner, 19 Dec).
+                            Column(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ActionRow("Rename", playing.name, Modifier.then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
+                                if (playing.url.startsWith("http")) ActionRow("Change link", null, Modifier.then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
+                                ActionRow("Remove", null, colour = ActivePalette.current.error) {
                                     onConfirm(ConfirmRequest("Remove this playlist?", playing.name, "Remove") { details = null; model.removePlaylist(playing) })
                                 }
                             }
@@ -3456,28 +3495,8 @@ private fun SettingsContent(
                         Text(t("Add a playlist"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
                     }
-                    // The five sit together in one frame, as the tab squares do in the panel (owner, 12 Dec).
-                    Row(
-                        Modifier.fillMaxWidth().background(White.copy(alpha = .04f), RoundedCornerShape(18.dp))
-                            .border(1.dp, White.copy(alpha = .10f), RoundedCornerShape(18.dp)).padding(5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FocusPill("M3U", false, Modifier.weight(1f)) { if (!state.loading) onEntry("playlist") }
-                        FocusPill("Xtream", false, Modifier.weight(1f)) { if (!state.loading) onEntry("xtream") }
-                        FocusPill("File", false, Modifier.weight(1f)) {
-                            try {
-                                filePicker.launch(PlaylistFileTypes)
-                            } catch (_: ActivityNotFoundException) {
-                                model.setError("No file picker is available on this TV. Use M3U link or Xtream login instead.")
-                            }
-                        }
-                        // Sent from a phone's browser over the home network (owner, 8 Dec: his TV has no file picker).
-                        FocusPill("Phone", false, Modifier.weight(1f)) { if (!state.loading) onEntry("phone") }
-                        if (state.playlistUrl.startsWith("http")) {
-                            FocusPill("Reload", false, Modifier.weight(1f)) { if (!state.loading) model.loadPlaylist() }
-                        }
-                    }
+                    // One "+ Add a playlist" row (owner, 19 Dec: less crowded); it opens the four ways in this same card.
+                    ActionRow("Add a playlist", null, Modifier.focusRequester(addFocus), plus = true) { adding = true }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
                     // How the Live TV side list divides the channels.
                     Spacer(Modifier.height(16.dp))
@@ -3490,13 +3509,10 @@ private fun SettingsContent(
                         exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
                     }.focusGroup().onFocusChanged { groupFocused = it.hasFocus }) {
                     ChoiceFrame {
-                        // Two to a row, so all four are in view without scrolling and no name is cut.
-                        for (pair in GroupMode.entries.chunked(2)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                for (choice in pair) {
-                                    ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f)) { model.setGroupMode(choice.key) }
-                                }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        // All four in one row (owner, 19 Dec), a little tighter so no name is cut.
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (choice in GroupMode.entries) {
+                                ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f), compact = true) { model.setGroupMode(choice.key) }
                             }
                         }
                     }
@@ -3517,6 +3533,7 @@ private fun SettingsContent(
                         }
                     }
                     Spacer(Modifier.height(24.dp))
+                    }
                 }
                 "TV guide" -> {
                     SettingsRow("XMLTV guide URL", state.epgUrl.ifBlank { "Optional programme guide · not set" })
@@ -3731,9 +3748,10 @@ private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, modifier: Modifier = Modifier, editModifier: Modifier = Modifier, onEdit: () -> Unit) {
+private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, modifier: Modifier = Modifier, editModifier: Modifier = Modifier, onReload: (() -> Unit)? = null, onEdit: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     var editFocused by remember { mutableStateOf(false) }
+    var reloadFocused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onOpen)
     // Edit sits inside the playlist's own row, a small button at its end (owner, 12 Dec: outside it, it read as stray text).
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(44.dp).clip(RoundedCornerShape(14.dp))
@@ -3747,22 +3765,75 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
         ) {
             // The playing list: the same chosen ring as every other choice in the app.
             if (active) RadioMark(true, Modifier.padding(end = 10.dp), ink = if (focused) OnFocus else null)
-            // About eight letters of the name; the rest of the row is for the counts.
-            Text(if (entry.name.length > 9) entry.name.take(8) + "…" else entry.name, color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Spacer(Modifier.weight(1f))
+            // As much of the name as there is room for, then "…" (owner, 19 Dec); the counts keep their place.
+            Text(entry.name, Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // The playing list's channel counts, at the far end of the row.
             detail?.let { Text(it, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        // Edit: rename, change the link or remove this playlist. A small button at the row's end, lit under the remote.
+        // Refresh (two round arrows) and Edit, each after a thin line, lit only under the remote (owner, 19 Dec).
+        if (onReload != null) {
+            Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = .18f)))
+            Box(
+                Modifier.padding(5.dp).fillMaxHeight().width(40.dp).clip(RoundedCornerShape(10.dp))
+                    .background(if (reloadFocused) ActivePalette.current.lit else Color.Transparent)
+                    .onFocusChanged { reloadFocused = it.isFocused }.clickable(onClick = onReload),
+                contentAlignment = Alignment.Center
+            ) { SyncMark(if (reloadFocused) OnFocus else White) }
+        }
+        Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = .18f)))
+        // Edit: rename, change the link or remove this playlist.
         Box(
             editModifier.padding(5.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
-                .background(if (editFocused) ActivePalette.current.lit else White.copy(alpha = .10f))
+                .background(if (editFocused) ActivePalette.current.lit else Color.Transparent)
                 .onFocusChanged { editFocused = it.isFocused }.clickable(onClick = onEdit)
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(t("Edit"), color = if (editFocused) OnFocus else White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
+    }
+}
+
+/** Refresh: two round arrows chasing each other (owner, 19 Dec). */
+@Composable
+private fun SyncMark(colour: Color, size: Dp = 20.dp) {
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width; val stroke = w * .11f; val r = w * .34f; val c = center
+        val box = Rect(c.x - r, c.y - r, c.x + r, c.y + r)
+        drawArc(colour, 195f, 120f, false, box.topLeft, box.size, style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        drawArc(colour, 15f, 120f, false, box.topLeft, box.size, style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        // An arrowhead at the end of each arc, pointing on along it.
+        for (end in listOf(315f, 135f)) {
+            val a = Math.toRadians(end.toDouble()); val t = a + Math.PI / 2
+            val x = c.x + r * kotlin.math.cos(a).toFloat(); val y = c.y + r * kotlin.math.sin(a).toFloat()
+            val l = w * .2f
+            drawPath(Path().apply {
+                moveTo(x + kotlin.math.cos(t).toFloat() * l, y + kotlin.math.sin(t).toFloat() * l)
+                lineTo(x + kotlin.math.cos(a).toFloat() * l * .8f, y + kotlin.math.sin(a).toFloat() * l * .8f)
+                lineTo(x - kotlin.math.cos(a).toFloat() * l * .8f, y - kotlin.math.sin(a).toFloat() * l * .8f)
+                close()
+            }, colour)
+        }
+    }
+}
+
+/** A row that does one thing: a short word, and beside it in grey what it is about; [plus] puts a "+" before it. */
+@Composable
+private fun ActionRow(label: String, hint: String?, modifier: Modifier = Modifier, colour: Color = White, plus: Boolean = false, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val (pressed, press) = rememberPress(onClick)
+    Row(
+        modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
+            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (plus) Text("+", Modifier.padding(end = 12.dp), color = if (focused) OnFocus else ActivePalette.current.number, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        Text(t(label), Modifier.weight(1f), color = if (focused) OnFocus else colour, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // A name is shown as it is; a hint is a word to translate.
+        hint?.let { Text(if (label == "Rename") it else t(it), Modifier.padding(start = 12.dp), color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        if (plus) Text("›", color = if (focused) OnFocus else Muted, fontSize = 22.sp)
     }
 }
 
@@ -3857,7 +3928,7 @@ private fun CountTab(label: String, count: Int?, open: Boolean, modifier: Modifi
 
 /** A box to pick one of several (a language): a ring before each, filled on the chosen one. */
 @Composable
-private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modifier, centred: Boolean = false, onClick: () -> Unit) {
+private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modifier, centred: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
@@ -3865,12 +3936,12 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
             // A soft rounded block (owner, 9 Dec, Gemini's look); the ring says which one is chosen.
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = if (compact) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioMark(chosen, ink = if (focused) OnFocus else null, size = 16.dp)
-        Spacer(Modifier.width(12.dp))
-        Text(label, Modifier.weight(1f), color = if (focused) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = 17.sp,
+        Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
+        Text(label, Modifier.weight(1f), color = if (focused) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = if (compact) 15.sp else 17.sp,
             fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
             textAlign = if (centred) TextAlign.Center else TextAlign.Start, overflow = TextOverflow.Ellipsis)
     }
