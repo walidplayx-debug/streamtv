@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 19 Dec (105) — Owner's batch: (1) Playlist › Edit is a page of its own (Add a playlist and Group by hidden while
+  it is open; the video showed the page scrolling and jumping); (2) a channel's options have one "Add to list ›" row
+  (side panel only) opening Favorites / Kids / Sports / My list with a tick at the row's end (`ListChoices`); (3)
+  "Select several" (Live TV grid): OK marks tiles (green tick), the side panel (`SelectPanel`, face 4) offers Add to
+  favorites, Add to list, Lock, Hide (PIN asked once), Tile colour for all; Back or Done ends it; Rename and Search
+  logo stay per channel; (4) Up/Down never leave a Settings page (only sideways to the sections).
 - 19 Dec (104) — Owner's batch of five: (1) changing the PIN numbers its steps (Current PIN / New PIN / Confirm,
   1/3…3/3, `PinPrompt.changing`, `PinFace.title/step`) and ends on a green tick "PIN changed" in the panel (`PinChanged`);
   (2) the Settings page keeps its last focused row (`focusRestorer`), so coming back from a PIN or a screen lands where it

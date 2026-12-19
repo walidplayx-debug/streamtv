@@ -952,6 +952,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         return true
     }
+    /** Several channels at once (Select several, owner, 19 Dec): into Favourites, a list, locked or hidden. */
+    fun addFavorites(keys: Set<String>) {
+        val f = _state.value.favorites + keys
+        _state.value = _state.value.copy(favorites = f)
+        viewModelScope.launch { preferences.saveFavorites(f) }
+    }
+    fun addToList(name: String, keys: Set<String>) {
+        val ids = _state.value.lists[name].orEmpty() + keys
+        _state.value = _state.value.copy(lists = _state.value.lists + (name to ids))
+        viewModelScope.launch { preferences.saveList(name, ids) }
+    }
+    fun lockMany(keys: Set<String>) = setLocked(_state.value.locked + keys)
+    fun hideMany(keys: Set<String>) = _state.value.channels.filter { it.key in keys }.forEach { hideChannel(it) }
     /** A channel into one of the ready lists, or out of it (owner, 19 Dec). */
     fun toggleList(name: String, channel: Channel) {
         val ids = _state.value.lists[name].orEmpty().let { if (channel.key in it) it - channel.key else it + channel.key }

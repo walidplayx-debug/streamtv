@@ -307,6 +307,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     // Arranging Favourites ("Move"), like the phone's home screen (owner, 7 Dec): the mode stays on while one
     // favourite after another is lifted (OK), carried (arrows) and put down (OK), until Done or Back.
     var arranging by remember { mutableStateOf(false) }
+    // Select several (owner, 19 Dec): the channels marked on the grid, null when not marking; the last one marked.
+    var selecting by remember { mutableStateOf<Set<String>?>(null) }
+    var lastMarked by remember { mutableStateOf<String?>(null) }
+    if (selecting != null && (state.tab != "Live TV" || state.playing)) SideEffect { selecting = null }
     var liftKey by remember { mutableStateOf<String?>(null) }
     // The tile to come back to when arranging ends.
     var lastMoved by remember { mutableStateOf<String?>(null) }
@@ -340,6 +344,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             "lock" -> model.toggleLock(target)
             "rename" -> renaming = target
             "move" -> { arranging = true; lastMoved = target.key }
+            "select" -> { selecting = setOf(target.key); lastMarked = target.key }
         }
         // These open a screen of their own; come back to the same tile afterwards.
         // The options were in the side panel: the focus goes back to the tile (Move puts it there itself).
@@ -357,7 +362,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     SideEffect {
         OptionsMark.key = cardChannel?.key
         // While the panel's Tile colour page is open the tile shows the style under the focus (owner, 15 Dec).
-        TileStyles.map = tilePreview?.takeIf { it.first == cardChannel?.key }
+        TileStyles.map = tilePreview?.takeIf { it.first == cardChannel?.key || selecting?.contains(it.first) == true }
             ?.let { (key, style) -> if (style == null) state.tileStyles - key else state.tileStyles + (key to style) } ?: state.tileStyles
     }
     val onLiveList = !state.playing && state.tab == "Live TV"
@@ -371,8 +376,33 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             // The colour of the tile is chosen in the side panel only (Live TV, Search), not over the video.
             tileColour = inPanel, tileNow = state.tileStyles[target.key],
             onTile = { style, keep -> if (keep) { model.setTileStyle(target, style); tilePreview = null } else tilePreview = target.key to style },
-            lists = state.lists.filterValues { target.key in it }.keys
+            lists = state.lists.filterValues { target.key in it }.keys,
+            selectable = onLiveList
         ) { option -> handleOption(target, option) }
+    }
+    // The marked channels and what can be done with all of them at once (owner, 19 Dec).
+    val selectAsk = selecting?.let { keys ->
+        val end: () -> Unit = { selecting = null; returnKey = lastMarked }
+        val firstMarked = state.channels.firstOrNull { it.key in keys }
+        SelectAsk(keys,
+            tile = firstMarked?.let { ch ->
+                CardOptions(ch, false, false, tileColour = true, tileNow = state.tileStyles[ch.key], onTile = { style, keep ->
+                    if (keep) { state.channels.filter { it.key in keys }.forEach { model.setTileStyle(it, style) }; tilePreview = null }
+                    else tilePreview = ch.key to style
+                }) {}
+            },
+            onToggle = { key -> lastMarked = key; selecting = if (key in keys) keys - key else keys + key },
+            onPick = { pick ->
+                end()
+                when {
+                    pick == "favorite" -> model.addFavorites(keys)
+                    pick.startsWith("list:") -> model.addToList(pick.removePrefix("list:"), keys)
+                    // Locking and hiding ask the PIN once for all of them.
+                    pick == "lock" -> model.protect { model.lockMany(keys) }
+                    pick == "hide" -> model.protect { model.hideMany(keys) }
+                }
+            },
+            onDone = end)
     }
     // Back, or the options left alone: the list again, and the focus back on the tile.
     val closeOptions: () -> Unit = { returnKey = backTo(optionsFor?.key); optionsFor = null }
@@ -583,7 +613,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 }
             }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit, settingsPin, pinDone)
             else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, options = if (inPanel) cardOptions else null, onCloseOptions = closeOptions,
-                pin = panelPin, arranging = arranging, liftKey = liftKey, onLift = { liftKey = it; lastMoved = it },
+                pin = panelPin, select = selectAsk, arranging = arranging, liftKey = liftKey, onLift = { liftKey = it; lastMoved = it },
                 onLifted = { order -> if (order != null) model.saveFavoriteOrder(order); liftKey = null },
                 onArrangeDone = { arranging = false; liftKey = null; returnKey = lastMoved })
         }
@@ -847,7 +877,7 @@ private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modi
 @Composable
 private fun LiveContent(
     state: TvState, model: MainViewModel, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit,
-    options: CardOptions? = null, onCloseOptions: () -> Unit = {}, pin: PanelPinAsk? = null,
+    options: CardOptions? = null, onCloseOptions: () -> Unit = {}, pin: PanelPinAsk? = null, select: SelectAsk? = null,
     arranging: Boolean = false, liftKey: String? = null, onLift: (String) -> Unit = {},
     onLifted: (List<String>?) -> Unit = {}, onArrangeDone: () -> Unit = {}
 ) {
@@ -937,7 +967,9 @@ private fun LiveContent(
         val groupsState = rememberLazyListState()
         // The same panel shows, in turn, the list, a channel's options, its PIN or the help for arranging
         // Favourites (owner, 7 Dec): the glass stays, what is in it is pushed across (PanelSwap).
-        val wantFace = if (arranging) 2 else if (pin != null) 3 else if (options != null) 1 else 0
+        val wantFace = if (arranging) 2 else if (pin != null) 3 else if (select != null) 4 else if (options != null) 1 else 0
+        val keptSelect = remember { arrayOfNulls<SelectAsk>(1) }
+        if (select != null) keptSelect[0] = select
         // What a face showed stays while it is pushed out.
         val keptOptions = remember { arrayOfNulls<CardOptions>(1) }
         val keptPin = remember { arrayOfNulls<PanelPinAsk>(1) }
@@ -1032,6 +1064,7 @@ private fun LiveContent(
         PanelSwap(wantFace, Modifier.weight(1f)) { face ->
         if (face == 2) ArrangeHelp(lifted = liftKey != null, onDone = onArrangeDone)
         else if (face == 3) keptPin[0]?.let { PanelPin(it) }
+        else if (face == 4) keptSelect[0]?.let { SelectPanel(it) }
         else if (face == 1) keptOptions[0]?.let { PanelOptions(it, onCloseOptions) }
         else Box(Modifier.weight(1f).fillMaxWidth().onPreviewKeyEvent { event ->
             if (moving != null || movingRegion != null) return@onPreviewKeyEvent false
@@ -1289,7 +1322,8 @@ private fun LiveContent(
                     "All channels", { model.setSearchQuery("__all") }, picture = { RemoteRing(Modifier.size(96.dp), middleLit = true, held = true) })
             }
             else ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen,
-                arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone)
+                arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone,
+                selected = select?.keys, onToggleSelect = { select?.onToggle?.invoke(it) }, onSelectDone = { select?.onDone?.invoke() })
         }
     }
 }
@@ -2603,6 +2637,8 @@ private fun ChannelGrid(
     onLift: (String) -> Unit = {},
     onLifted: (List<String>?) -> Unit = {},
     onArrangeDone: () -> Unit = {},
+    /** Select several: the marked tiles (null when not marking); OK marks or unmarks, Back ends it. */
+    selected: Set<String>? = null, onToggleSelect: (String) -> Unit = {}, onSelectDone: () -> Unit = {},
     /** The tiles run left to right in every language when set; no list sets it now (owner, 12 Dec: the first tile sits by the panel in both languages). */
     leftToRight: Boolean = false
 ) {
@@ -2757,6 +2793,12 @@ private fun ChannelGrid(
             else focusedKey?.let { tileFocus[it] } ?: FocusRequester.Default
         }
     }.focusGroup().onPreviewKeyEvent { event ->
+        // Marking several: OK marks or unmarks the focused tile, Back ends it (owner, 19 Dec).
+        if (selected != null) {
+            val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
+            if (ok) { if (event.type == KeyEventType.KeyUp) focusedKey?.let(onToggleSelect); return@onPreviewKeyEvent true }
+            if (event.key == Key.Back) { if (event.type == KeyEventType.KeyUp) onSelectDone(); return@onPreviewKeyEvent true }
+        }
         // Arranging, nothing carried yet: OK lifts the focused favourite, Back ends arranging (owner, 7 Dec).
         if (arranging && liftKey == null) {
             val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
@@ -2805,7 +2847,7 @@ private fun ChannelGrid(
         // Toward the side list from the first column: back to the chosen entry, like Back, not to whatever
         // row sits level with the tile (or the tabs, from the top row) (owner, 7 Dec).
         // While arranging the panel holds Done instead of the list: the focus simply goes there.
-        if (event.key == towardList && onBack != null && !arranging && event.type == KeyEventType.KeyDown) {
+        if (event.key == towardList && onBack != null && !arranging && selected == null && event.type == KeyEventType.KeyDown) {
             val at = channels.indexOfFirst { it.key == focusedKey }
             val columns = GridColumns.last
             val edge = at >= 0 && if (mirrored) at % columns == columns - 1 || at == channels.lastIndex else at % columns == 0
@@ -2868,9 +2910,13 @@ private fun ChannelGrid(
                 val lifted = channel.key == liftKey
                 val wiggling = wiggle != null && (lifted || channel.key == focusedKey)
                 CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
+                Box {
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outside) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
                     .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle.value } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }, ring = wiggle == null)
+                // A marked tile: a green tick in its corner (Select several).
+                if (selected != null && channel.key in selected) SelectedTick(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp))
+                }
                 }
             }
         }
@@ -3417,7 +3463,10 @@ private fun SettingsContent(
         SettingsCard(section, Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageOpen = it.hasFocus }) {
         val pageScroll = remember(section) { ScrollState(0) }
         // Every page takes the room of the card (Language was a narrow wheel; it is a list of rows now).
-        Box(Modifier.fillMaxWidth().fillMaxHeight()) {
+        // Up or Down never leave a page (owner, 19 Dec: Up on its first row jumped to the tabs); sideways goes to the sections.
+        Box(Modifier.fillMaxWidth().fillMaxHeight().focusProperties {
+            exit = { direction -> if (direction == FocusDirection.Up || direction == FocusDirection.Down) FocusRequester.Cancel else FocusRequester.Default }
+        }.focusGroup()) {
         // Only when something is really hidden below (a few dp more than the screen is not worth a giant bar).
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
@@ -3535,6 +3584,8 @@ private fun SettingsContent(
                         Text(t("Add a playlist"), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
                     }
+                    // Edit is a page of its own (owner, 19 Dec): only the playlist and what can be done with it, nothing under it.
+                    if (detailsState.value == null) {
                     // One "+ Add a playlist" row (owner, 19 Dec: less crowded); it opens the four ways in this same card.
                     ActionRow("Add a playlist", null, Modifier.focusRequester(addFocus), plus = true) { adding = true }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
@@ -3576,6 +3627,7 @@ private fun SettingsContent(
                             if (resetArmed) { resetArmed = false; model.resetSections() } else resetArmed = true
                         }
                         }
+                    }
                     }
                     Spacer(Modifier.height(24.dp))
                     }
@@ -3836,6 +3888,17 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
         ) {
             Text(t("Edit"), color = if (editFocused) OnFocus else White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
+    }
+}
+
+/** The tick on a tile marked in Select several. */
+@Composable
+private fun SelectedTick(modifier: Modifier = Modifier) {
+    val green = ActivePalette.current.number
+    Canvas(modifier.size(24.dp)) {
+        drawCircle(green); drawCircle(Color.White, style = Stroke(2.dp.toPx()))
+        drawPath(Path().apply { moveTo(size.width * .28f, size.height * .52f); lineTo(size.width * .44f, size.height * .68f); lineTo(size.width * .73f, size.height * .36f) },
+            Color.White, style = Stroke(size.width * .1f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
     }
 }
 
