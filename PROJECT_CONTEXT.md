@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 21 Dec (114) — Player error card back to the one from before the dinosaurs (owner): «Can't play this channel», the
+  channel's name, «The stream is not responding right now.», Retry and Next channel each on its own. Offline the same card
+  says «No internet connection» / «Back by itself once you're online.» with Retry and Network settings. Gemini's card (112) is gone.
 - 20 Dec (113) — Owner, after the TV: the favourite star is back as it was before 112 (the carved one is undone).
   Back from a search result the page shows the results it had at once (`LastSearch` keeps them while the result
   plays); they vanished for a second while the same search ran again.

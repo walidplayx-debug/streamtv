@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -750,41 +752,34 @@ fun PlayerScreen(
         }
 
         if (showErrorCard) {
-            // The owner's card from Gemini's pictures (20 Dec): the channel's number and name in a small frame, one
-            // line a little smaller and less white than before, and two buttons together in one frame. Offline,
-            // the second button opens the TV's network settings.
-            val language = LocalAppLanguage.current
+            // Back to the card from before the dinosaurs (owner, 21 Dec), with its no-internet version: the line on top,
+            // the channel's name, a quieter line, and the two buttons each on its own. Offline, the second button opens
+            // the TV's network settings.
             Column(
-                Modifier.align(Alignment.Center).width(480.dp).clip(RoundedCornerShape(16.dp))
+                Modifier.align(Alignment.Center).width(360.dp).clip(RoundedCornerShape(22.dp))
                     .background(ActivePalette.current.panel)
-                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 28.dp, vertical = 24.dp),
+                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(22.dp))
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x10FFFFFF)).border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 12.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text((currentChannelIndex + 1).toString(), color = ActivePalette.current.number, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Box(Modifier.padding(horizontal = 9.dp).width(1.dp).height(13.dp).background(PlayerWhite.copy(alpha = .2f)))
-                    Text(channelDisplayName(tidyName(channel.name, language)), color = PlayerWhite.copy(alpha = .9f), fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                Text(t(if (offline) "No internet connection" else "Can't play this channel"), color = PlayerWhite, fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(5.dp))
+                Text(channelDisplayName(channel.name), color = PlayerMuted, fontSize = 14.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
+                // Its own direction from its words: in Arabic the full stop ends up on the left.
+                Text(t(if (offline) "Back by itself once you're online." else "The stream is not responding right now."),
+                    color = PlayerMuted, fontSize = 13.sp, textAlign = TextAlign.Center,
+                    style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
                 Spacer(Modifier.height(16.dp))
-                Text(t(if (offline) "No internet" else "Couldn't play the channel"), color = PlayerWhite.copy(alpha = .86f),
-                    fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(18.dp))
-                Row(
-                    Modifier.clip(CircleShape).background(Color(0x14FFFFFF)).border(1.dp, Color(0x24FFFFFF), CircleShape).padding(5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    CardButton("Retry", Modifier.focusRequester(retryFocusRequester).width(140.dp).height(40.dp)) { autoRetries = 0; restart() }
-                    if (offline) CardButton("Network settings", Modifier.width(140.dp).height(40.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CardButton("Retry", Modifier.focusRequester(retryFocusRequester)) { autoRetries = 0; restart() }
+                    if (offline) CardButton("Network settings") {
                         runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
                             .onFailure { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) } }
                     }
-                    else CardButton("Next channel", Modifier.width(140.dp).height(40.dp)) { onZap(1) }
+                    else CardButton("Next channel") { onZap(1) }
                 }
             }
         }
@@ -1192,14 +1187,13 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
 }
 
 @Composable
-private fun CardButton(label: String, modifier: Modifier = Modifier, inFrame: Boolean = false, onClick: () -> Unit) {
+private fun CardButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.04f else 1f, spring(stiffness = 430f), label = "cardButtonScale")
     Box(
         modifier.scale(scale).clip(CircleShape)
-            // Inside a frame (the error card) only the focused one is filled, as in the tab bar.
-            .background(if (focused) ActivePalette.current.lit else if (inFrame) Color.Transparent else Color(0x29FFFFFF))
-            .border(1.dp, if (inFrame) Color.Transparent else PlayerGlassBorder, CircleShape)
+            .background(if (focused) ActivePalette.current.lit else Color(0x29FFFFFF))
+            .border(1.dp, PlayerGlassBorder, CircleShape)
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 9.dp),
