@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 21 Dec (115) — Error card buttons (owner, option 4 of the pictures + the sliding video): both the same width in one
+  frame across the card; only the focused one is green, and the green slides between them (280 ms) like the tab square.
 - 21 Dec (114) — Player error card back to the one from before the dinosaurs (owner): «Can't play this channel», the
   channel's name, «The stream is not responding right now.», Retry and Next channel each on its own. Offline the same card
   says «No internet connection» / «Back by itself once you're online.» with Retry and Network settings. Gemini's card (112) is gone.

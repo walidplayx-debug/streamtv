@@ -773,13 +773,29 @@ fun PlayerScreen(
                     color = PlayerMuted, fontSize = 13.sp, textAlign = TextAlign.Center,
                     style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CardButton("Retry", Modifier.focusRequester(retryFocusRequester)) { autoRetries = 0; restart() }
-                    if (offline) CardButton("Network settings") {
-                        runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
-                            .onFailure { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) } }
+                // The two buttons the same width in one frame across the card (owner, 21 Dec, option 4: one was wider
+                // than the other); the green slides from one to the other, like the white square between the tabs.
+                var focusedButton by remember { mutableStateOf(-1) }
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().clip(CircleShape).background(Color(0x14FFFFFF))
+                        .border(1.dp, Color(0x24FFFFFF), CircleShape).padding(5.dp)
+                ) {
+                    val half = (maxWidth - 6.dp) / 2
+                    val slide by animateDpAsState(if (focusedButton == 1) half + 6.dp else 0.dp,
+                        tween(280, easing = androidx.compose.animation.core.LinearOutSlowInEasing), label = "errorCardFocus")
+                    if (focusedButton >= 0) Box(Modifier.offset(x = slide).width(half).height(40.dp).clip(CircleShape)
+                        .background(ActivePalette.current.lit))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        fun onFocus(i: Int, on: Boolean) { if (on) focusedButton = i else if (focusedButton == i) focusedButton = -1 }
+                        CardButton("Retry", Modifier.weight(1f).focusRequester(retryFocusRequester), focusedButton == 0, { onFocus(0, it) }) {
+                            autoRetries = 0; restart()
+                        }
+                        if (offline) CardButton("Network settings", Modifier.weight(1f), focusedButton == 1, { onFocus(1, it) }) {
+                            runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
+                                .onFailure { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) } }
+                        }
+                        else CardButton("Next channel", Modifier.weight(1f), focusedButton == 1, { onFocus(1, it) }) { onZap(1) }
                     }
-                    else CardButton("Next channel") { onZap(1) }
                 }
             }
         }
@@ -1187,19 +1203,16 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
 }
 
 @Composable
-private fun CardButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.04f else 1f, spring(stiffness = 430f), label = "cardButtonScale")
+private fun CardButton(label: String, modifier: Modifier, focused: Boolean, onFocused: (Boolean) -> Unit, onClick: () -> Unit) {
+    // No fill of its own: the green behind the focused one is drawn by its frame, so it can slide.
     Box(
-        modifier.scale(scale).clip(CircleShape)
-            .background(if (focused) ActivePalette.current.lit else Color(0x29FFFFFF))
-            .border(1.dp, PlayerGlassBorder, CircleShape)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 9.dp),
+        modifier.height(40.dp).clip(CircleShape)
+            .onFocusChanged { onFocused(it.isFocused) }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(t(label), color = if (focused) ActivePalette.current.onLit else PlayerWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(t(label), color = if (focused) ActivePalette.current.onLit else PlayerWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1)
     }
 }
 
