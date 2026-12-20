@@ -3102,8 +3102,12 @@ private fun SearchContent(
     // Worked out away from the screen's thread, once typing pauses (owner, 8 Dec: each letter searched the whole
     // list at once and the keys stuck); a new letter cancels the search before it. Channels, films, and one title
     // per series (not one per episode), each kept to a few hundred.
-    var found by remember { mutableStateOf(SearchFound(emptyList(), emptyList(), emptyList(), "cms")) }
+    // Back from a result the page is built anew: it shows what it found before at once, instead of an empty page
+    // for a moment while the same search runs again (owner, 20 Dec: the results vanished for a second).
+    val same = q.isNotEmpty() && LastSearch.pool === pool && LastSearch.q == q
+    var found by remember { mutableStateOf(LastSearch.found?.takeIf { same } ?: SearchFound(emptyList(), emptyList(), emptyList(), "cms")) }
     LaunchedEffect(pool, q, kept) {
+        if (same && found === LastSearch.found) return@LaunchedEffect
         if (q.isNotEmpty()) kotlinx.coroutines.delay(300)
         found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val hits = if (q.isEmpty()) {
@@ -3128,6 +3132,7 @@ private fun SearchContent(
                 .map { it.first }.joinToString("")
             SearchFound(channels, movies, series, order)
         }
+        LastSearch.pool = pool; LastSearch.q = q; LastSearch.found = found
     }
     val matches = found.channels
     // The search bar is a real text field: OK on it opens the TV keyboard, so voice search and
@@ -3257,6 +3262,9 @@ private fun SearchContent(
         }
     }
 }
+
+/** The last search's results, kept while a result plays, so the page comes back with them already there. */
+private object LastSearch { var pool: List<Channel>? = null; var q = ""; var found: SearchFound? = null }
 
 /** What a search found: live channels, films, and one title per series; [order] of the parts ("c", "m", "s"). */
 private class SearchFound(val channels: List<Channel>, val movies: List<Channel>, val series: List<Channel>, val order: String)
