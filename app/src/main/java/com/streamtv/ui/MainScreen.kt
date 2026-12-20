@@ -3276,7 +3276,21 @@ private fun SearchResults(
     val restoreIndex = remember(all, restoreKey) { if (restoreKey == null) -1 else all.indexOfFirst { it.key == restoreKey } }
     val restoreFocus = remember { FocusRequester() }
     RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
-    val gridState = rememberLazyGridState()
+    // Back from a result (owner, 20 Dec): the grid opens with that result's row in view, one row above it, so the
+    // focus can land on it; a result further down was never laid out, and the focus ended elsewhere.
+    val startIndex = remember(found, restoreKey) {
+        var at = 0
+        for (part in found.order) {
+            val list = when (part) { 'c' -> found.channels; 'm' -> found.movies; else -> found.series }
+            if (list.isEmpty()) continue
+            at += 1 // the part's heading
+            val i = list.indexOfFirst { it.key == restoreKey }
+            if (i >= 0) return@remember (at + i - if (part == 'c') 4 else 5).coerceAtLeast(0)
+            at += list.size
+        }
+        0
+    }
+    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = startIndex)
     var focusedKey by remember { mutableStateOf<String?>(null) }
     GlideToFocus(gridState, focusedKey, lastRowAtBottom = false)
     // Coming in sideways from the keyboard the focus lands on the row the glide keeps (the first row of results, or the
