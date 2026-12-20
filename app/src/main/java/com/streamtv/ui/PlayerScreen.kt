@@ -29,8 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -752,31 +750,29 @@ fun PlayerScreen(
         }
 
         if (showErrorCard) {
-            // Wide and short like a TV screen (16:9, owner, 18 Dec): the dinosaur on the start side, the words and the
-            // buttons beside it. Drawn at 64%, all of it together, so it is 40% of the screen's width (owner, 18 Dec).
-            Row(
-                Modifier.align(Alignment.Center).scale(.64f).width(600.dp).height(338.dp).clip(RoundedCornerShape(22.dp))
+            // A quiet glass card (owner, 20 Dec, option A of the pictures; the dinosaurs are gone): a drawn icon, one
+            // line, a quieter one, and the two buttons together in one frame.
+            Column(
+                Modifier.align(Alignment.Center).width(400.dp).clip(RoundedCornerShape(14.dp))
                     .background(ActivePalette.current.panel)
-                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(22.dp))
-                    .padding(horizontal = 24.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(14.dp))
+                    .padding(start = 28.dp, end = 28.dp, top = 28.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Gemini's dinosaurs (owner, 18 Dec): biting the cable when the TV is offline, puzzled at a snowy TV
-                // when the channel does not answer.
-                DinoPicture(offline, Modifier.width(240.dp).height(200.dp))
-                Spacer(Modifier.width(24.dp))
-                Column {
-                    Text(t(if (offline) "Oops! You're not connected" else "Oops! Channel not answering"), color = PlayerWhite,
-                        fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    // Its own direction from its words: in Arabic the full stop ends up on the left.
-                    Text(t(if (offline) "Back by itself once you're online." else "Try again, or watch the next one."), color = PlayerMuted, fontSize = 13.sp,
-                        style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
-                    Spacer(Modifier.height(22.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CardButton("Retry", Modifier.focusRequester(retryFocusRequester).width(140.dp).height(44.dp)) { autoRetries = 0; restart() }
-                        CardButton("Next channel", Modifier.width(140.dp).height(44.dp)) { onZap(1) }
-                    }
+                ErrorGlyph(offline, ActivePalette.current.accent)
+                Spacer(Modifier.height(12.dp))
+                Text(t(if (offline) "No internet connection" else "Channel not answering"), color = PlayerWhite,
+                    fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
+                Text(t(if (offline) "Back by itself once you're online." else "It may be off at the provider right now"),
+                    color = PlayerMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(20.dp))
+                Row(
+                    Modifier.clip(CircleShape).background(Color(0x14FFFFFF)).border(1.dp, Color(0x24FFFFFF), CircleShape).padding(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    CardButton("Retry", Modifier.focusRequester(retryFocusRequester).width(132.dp).height(40.dp), inFrame = true) { autoRetries = 0; restart() }
+                    CardButton("Next channel", Modifier.width(132.dp).height(40.dp), inFrame = true) { onZap(1) }
                 }
             }
         }
@@ -1184,13 +1180,14 @@ private fun ChannelListPage(items: List<Channel>, playing: Channel, takeFocus: B
 }
 
 @Composable
-private fun CardButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun CardButton(label: String, modifier: Modifier = Modifier, inFrame: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.04f else 1f, spring(stiffness = 430f), label = "cardButtonScale")
     Box(
         modifier.scale(scale).clip(CircleShape)
-            .background(if (focused) ActivePalette.current.lit else Color(0x29FFFFFF))
-            .border(1.dp, PlayerGlassBorder, CircleShape)
+            // Inside a frame (the error card) only the focused one is filled, as in the tab bar.
+            .background(if (focused) ActivePalette.current.lit else if (inFrame) Color.Transparent else Color(0x29FFFFFF))
+            .border(1.dp, if (inFrame) Color.Transparent else PlayerGlassBorder, CircleShape)
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 9.dp),
@@ -1469,6 +1466,24 @@ private fun GuideWheel(programs: List<EpgProgram>, focused: Int, reminded: Set<L
 }
 
 /** A small bell: a programme with a reminder, in the guide list and on the reminder card. */
+/** The error card's icon (owner, 20 Dec): a TV with a cross on its screen, or a crossed-out Wi-Fi when offline. */
+@Composable
+private fun ErrorGlyph(offline: Boolean, ink: Color) {
+    val glyph = remember(offline) {
+        PathParser().parsePathString(
+            if (offline) "M6 20a26 26 0 0 1 36 0M12.5 27a17 17 0 0 1 23 0M19 34a8 8 0 0 1 10 0M24 40h.01M8 8l32 32"
+            else "M10 13h28a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4zM18 6l6 7 6-7M17 43h14M20 22l8 8M28 22l-8 8"
+        ).toPath()
+    }
+    Canvas(Modifier.size(44.dp)) {
+        val k = size.minDimension / 48f
+        scale(k, k, pivot = Offset.Zero) {
+            drawPath(glyph, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f, cap = StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+    }
+}
+
 @Composable
 internal fun BellGlyph(ink: Color, size: androidx.compose.ui.unit.Dp = 19.dp) {
     // A rounded, filled bell with its clapper (drawn on a 24-unit square, then scaled).

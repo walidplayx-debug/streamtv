@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 20 Dec (111) — Owner (option A of the pictures, "as it is"): the player's error card is a quiet glass card (400 dp,
+  centred): a drawn TV with a cross (Wi-Fi crossed out when offline, `ErrorGlyph`), «Channel not answering» / «No internet
+  connection», a quieter line, Retry · Next channel together in one frame (`CardButton(inFrame)`). Dinosaurs removed.
 - 19 Dec (110) — Owner: Refresh in the playing playlist's row brings back the guide the playlist names (M3U first
   line or the Xtream account's) after it was removed in Settings, when no other guide is set (`takesPlaylistGuide`, tested).
 - 19 Dec (109) — Owner: the two help lines under the side panels (108) are dropped (they cut the last option); the
