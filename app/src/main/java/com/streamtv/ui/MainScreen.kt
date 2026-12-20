@@ -98,7 +98,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.Offset
@@ -3051,13 +3050,9 @@ private object OptionsMark { var key by mutableStateOf<String?>(null) }
 /** The tile colours the viewer chose, by channel key; read by every tile (owner, 15 Dec). */
 private object TileStyles { var map by mutableStateOf<Map<String, String>>(emptyMap()) }
 
-/**
- * A favourite's mark: a star cut into the tile itself (owner, 20 Dec, from a picture he chose). Nothing is drawn outside
- * its outline: its floor is whatever it is cut into (the tile, or the logo under it), a little darker; the upper walls
- * are in shade and the lower ones catch the light. It used to be a see-through white star, carved only on light tiles.
- */
+/** A favourite's mark: a star engraved into the tile itself, nothing laid over it. */
 @Composable
-private fun FavoriteStar(modifier: Modifier = Modifier) {
+private fun FavoriteStar(modifier: Modifier = Modifier, onLight: Boolean = false, deep: Boolean = false) {
     Canvas(modifier) {
         val cx = size.width / 2f
         val cy = size.height / 2f + size.height * .04f
@@ -3072,18 +3067,11 @@ private fun FavoriteStar(modifier: Modifier = Modifier) {
             }
             close()
         }
-        // Everything outside a star moved by (dx, dy): inside the cut, a band along the walls facing away from the move.
-        fun wall(dx: Float, dy: Float) = Path().apply {
-            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
-            addRect(androidx.compose.ui.geometry.Rect(-size.width, -size.height, size.width * 2, size.height * 2))
-            addPath(star(dx, dy))
-        }
         val lip = 1.dp.toPx()
-        clipPath(star(0f, 0f)) {
-            drawRect(Color.Black.copy(alpha = .16f), topLeft = Offset(-size.width, -size.height), size = size * 3f) // the floor
-            drawPath(wall(lip * .6f, lip * 1.1f), Color.Black.copy(alpha = .5f))   // shade under the upper walls
-            drawPath(wall(-lip * .4f, -lip * .8f), Color.White.copy(alpha = .38f)) // light on the lower walls
-        }
+        drawPath(star(lip, lip), Color.White.copy(alpha = if (onLight) .9f else .22f)) // the lower lip catches the light
+        drawPath(star(-lip, -lip), Color.Black.copy(alpha = .35f))                   // the upper lip is in shade
+        // The cut itself, a shade of the surface it is cut into.
+        drawPath(star(0f, 0f), if (onLight) Color.Black.copy(alpha = if (deep) .45f else .16f) else Color.White.copy(alpha = if (deep) .75f else .28f))
     }
 }
 
