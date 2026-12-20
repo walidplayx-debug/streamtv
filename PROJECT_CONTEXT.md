@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 20 Dec (112) — Owner's batch of three: (1) Back from a search result: the results grid opens with that result's row
+  in view (a row above it), so the focus lands on it again (it was never laid out further down); (2) the player's error
+  card is Gemini's look the owner sent: the channel's number (mint) | name in a small frame, «Couldn't play the channel» /
+  «No internet» (18 sp, white 86%, smaller and less white on purpose), Retry + Next channel, or Retry + Network settings
+  offline (Wi-Fi settings, the TV's settings if missing); the icon and the second line are gone; (3) the favourite star is
+  cut into the tile: its floor is the tile (or logo) under it a little darker, shade on the upper walls, light on the lower,
+  nothing outside its outline (was a see-through white star). Not yet seen on the TV.
 - 20 Dec (111) — Owner (option A of the pictures, "as it is"): the player's error card is a quiet glass card (400 dp,
   centred): a drawn TV with a cross (Wi-Fi crossed out when offline, `ErrorGlyph`), «Channel not answering» / «No internet
   connection», a quieter line, Retry · Next channel together in one frame (`CardButton(inFrame)`). Dinosaurs removed.

@@ -750,29 +750,41 @@ fun PlayerScreen(
         }
 
         if (showErrorCard) {
-            // A quiet glass card (owner, 20 Dec, option A of the pictures; the dinosaurs are gone): a drawn icon, one
-            // line, a quieter one, and the two buttons together in one frame.
+            // The owner's card from Gemini's pictures (20 Dec): the channel's number and name in a small frame, one
+            // line a little smaller and less white than before, and two buttons together in one frame. Offline,
+            // the second button opens the TV's network settings.
+            val language = LocalAppLanguage.current
             Column(
-                Modifier.align(Alignment.Center).width(400.dp).clip(RoundedCornerShape(14.dp))
+                Modifier.align(Alignment.Center).width(480.dp).clip(RoundedCornerShape(16.dp))
                     .background(ActivePalette.current.panel)
-                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(14.dp))
-                    .padding(start = 28.dp, end = 28.dp, top = 28.dp, bottom = 24.dp),
+                    .border(1.dp, PlayerGlassBorder, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 28.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                ErrorGlyph(offline, ActivePalette.current.accent)
-                Spacer(Modifier.height(12.dp))
-                Text(t(if (offline) "No internet connection" else "Channel not answering"), color = PlayerWhite,
-                    fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(6.dp))
-                Text(t(if (offline) "Back by itself once you're online." else "It may be off at the provider right now"),
-                    color = PlayerMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(20.dp))
+                Row(
+                    Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x10FFFFFF)).border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text((currentChannelIndex + 1).toString(), color = ActivePalette.current.number, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Box(Modifier.padding(horizontal = 9.dp).width(1.dp).height(13.dp).background(PlayerWhite.copy(alpha = .2f)))
+                    Text(channelDisplayName(tidyName(channel.name, language)), color = PlayerWhite.copy(alpha = .9f), fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(t(if (offline) "No internet" else "Couldn't play the channel"), color = PlayerWhite.copy(alpha = .86f),
+                    fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(18.dp))
                 Row(
                     Modifier.clip(CircleShape).background(Color(0x14FFFFFF)).border(1.dp, Color(0x24FFFFFF), CircleShape).padding(5.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    CardButton("Retry", Modifier.focusRequester(retryFocusRequester).width(132.dp).height(40.dp), inFrame = true) { autoRetries = 0; restart() }
-                    CardButton("Next channel", Modifier.width(132.dp).height(40.dp), inFrame = true) { onZap(1) }
+                    CardButton("Retry", Modifier.focusRequester(retryFocusRequester).width(140.dp).height(40.dp)) { autoRetries = 0; restart() }
+                    if (offline) CardButton("Network settings", Modifier.width(140.dp).height(40.dp)) {
+                        runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
+                            .onFailure { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) } }
+                    }
+                    else CardButton("Next channel", Modifier.width(140.dp).height(40.dp)) { onZap(1) }
                 }
             }
         }
@@ -1466,24 +1478,6 @@ private fun GuideWheel(programs: List<EpgProgram>, focused: Int, reminded: Set<L
 }
 
 /** A small bell: a programme with a reminder, in the guide list and on the reminder card. */
-/** The error card's icon (owner, 20 Dec): a TV with a cross on its screen, or a crossed-out Wi-Fi when offline. */
-@Composable
-private fun ErrorGlyph(offline: Boolean, ink: Color) {
-    val glyph = remember(offline) {
-        PathParser().parsePathString(
-            if (offline) "M6 20a26 26 0 0 1 36 0M12.5 27a17 17 0 0 1 23 0M19 34a8 8 0 0 1 10 0M24 40h.01M8 8l32 32"
-            else "M10 13h28a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4zM18 6l6 7 6-7M17 43h14M20 22l8 8M28 22l-8 8"
-        ).toPath()
-    }
-    Canvas(Modifier.size(44.dp)) {
-        val k = size.minDimension / 48f
-        scale(k, k, pivot = Offset.Zero) {
-            drawPath(glyph, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f, cap = StrokeCap.Round,
-                join = androidx.compose.ui.graphics.StrokeJoin.Round))
-        }
-    }
-}
-
 @Composable
 internal fun BellGlyph(ink: Color, size: androidx.compose.ui.unit.Dp = 19.dp) {
     // A rounded, filled bell with its clapper (drawn on a 24-unit square, then scaled).
