@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 22 Dec (117) — (1) Opening a locked channel from its tile (Live TV, Search) asks the PIN in the side panel, like locking
+  one, not on a card over the tiles; left without the PIN, the focus goes back to the tile. Several at once (lock, hide)
+  and locked films keep the card. CH+/CH− still skip locked channels (owner asked, kept). (2) Sleep timer is a **wristwatch**
+  (`SleepWatch`, the owner's own idea, picture "هـ"): the minutes left in the watch in mint, the choices (Off, 15, 30, 45, 60,
+  90, 120, 180) on its strap, which slides with Left / Right (280 ms); «Stops at 23:00» under it; the grey rim lights up
+  in focus. The strap widens toward its ends: he tried the other ways (narrowing, straight) and kept this one. The line
+  (`SleepTimeline`) and its Off button are gone. Not yet seen on the TV.
 - 21 Dec (116) — Owner's batch: (1) Select several: two quiet centred lines at the bottom of its panel («Select several
   channels at once.» / «Press OK to select, then choose an action.»), no frame; (2) after a PIN the focus goes back where
   it was asked from: `CardUp` marks the PIN card (its own window) and `RestoreFocus` waits until it is gone (a request made
@@ -742,7 +749,7 @@ each section in the panel shows its value at its end (Playlist "tva", TV guide "
 inside as full-width rounded rows. **Green focus, never blue.** Only our existing options (none of Gemini's invented ones:
 age restriction, auto update, update interval, lock adult content). The card sits **closer to the panel** and is
 **exactly as tall as it** (top and bottom level). Not yet asked: the small subtitle under the title and the
-"Press OK…" footer (they explain the obvious; leave them out unless he wants them), whether Sleep timer becomes a list.
+"Press OK…" footer (they explain the obvious; leave them out unless he wants them).
 Show him a picture before building.
 
 Latest push: 8 Dec (34). The night of 8 Dec ended with the big-data test (`stv-big-test.m3u`, ~300k entries, sent from

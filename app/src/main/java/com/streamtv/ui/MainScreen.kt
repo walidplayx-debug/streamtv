@@ -99,6 +99,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.Offset
@@ -3674,7 +3676,7 @@ private fun SettingsContent(
                 }
                 // For tonight only: playback stops at the chosen time, with a warning a minute before.
                 "Sleep timer" -> {
-                    SleepTimeline(state.sleepAt) { model.setSleepTimer(it) }
+                    SleepWatch(state.sleepAt) { model.setSleepTimer(it) }
                 }
                 // A list of rows now (owner, 9 Dec, Gemini's look; the wheel is gone): the ring marks the chosen language.
                 "Language" -> {
@@ -4004,50 +4006,136 @@ internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Colo
     }
 }
 
+/** The sleep timer's choices, in minutes; 0 is off. */
+internal val SleepSteps = listOf(0, 15, 30, 45, 60, 90, 120, 180)
+
+/** The choice a timer with [left] minutes to go stands on: the shortest one that still covers it. */
+internal fun sleepStep(left: Int): Int = SleepSteps.indexOfFirst { it >= left }.let { if (it < 0) SleepSteps.lastIndex else it }
+
 /**
- * The sleep timer as a line from now to three hours, like a film's bar: Left / Right move the end
- * a quarter of an hour; the time it stops at is written above. Off sets it back to nothing.
+ * The sleep timer as a wristwatch (owner, 22 Dec, his own idea, picture "هـ"): the minutes left in the watch, the other
+ * choices on its strap. Left / Right slide the strap, and the next number comes into the watch; the time it stops at is
+ * under it. The chosen number is green, "Off" white; the grey rim lights up while the remote is on it.
  */
 @Composable
-private fun SleepTimeline(sleepAt: Long, onSet: (Int) -> Unit) {
+private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
     val left = if (sleepAt > 0) ((sleepAt - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceIn(0, 180) else 0
+    val step = sleepStep(left)
     var focused by remember { mutableStateOf(false) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val mint = ActivePalette.current.number
-    Column(Modifier.padding(horizontal = 14.dp)) {
-        Text(if (sleepAt > 0) t("Stops at") + " " + SimpleDateFormat("HH:mm", Locale.US).format(Date(sleepAt)) else t("Off"),
-            color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(if (sleepAt > 0) "$left ${t("min")}" else " ", color = Muted, fontSize = 15.sp, maxLines = 1)
-        Spacer(Modifier.height(18.dp))
-        Canvas(
-            Modifier.fillMaxWidth().height(28.dp)
+    // More minutes: onward in the reading direction.
+    val onward = if (rtl) -1f else 1f
+    val colours = ActivePalette.current
+    // Read only while drawing, so a slide redraws the watch and nothing else.
+    val at = animateFloatAsState(step.toFloat(), tween(280, easing = androidx.compose.animation.core.LinearOutSlowInEasing), label = "sleepWatch")
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(24)
+    val off = t("Off")
+    val minutes = t("minutes")
+    fun words(text: String, size: Int) = measurer.measure(text,
+        androidx.compose.ui.text.TextStyle(fontSize = size.sp, fontWeight = FontWeight.Bold, fontFamily = StvFont), maxLines = 1, softWrap = false)
+    val strapWords = remember(off, measurer) { SleepSteps.map { words(if (it == 0) off else "$it", if (it == 0) 21 else 40) } }
+    // The watch shows what is really left (43 of 45); the strap keeps the choices.
+    val faceWords = remember(off, left, measurer) {
+        SleepSteps.mapIndexed { i, m -> words(if (m == 0) off else "${if (i == step) left else m}", if (m == 0) 38 else 76) }
+    }
+    val unit = remember(minutes, measurer) { words(minutes, 18) }
+
+    /** [text] with its middle at [centre], made smaller when it is wider than [room]. */
+    fun androidx.compose.ui.graphics.drawscope.DrawScope.word(
+        text: androidx.compose.ui.text.TextLayoutResult, centre: Offset, room: Float, colour: Color, alpha: Float = 1f, zoom: Float = 1f
+    ) {
+        val fit = zoom * minOf(1f, room / text.size.width)
+        withTransform({ translate(centre.x, centre.y); scale(fit, fit, Offset.Zero) }) {
+            drawText(text, colour, Offset(-text.size.width / 2f, -text.size.height / 2f), alpha)
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().padding(top = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.fillMaxWidth().height(184.dp)
                 .onFocusChanged { focused = it.isFocused }.focusable()
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    val forward = when (event.key) { Key.DirectionRight -> !rtl; Key.DirectionLeft -> rtl; else -> return@onPreviewKeyEvent false }
-                    // Already at Now: toward the side list goes back to it (owner, 7 Dec: the line kept the key).
-                    if (!forward && left == 0) return@onPreviewKeyEvent false
-                    onSet((if (forward) (left / 15 + 1) * 15 else ((left + 14) / 15 - 1) * 15).coerceIn(0, 180))
+                    val more = when (event.key) { Key.DirectionRight -> !rtl; Key.DirectionLeft -> rtl; else -> return@onPreviewKeyEvent false }
+                    // Off already: toward the side list goes back to it (owner, 7 Dec: the line kept the key).
+                    if (!more && step == 0) return@onPreviewKeyEvent false
+                    val next = (if (more) step + 1 else step - 1).coerceAtMost(SleepSteps.lastIndex)
+                    if (next != step) onSet(SleepSteps[next])
                     true
                 }
         ) {
-            val y = size.height / 2f
-            val track = 4.dp.toPx()
-            val at = size.width * (left / 180f)
-            val x = if (rtl) size.width - at else at
-            val start = if (rtl) size.width else 0f
-            drawLine(Color.White.copy(alpha = .14f), Offset(0f, y), Offset(size.width, y), track, androidx.compose.ui.graphics.StrokeCap.Round)
-            if (left > 0) drawLine(mint, Offset(start, y), Offset(x, y), track, androidx.compose.ui.graphics.StrokeCap.Round)
-            val r = (if (focused) 12 else 10).dp.toPx()
-            drawCircle(Color.White, r, Offset(x.coerceIn(r, size.width - r), y))
-            if (focused) drawCircle(mint, r + 2.dp.toPx(), Offset(x.coerceIn(r, size.width - r), y), style = Stroke(3.dp.toPx()))
+            // The strap, fading out at both ends (a layer of its own, so the fade takes the numbers with it).
+            Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val near = 51.dp.toPx()  // half its height beside the watch
+                val far = 71.dp.toPx()   // and at its ends
+                val flat = cx - 84.dp.toPx()
+                val strap = Path().apply {
+                    moveTo(0f, cy - far)
+                    cubicTo(flat * .35f, cy - near - 4.dp.toPx(), flat * .65f, cy - near, flat, cy - near)
+                    lineTo(size.width - flat, cy - near)
+                    cubicTo(size.width - flat * .65f, cy - near, size.width - flat * .35f, cy - near - 4.dp.toPx(), size.width, cy - far)
+                    lineTo(size.width, cy + far)
+                    cubicTo(size.width - flat * .35f, cy + near + 4.dp.toPx(), size.width - flat * .65f, cy + near, size.width - flat, cy + near)
+                    lineTo(flat, cy + near)
+                    cubicTo(flat * .65f, cy + near, flat * .35f, cy + near + 4.dp.toPx(), 0f, cy + far)
+                    close()
+                }
+                drawPath(strap, Brush.verticalGradient(listOf(colours.tileFocused.first(), colours.tile.last()), cy - far, cy + far))
+                drawPath(strap, Color.White.copy(alpha = .16f), style = Stroke(1.dp.toPx()))
+                // The first number beside the watch, the ones after it closer together.
+                fun place(d: Float): Float {
+                    val a = kotlin.math.abs(d)
+                    val x = if (a <= 1f) 148.dp.toPx() * a else 148.dp.toPx() + 80.dp.toPx() * (a - 1f)
+                    return cx + onward * (if (d < 0) -x else x)
+                }
+                strapWords.forEachIndexed { i, text ->
+                    val d = i - at.value
+                    val a = kotlin.math.abs(d)
+                    // Under the watch, or past the end of the strap.
+                    if (a < .4f || a > 2.7f) return@forEachIndexed
+                    val beyond = (a - 1f).coerceAtLeast(0f)
+                    word(text, Offset(place(d), cy), 62.dp.toPx(), White, (.88f - .42f * beyond).coerceAtLeast(0f), 1f - .27f * beyond)
+                }
+                for (i in 0 until SleepSteps.lastIndex) {
+                    val d = i + .5f - at.value
+                    if (kotlin.math.abs(d) < 1f || kotlin.math.abs(d) > 2.4f) continue
+                    drawLine(Color.White.copy(alpha = .16f), Offset(place(d), cy - 9.dp.toPx()), Offset(place(d), cy + 9.dp.toPx()),
+                        3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                drawRect(Brush.horizontalGradient(0f to Color.Transparent, .24f to Color.Black, .76f to Color.Black, 1f to Color.Transparent),
+                    blendMode = BlendMode.DstIn)
+            }
+            // The watch over it.
+            Canvas(Modifier.align(Alignment.Center).size(180.dp)) {
+                fun block(inset: Dp, corner: Dp, brush: Brush) = drawRoundRect(brush, Offset(inset.toPx(), inset.toPx()),
+                    Size(size.width - 2 * inset.toPx(), size.height - 2 * inset.toPx()), androidx.compose.ui.geometry.CornerRadius(corner.toPx()))
+                fun grey(share: Float) = androidx.compose.ui.graphics.lerp(colours.ink, colours.accent, share)
+                block(0.dp, 49.dp, Brush.verticalGradient(if (focused) listOf(grey(1f), grey(.62f)) else listOf(grey(.5f), grey(.22f))))
+                block(3.dp, 46.dp, SolidColor(colours.tile.last()))
+                block(8.dp, 41.dp, SolidColor(colours.ink))
+                clipRect(12.dp.toPx(), 0f, size.width - 12.dp.toPx(), size.height) {
+                    faceWords.forEachIndexed { i, text ->
+                        val d = i - at.value
+                        if (kotlin.math.abs(d) >= 1f) return@forEachIndexed
+                        val x = size.width / 2f + onward * d * size.width * .93f
+                        if (i == 0) word(text, Offset(x, size.height / 2f), 136.dp.toPx(), White)
+                        else {
+                            word(text, Offset(x, size.height / 2f - 10.dp.toPx()), 144.dp.toPx(), colours.number)
+                            word(unit, Offset(x, size.height / 2f + 42.dp.toPx()), 120.dp.toPx(), Muted)
+                        }
+                    }
+                }
+            }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            for (m in 0..180 step 30) Text(if (m == 0) t("Now") else "$m", color = Muted, fontSize = 13.sp)
-        }
-        Spacer(Modifier.height(22.dp))
-        Row(Modifier.width(180.dp)) {
-            FocusPill("Off", false, Modifier.weight(1f)) { onSet(0) }
+        // Its place is kept when off, so the watch does not move.
+        Row(Modifier.padding(top = 20.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (sleepAt > 0) {
+                Text(t("Stops at"), color = Muted, fontSize = 18.sp, maxLines = 1)
+                Spacer(Modifier.width(12.dp))
+                Text(SimpleDateFormat("HH:mm", Locale.US).format(Date(sleepAt)), color = White, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
         }
     }
 }
