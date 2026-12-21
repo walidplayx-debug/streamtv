@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -156,6 +157,13 @@ private suspend fun FocusRequester.focusWhenReady() {
  * position, so only the face changes. A PIN asked for on its own (a locked channel, removing a
  * playlist, changing the PIN) opens the card already showing its back.
  */
+/**
+ * True while the card (its own window) is on screen. The focus is sent back to a tile only once it has gone: sent
+ * while the PIN was being typed, it was turned down, and after the card nothing had the focus, so the next press
+ * started from the top (owner, 21 Dec: after a PIN the focus vanished and went up).
+ */
+object CardUp { var shown by mutableStateOf(false) }
+
 @Composable
 fun FlipCardDialog(
     /** Over the playing video: on the side of the screen, with nothing dimmed. */
@@ -179,6 +187,7 @@ fun FlipCardDialog(
     number: NumberAsk? = null
 ) {
     val hasFront = options != null || menu != null
+    DisposableEffect(Unit) { CardUp.shown = true; onDispose { CardUp.shown = false } }
     // The dialog's own window does not take the app's right-to-left direction, so it is read out here.
     val appRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {

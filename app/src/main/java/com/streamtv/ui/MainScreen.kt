@@ -21,6 +21,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import androidx.compose.animation.core.animateFloatAsState
@@ -411,6 +412,11 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     LaunchedEffect(pinDone) { if (pinDone) { delay(1500); pinDone = false } }
     val settingsPin = if (!state.playing && state.tab == "Settings" && cardChannel == null && prompt != null) PanelPinAsk(pinFace(prompt, state.pinError),
         onSubmit = { code -> val last = prompt.changing && prompt.purpose == "repeat"; if (model.submitPin(code) && last) pinDone = true }, onCancel = model::cancelPin) else null
+    // A PIN card asked for from a tile (a locked channel): once it closes and nothing plays, the focus goes back to
+    // that tile (owner, 21 Dec: it vanished and went up).
+    val pinTile = remember { arrayOfNulls<String>(1) }
+    if (prompt != null && cardChannel == null && panelPin == null && settingsPin == null) pinTile[0] = prompt.channel?.key
+    else if (prompt == null && pinTile[0] != null) { val key = pinTile[0]; pinTile[0] = null; SideEffect { if (!state.playing) returnKey = backTo(key) } }
     if ((cardChannel != null && !inPanel) || (prompt != null && panelPin == null && settingsPin == null) || question != null || numberAsk != null) {
         FlipCardDialog(
             atEnd = state.playing,
@@ -2569,6 +2575,8 @@ private fun Modifier.wholeRows(state: LazyListState): Modifier = drawWithContent
 private fun RestoreFocus(restoreKey: String?, found: Boolean, target: FocusRequester, onRestored: () -> Unit, landed: () -> Boolean = { true }) {
     LaunchedEffect(restoreKey) {
         if (restoreKey == null) return@LaunchedEffect
+        // Not while the PIN card is up: its own window takes the request, and the focus was lost when it closed.
+        snapshotFlow { CardUp.shown }.first { !it }
         if (found) {
             // Asked again until the tile really has the focus: while the side panel's options still hold it
             // (they let no focus out while open), a request is quietly turned down (owner, 8 Dec: it ended on the tabs).
@@ -3450,6 +3458,9 @@ private fun SettingsContent(
             // One frame: a page that moves the focus itself (the hidden channels shown) does it after this.
             withFrameNanos { }
             runCatching { if (askedFromPage[0]) pageFocus.requestFocus() else rows.getValue(section).requestFocus() }
+            // Once the panel has swapped back, again if the page did not get it (owner, 21 Dec: the focus went up).
+            delay(360)
+            if (askedFromPage[0] && !pageOpen) runCatching { pageFocus.requestFocus() }
         }
     }
     Row(Modifier.fillMaxSize()) {

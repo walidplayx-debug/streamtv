@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 21 Dec (116) — Owner's batch: (1) Select several: two quiet centred lines at the bottom of its panel («Select several
+  channels at once.» / «Press OK to select, then choose an action.»), no frame; (2) after a PIN the focus goes back where
+  it was asked from: `CardUp` marks the PIN card (its own window) and `RestoreFocus` waits until it is gone (a request made
+  while it was up was lost, then the next press started at the tabs); a locked channel's PIN card left without playing
+  sends the focus back to its tile; Settings asks again once the panel has swapped back; (3) Live TV › Favourites is built
+  once per change (`favoriteList`), not on every redraw: a new list each time made the grid recount its tiles at every
+  step (heavy) and could lose the focus. Not yet seen on the TV.
 - 21 Dec (115) — Error card buttons (owner, option 4 of the pictures + the sliding video): both the same width in one
   frame across the card; only the focused one is green, and the green slides between them (280 ms) like the tab square.
 - 21 Dec (114) — Player error card back to the one from before the dinosaurs (owner): «Can't play this channel», the
