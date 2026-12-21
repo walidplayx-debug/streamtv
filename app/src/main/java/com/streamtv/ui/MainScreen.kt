@@ -932,8 +932,13 @@ private fun LiveContent(
     }
     val query = if (stillValid) chosen else if (hasFavorites) "__favorites" else if (noAll) sections.firstOrNull()?.token ?: "__favorites" else "__all"
     val section = sections.firstOrNull { it.token.equals(query, true) }
+    // Favourites built once per change, not on every redraw: a new list each time made the grid recount its tiles
+    // at every step, heavy on a TV, and the focus could get lost (owner, 21 Dec).
+    val favoriteList = remember(live, state.favorites, state.favoriteOrder) {
+        live.filter { state.favorites.hasFavorite(it) }.inFavoriteOrder(state.favoriteOrder)
+    }
     val filtered = when (query) {
-        "__favorites" -> live.filter { state.favorites.hasFavorite(it) }.inFavoriteOrder(state.favoriteOrder)
+        "__favorites" -> favoriteList
         "__all" -> live
         else -> section?.channels ?: live
     }
@@ -1127,7 +1132,7 @@ private fun LiveContent(
                 contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = if (moving != null || movingRegion != null) 64.dp else 6.dp)) {
                 if (!drilled) {
                     // Favorites keeps its size in every mode: the slim rows shrank its green indicator (owner, 11 Dec).
-                    item(key = "__favorites") { FocusRow("Favorites", live.count { state.favorites.hasFavorite(it) }.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
+                    item(key = "__favorites") { FocusRow("Favorites", favoriteList.size.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
                 }
                 if (!drilled && !noAll) item(key = "__all") { FocusRow("All channels", live.size.toString(), query == "__all", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__all" }.then(if (query == "__all") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__all") } }
                 // The list's order ("By country", "By language"…), always shown: it says how the list is sorted.
