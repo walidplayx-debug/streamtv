@@ -403,19 +403,20 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     }
     // Back, or the options left alone: the list again, and the focus back on the tile.
     val closeOptions: () -> Unit = { returnKey = backTo(optionsFor?.key); optionsFor = null }
-    // A PIN asked for from the options in the side panel is typed in the panel too (owner, 7 Dec).
-    val panelPin = if (inPanel && cardChannel != null && prompt != null) PanelPinAsk(pinFace(prompt, state.pinError),
-        onSubmit = { code -> if (model.submitPin(code)) closeCard = true }, onCancel = model::cancelPin) else null
+    // A PIN asked for from the options in the side panel is typed in the panel too (owner, 7 Dec), and so is the one
+    // that opens a locked channel from its tile (owner, 21 Dec: it was a card over the tiles).
+    val panelPin = if (inPanel && prompt != null && (cardChannel != null || prompt.purpose == "open")) PanelPinAsk(pinFace(prompt, state.pinError),
+        onSubmit = { code -> if (model.submitPin(code) && cardChannel != null) closeCard = true }, onCancel = model::cancelPin) else null
     // In Settings too the PIN is typed in the side panel, in place of the sections (owner, 19 Dec).
     // A new PIN kept: a tick in the panel for a moment (owner, 19 Dec: one did not know it was done).
     var pinDone by remember { mutableStateOf(false) }
     LaunchedEffect(pinDone) { if (pinDone) { delay(1500); pinDone = false } }
     val settingsPin = if (!state.playing && state.tab == "Settings" && cardChannel == null && prompt != null) PanelPinAsk(pinFace(prompt, state.pinError),
         onSubmit = { code -> val last = prompt.changing && prompt.purpose == "repeat"; if (model.submitPin(code) && last) pinDone = true }, onCancel = model::cancelPin) else null
-    // A PIN card asked for from a tile (a locked channel): once it closes and nothing plays, the focus goes back to
+    // A PIN asked for from a tile (a locked channel): once it closes and nothing plays, the focus goes back to
     // that tile (owner, 21 Dec: it vanished and went up).
     val pinTile = remember { arrayOfNulls<String>(1) }
-    if (prompt != null && cardChannel == null && panelPin == null && settingsPin == null) pinTile[0] = prompt.channel?.key
+    if (prompt != null && cardChannel == null && settingsPin == null) pinTile[0] = prompt.channel?.key
     else if (prompt == null && pinTile[0] != null) { val key = pinTile[0]; pinTile[0] = null; SideEffect { if (!state.playing) returnKey = backTo(key) } }
     if ((cardChannel != null && !inPanel) || (prompt != null && panelPin == null && settingsPin == null) || question != null || numberAsk != null) {
         FlipCardDialog(
@@ -441,7 +442,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                     val list = NumberJump.list
                     if (n in 1..list.size) {
                         numberAsk = null; optionsFor = null
-                        returnKey = list[n - 1].key
+                        // A locked one asks its PIN in the panel first: the focus stays there.
+                        if (list[n - 1].key !in state.locked) returnKey = list[n - 1].key
                         model.select(list[n - 1], list, NumberJump.title)
                     } else numberError = "No channel with this number"
                 }, onCancel = { numberAsk = null })
@@ -3296,7 +3298,9 @@ private fun SearchResults(
     val all = remember(found) { found.channels + found.movies + found.series }
     val restoreIndex = remember(all, restoreKey) { if (restoreKey == null) -1 else all.indexOfFirst { it.key == restoreKey } }
     val restoreFocus = remember { FocusRequester() }
-    RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
+    // Asked again until the result has the focus, as on Live TV: the panel's PIN lets none out while it is there.
+    val restoredIn = remember { booleanArrayOf(false) }
+    RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored) { restoredIn[0] }
     // Back from a result (owner, 20 Dec): the grid opens with that result's row in view, one row above it, so the
     // focus can land on it; a result further down was never laid out, and the focus ended elsewhere.
     val startIndex = remember(found, restoreKey) {
@@ -3345,7 +3349,7 @@ private fun SearchResults(
             }
             // The grid glides to the focused item by its key in the grid ("c:", "m:", "s:" + the channel's key).
             fun Modifier.tracked(channel: Channel, part: String) = focusRequester(requesters.getOrPut(part + channel.key) { FocusRequester() })
-                .then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus) else Modifier)
+                .then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier)
                 .onFocusChanged { if (it.hasFocus) focusedKey = part + channel.key }
             for (part in found.order) when (part) {
             'c' -> if (found.channels.isNotEmpty()) {
