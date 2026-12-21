@@ -3676,7 +3676,8 @@ private fun SettingsContent(
                 }
                 // For tonight only: playback stops at the chosen time, with a warning a minute before.
                 "Sleep timer" -> {
-                    SleepWatch(state.sleepAt) { model.setSleepTimer(it) }
+                    // The page's whole height, so the watch sits in the middle of the card.
+                    SleepWatch(state.sleepAt, Modifier.weight(1f), onDone = { runCatching { rows.getValue(section).requestFocus() } }) { model.setSleepTimer(it) }
                 }
                 // A list of rows now (owner, 9 Dec, Gemini's look; the wheel is gone): the ring marks the chosen language.
                 "Language" -> {
@@ -4018,13 +4019,18 @@ internal fun sleepStep(left: Int): Int = SleepSteps.indexOfFirst { it >= left }.
 /**
  * The sleep timer as a wristwatch (owner, 22 Dec, his own idea, picture "هـ"): the minutes left in the watch, the other
  * choices on its strap. Left / Right slide the strap, and the next number comes into the watch; the time it stops at is
- * under it. The chosen number is green, "Off" white; the grey rim lights up while the remote is on it.
+ * under it. The chosen number is green, "Off" white; the grey rim lights up while the remote is on it. A choice counts at
+ * once; OK presses the watch in a little, then goes back to the list ([onDone]), as Back does.
  */
 @Composable
-private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
+private fun SleepWatch(sleepAt: Long, modifier: Modifier, onDone: () -> Unit, onSet: (Int) -> Unit) {
     val left = if (sleepAt > 0) ((sleepAt - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceIn(0, 180) else 0
     val step = sleepStep(left)
     var focused by remember { mutableStateOf(false) }
+    // The watch's size: 1 at rest, a touch smaller while OK is down (owner, 22 Dec: the feel of a press).
+    val press = remember { Animatable(1f) }
+    val pressScope = rememberCoroutineScope()
+    val okDown = remember { booleanArrayOf(false) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // More minutes: onward in the reading direction.
     val onward = if (rtl) -1f else 1f
@@ -4052,11 +4058,22 @@ private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxWidth().padding(top = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    // The page keeps 14 dp free at its end for a scroll bar: the same at the start, so the watch is in the card's middle.
+    Box(modifier.fillMaxWidth().padding(start = 14.dp)) {
         Box(
-            Modifier.fillMaxWidth().height(184.dp)
+            Modifier.align(Alignment.Center).fillMaxWidth().height(184.dp)
                 .onFocusChanged { focused = it.isFocused }.focusable()
                 .onPreviewKeyEvent { event ->
+                    if (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect) {
+                        if (event.type == KeyEventType.KeyDown) {
+                            if (!okDown[0]) { okDown[0] = true; pressScope.launch { press.animateTo(.94f, tween(80)) } }
+                        } else if (okDown[0]) {
+                            // Leaves once OK is let go: the list's row would take the release as a press of its own.
+                            okDown[0] = false
+                            pressScope.launch { press.animateTo(.94f, tween(60)); press.animateTo(1f, tween(130)); onDone() }
+                        }
+                        return@onPreviewKeyEvent true
+                    }
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val more = when (event.key) { Key.DirectionRight -> !rtl; Key.DirectionLeft -> rtl; else -> return@onPreviewKeyEvent false }
                     // Off already: toward the side list goes back to it (owner, 7 Dec: the line kept the key).
@@ -4110,7 +4127,7 @@ private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
                     blendMode = BlendMode.DstIn)
             }
             // The watch over it.
-            Canvas(Modifier.align(Alignment.Center).size(180.dp)) {
+            Canvas(Modifier.align(Alignment.Center).size(180.dp).graphicsLayer { scaleX = press.value; scaleY = press.value }) {
                 fun block(inset: Dp, corner: Dp, brush: Brush) = drawRoundRect(brush, Offset(inset.toPx(), inset.toPx()),
                     Size(size.width - 2 * inset.toPx(), size.height - 2 * inset.toPx()), androidx.compose.ui.geometry.CornerRadius(corner.toPx()))
                 block(0.dp, 49.dp, Brush.verticalGradient(if (focused) WatchRimFocused else WatchRim))
@@ -4130,14 +4147,16 @@ private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
                 }
             }
         }
-        // Its place is kept when off, so the watch does not move.
-        Row(Modifier.padding(top = 20.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (sleepAt > 0) {
+        // Under the watch, which stays in the middle with it or without it.
+        if (sleepAt > 0) {
+            Row(Modifier.align(Alignment.Center).offset(y = 122.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t("Stops at"), color = Muted, fontSize = 18.sp, maxLines = 1)
                 Spacer(Modifier.width(12.dp))
                 Text(SimpleDateFormat("HH:mm", Locale.US).format(Date(sleepAt)), color = White, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
+        // One quiet line at the bottom, like Select several's (owner, 22 Dec).
+        Text(t("OK or Back to confirm"), Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp), color = Muted.copy(alpha = .7f), fontSize = 13.sp, maxLines = 1)
     }
 }
 

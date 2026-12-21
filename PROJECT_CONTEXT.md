@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 22 Dec (119) — Sleep timer, after the owner saw it on the TV (he liked it): the watch and its strap sit in the exact middle
+  of the card, with or without «Stops at» under them; one quiet line at the bottom, «OK or Back to confirm»; OK presses the
+  watch in a touch (to 94% and back, ~200 ms) and goes back to the list. A choice still counts at once.
 - 22 Dec (118) — Sleep timer off reads "OFF" in every language, in the watch and beside its name in Settings (owner's
   idea; the only untranslated word: the translations are long and, in French, Spanish and Portuguese, plural).
 - 22 Dec (117) — (1) Opening a locked channel from its tile (Live TV, Search) asks the PIN in the side panel, like locking
