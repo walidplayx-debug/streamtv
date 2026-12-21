@@ -122,7 +122,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
   (`SleepWatch`, the owner's own idea, picture "هـ"): the minutes left in the watch in mint, the choices (Off, 15, 30, 45, 60,
   90, 120, 180) on its strap, which slides with Left / Right (280 ms); «Stops at 23:00» under it; the grey rim lights up
   in focus. The strap widens toward its ends: he tried the other ways (narrowing, straight) and kept this one. The line
-  (`SleepTimeline`) and its Off button are gone. Not yet seen on the TV.
+  (`SleepTimeline`) and its Off button are gone. Its colours are the picture's own (`WatchStrap`, `WatchRim`… in Palette.kt).
+  Not yet seen on the TV.
 - 21 Dec (116) — Owner's batch: (1) Select several: two quiet centred lines at the bottom of its panel («Select several
   channels at once.» / «Press OK to select, then choose an action.»), no frame; (2) after a PIN the focus goes back where
   it was asked from: `CardUp` marks the PIN card (its own window) and `RestoreFocus` waits until it is gone (a request made

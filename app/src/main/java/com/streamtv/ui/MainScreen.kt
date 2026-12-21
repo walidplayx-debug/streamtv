@@ -4025,7 +4025,6 @@ private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // More minutes: onward in the reading direction.
     val onward = if (rtl) -1f else 1f
-    val colours = ActivePalette.current
     // Read only while drawing, so a slide redraws the watch and nothing else.
     val at = animateFloatAsState(step.toFloat(), tween(280, easing = androidx.compose.animation.core.LinearOutSlowInEasing), label = "sleepWatch")
     val measurer = androidx.compose.ui.text.rememberTextMeasurer(24)
@@ -4050,7 +4049,7 @@ private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxWidth().padding(top = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(top = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.fillMaxWidth().height(184.dp)
                 .onFocusChanged { focused = it.isFocused }.focusable()
@@ -4082,7 +4081,7 @@ private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
                     cubicTo(flat * .65f, cy + near, flat * .35f, cy + near + 4.dp.toPx(), 0f, cy + far)
                     close()
                 }
-                drawPath(strap, Brush.verticalGradient(listOf(colours.tileFocused.first(), colours.tile.last()), cy - far, cy + far))
+                drawPath(strap, Brush.verticalGradient(WatchStrap, cy - far, cy + far))
                 drawPath(strap, Color.White.copy(alpha = .16f), style = Stroke(1.dp.toPx()))
                 // The first number beside the watch, the ones after it closer together.
                 fun place(d: Float): Float {
@@ -4111,10 +4110,9 @@ private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
             Canvas(Modifier.align(Alignment.Center).size(180.dp)) {
                 fun block(inset: Dp, corner: Dp, brush: Brush) = drawRoundRect(brush, Offset(inset.toPx(), inset.toPx()),
                     Size(size.width - 2 * inset.toPx(), size.height - 2 * inset.toPx()), androidx.compose.ui.geometry.CornerRadius(corner.toPx()))
-                fun grey(share: Float) = androidx.compose.ui.graphics.lerp(colours.ink, colours.accent, share)
-                block(0.dp, 49.dp, Brush.verticalGradient(if (focused) listOf(grey(1f), grey(.62f)) else listOf(grey(.5f), grey(.22f))))
-                block(3.dp, 46.dp, SolidColor(colours.tile.last()))
-                block(8.dp, 41.dp, SolidColor(colours.ink))
+                block(0.dp, 49.dp, Brush.verticalGradient(if (focused) WatchRimFocused else WatchRim))
+                block(3.dp, 46.dp, SolidColor(WatchBezel))
+                block(8.dp, 41.dp, SolidColor(WatchFace))
                 clipRect(12.dp.toPx(), 0f, size.width - 12.dp.toPx(), size.height) {
                     faceWords.forEachIndexed { i, text ->
                         val d = i - at.value
@@ -4122,7 +4120,7 @@ private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
                         val x = size.width / 2f + onward * d * size.width * .93f
                         if (i == 0) word(text, Offset(x, size.height / 2f), 136.dp.toPx(), White)
                         else {
-                            word(text, Offset(x, size.height / 2f - 10.dp.toPx()), 144.dp.toPx(), colours.number)
+                            word(text, Offset(x, size.height / 2f - 10.dp.toPx()), 144.dp.toPx(), ActivePalette.current.number)
                             word(unit, Offset(x, size.height / 2f + 42.dp.toPx()), 120.dp.toPx(), Muted)
                         }
                     }
