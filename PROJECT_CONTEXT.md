@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 22 Dec (118) — Sleep timer off reads "OFF" in every language, in the watch and beside its name in Settings (owner's
+  idea; the only untranslated word: the translations are long and, in French, Spanish and Portuguese, plural).
 - 22 Dec (117) — (1) Opening a locked channel from its tile (Live TV, Search) asks the PIN in the side panel, like locking
   one, not on a card over the tiles; left without the PIN, the focus goes back to the tile. Several at once (lock, hide)
   and locked films keep the card. CH+/CH− still skip locked channels (owner asked, kept). (2) Sleep timer is a **wristwatch**

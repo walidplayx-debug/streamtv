@@ -3445,7 +3445,7 @@ private fun SettingsContent(
     val values = mapOf(
         "Playlist" to (state.playlists.firstOrNull { it.url == state.playlistUrl }?.name ?: ""),
         "TV guide" to t(if (state.programs.isNotEmpty()) "Set" else "Not set"),
-        "Sleep timer" to if (state.sleepAt > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(state.sleepAt)) else t("Off"),
+        "Sleep timer" to if (state.sleepAt > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(state.sleepAt)) else SleepOff,
         "Language" to (AppLanguages.firstOrNull { it.first == state.language }?.second ?: ""),
         "Parental control" to t(if (state.pinSet) "Set" else "Not set"),
         "Backgrounds" to t(Backdrops.names[Backdrops.chosen])
@@ -4006,6 +4006,9 @@ internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Colo
     }
 }
 
+/** The same in every language (owner, 22 Dec): as big as the numbers in the watch; the translations are long ("Désactivés"). */
+private const val SleepOff = "OFF"
+
 /** The sleep timer's choices, in minutes; 0 is off. */
 internal val SleepSteps = listOf(0, 15, 30, 45, 60, 90, 120, 180)
 
@@ -4028,14 +4031,14 @@ private fun SleepWatch(sleepAt: Long, onSet: (Int) -> Unit) {
     // Read only while drawing, so a slide redraws the watch and nothing else.
     val at = animateFloatAsState(step.toFloat(), tween(280, easing = androidx.compose.animation.core.LinearOutSlowInEasing), label = "sleepWatch")
     val measurer = androidx.compose.ui.text.rememberTextMeasurer(24)
-    val off = t("Off")
+    val off = SleepOff
     val minutes = t("minutes")
     fun words(text: String, size: Int) = measurer.measure(text,
         androidx.compose.ui.text.TextStyle(fontSize = size.sp, fontWeight = FontWeight.Bold, fontFamily = StvFont), maxLines = 1, softWrap = false)
-    val strapWords = remember(off, measurer) { SleepSteps.map { words(if (it == 0) off else "$it", if (it == 0) 21 else 40) } }
+    val strapWords = remember(off, measurer) { SleepSteps.map { words(if (it == 0) off else "$it", if (it == 0) 30 else 40) } }
     // The watch shows what is really left (43 of 45); the strap keeps the choices.
     val faceWords = remember(off, left, measurer) {
-        SleepSteps.mapIndexed { i, m -> words(if (m == 0) off else "${if (i == step) left else m}", if (m == 0) 38 else 76) }
+        SleepSteps.mapIndexed { i, m -> words(if (m == 0) off else "${if (i == step) left else m}", if (m == 0) 62 else 76) }
     }
     val unit = remember(minutes, measurer) { words(minutes, 18) }
 
