@@ -649,6 +649,13 @@ fun SelectPanel(ask: SelectAsk) {
                     OptionRow("Hide channel", "hide", enabled, true, Modifier, {}) { ask.onPick("hide") }
                     if (ask.tile != null) OptionRow("Tile colour", "tile", enabled, true, Modifier, {}) { page = 1 }
                     OptionRow("Done", "select", true, true, Modifier, {}) { ask.onDone() }
+                    // Two quiet lines at the bottom, centred, no frame (owner, 21 Dec).
+                    Spacer(Modifier.weight(1f))
+                    for (line in listOf("Select several channels at once.", "Press OK to select, then choose an action.")) {
+                        Text(t(line), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), color = CardMuted.copy(alpha = .7f),
+                            fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1)
+                    }
+                    Spacer(Modifier.height(12.dp))
                 }
             }
         }
