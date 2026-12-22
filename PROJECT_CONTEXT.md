@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 22 Dec (123) — **By country:** (1) a country in the channel's **name** decides its country, before the tag and the id
+  (`.uk`, `.sa` say where the company is): MBC Masr in Egypt, AMC Hungary in Hungary (`namedCountry`, tested). Two countries
+  in a name, or a word that is often something else (Georgia, عمان), leave it to the tag / id / category as before.
+  (2) New entry **"Arabic international"** (`ArabicAbroad`, a globe for a flag), first among the Arab countries: channels
+  that speak only Arabic of companies outside the Arab world (DW Arabic, BBC Arabic, France 24 Arabic).
 - 22 Dec (122) — Owner's batch of three: (1) **Favourites:** taking one out there closes its options and the focus goes on to
   the next tile (`nextAfter`, tested; it was sent to the missing tile and froze); an arrow toward the tiles leaves a channel's
   options, as Back does; "Select several" in Favourites offers "Remove from favorites" for all marked. (2) **Channel grid,

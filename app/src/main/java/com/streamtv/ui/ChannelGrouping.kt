@@ -63,15 +63,21 @@ fun channelSections(live: List<Channel>, mode: GroupMode, appLanguage: String): 
         val shownIn = Locale.forLanguageTag(appLanguage)
         // Countries speaking the app's language first, then the Arab countries, then the rest; by size within each.
         val byCategory = categoryCountries(live.mapTo(HashSet()) { it.group })
-        val byCountry = ranked(live, { code -> CountryLanguage[code].let { if (it == appLanguage) 0 else if (it == "ar") 1 else 2 } }) { countriesOf(it, byCategory) }
+        val byCountry = ranked(live, { code -> CountryLanguage[code].let { if (it == appLanguage) 0 else if (it == "ar" || code == ArabicAbroad) 1 else 2 } }) { channel ->
+            val countries = countriesOf(channel, byCategory)
+            if (countries.isNotEmpty() && countries.none { it in ArabCodes } && saidLanguagesOf(channel) == setOf("ar")) setOf(ArabicAbroad) else countries
+        }
         // A playlist that names the country of hardly any channel (many Xtream providers) would be
         // one "Other" holding everything: its own categories say more.
         val unplaced = byCountry.firstOrNull { it.first == OTHER }?.second?.size ?: 0
         if (live.isNotEmpty() && unplaced * 10 >= live.size * 8) channelSections(live, GroupMode.Provider, appLanguage)
-        else byCountry.map { (code, list) ->
-            if (code == OTHER) ChannelSection("__country:$code", "Other", list)
-            else ChannelSection("__country:$code", countryName(code, shownIn), list, flag = code)
-        }
+        else arabicAbroadFirst(byCountry.map { (code, list) ->
+            when (code) {
+                OTHER -> ChannelSection("__country:$code", "Other", list)
+                ArabicAbroad -> ChannelSection("__country:$code", "Arabic international", list, flag = code)
+                else -> ChannelSection("__country:$code", countryName(code, shownIn), list, flag = code)
+            }
+        })
     }
     GroupMode.Genre -> {
         val byGenre = LinkedHashMap<String, MutableList<Channel>>()
@@ -81,6 +87,20 @@ fun channelSections(live: List<Channel>, mode: GroupMode, appLanguage: String): 
 }
 
 private const val OTHER = "zz"
+
+/**
+ * Stands for a country in the list (owner, 22 Dec): channels that speak Arabic but belong to a company outside
+ * the Arab world (DW Arabic, BBC Arabic, France 24 Arabic). No country has this code; a globe is its flag.
+ */
+internal const val ArabicAbroad = "XA"
+
+/** [ArabicAbroad] just before the first Arab country, whatever its size; the rest as it was. */
+internal fun arabicAbroadFirst(sections: List<ChannelSection>): List<ChannelSection> {
+    val abroad = sections.firstOrNull { it.flag == ArabicAbroad } ?: return sections
+    val rest = sections - abroad
+    val at = rest.indexOfFirst { it.flag in ArabCodes }
+    return if (at < 0) sections else rest.take(at) + abroad + rest.drop(at)
+}
 
 // The classifier, shared by the Arab-actor check: a playlist's few hundred categories are each read once.
 private val groupClassifier by lazy { PlaylistClassifier(DefaultClassificationRegistry.registry) }
@@ -166,15 +186,20 @@ private val nameLanguageWords = mapOf(
 private val nonLetters = Regex("""[^\p{L}]+""")
 
 private fun nameLanguagesOf(channel: Channel): Set<String> =
-    channel.name.lowercase().split(nonLetters).mapNotNull { nameLanguageWords[it] }.toSet()
+    nameWords(channel.name).mapNotNull { nameLanguageWords[it] }.toSet()
 
-private fun languagesOf(channel: Channel): Set<String> {
+/** The languages a channel is said to speak: by its tag, its name or the table; empty when none of them tells. */
+private fun saidLanguagesOf(channel: Channel): Set<String> {
     val tagged = channel.language.split(';', ',', '/').mapNotNull { languageCodes[it.trim().lowercase()] }.toSet()
     if (tagged.isNotEmpty()) return tagged
     // The name says it ("RT Arabic"), or the channel is known to speak another language than its
     // country's ("RTArabic.ru", "MBC1USA.us"): either beats the guess from the country.
     nameLanguagesOf(channel).takeIf { it.isNotEmpty() }?.let { return it }
-    idLanguagesOf(channel).takeIf { it.isNotEmpty() }?.let { return it }
+    return idLanguagesOf(channel)
+}
+
+private fun languagesOf(channel: Channel): Set<String> {
+    saidLanguagesOf(channel).takeIf { it.isNotEmpty() }?.let { return it }
     // Arabic letters in the name settle it.
     if (channel.name.any { it in '\u0600'..'\u06FF' }) return setOf("ar")
     when (val prefix = prefixOf(channel)) {
@@ -277,6 +302,9 @@ internal fun languageName(code: String, shownIn: Locale): String =
 private val countryCodes: Set<String> by lazy { Locale.getISOCountries().toSet() }
 
 private fun countriesOf(channel: Channel, byCategory: Map<String, Set<String>>? = null): Set<String> {
+    // The name says who the channel is for ("MBC Masr", "AMC Hungary"); the tag and the id only where its
+    // company is (owner, 22 Dec).
+    namedCountry(channel.name)?.let { return setOf(it) }
     // A channel with no country tag skips the split: most channels of a big playlist have none,
     // and the answer then comes from its id, its group's prefix or its group, all read once per group.
     if (channel.country.isNotBlank()) {
@@ -316,6 +344,55 @@ private val countryWords: Map<String, String> by lazy {
         "turkey" to "TR", "turkiye" to "TR", "تركيا" to "TR", "ايران" to "IR", "newzealand" to "NZ", "bosna" to "BA"
     ).forEach { (word, code) -> map[countryText(word).trim()] = code }
     map
+}
+
+/** A name's words, small letters and alefs as in [countryText], without its slow patterns: read for every channel. */
+private fun nameWords(name: String): List<String> {
+    val words = ArrayList<String>()
+    val word = StringBuilder()
+    for (c in name) {
+        if (c.isLetter()) word.append(when (c) { 'أ', 'إ', 'آ' -> 'ا'; 'İ' -> 'i'; else -> c.lowercaseChar() })
+        else if (word.isNotEmpty()) { words += word.toString(); word.setLength(0) }
+    }
+    if (word.isNotEmpty()) words += word.toString()
+    return words
+}
+
+/**
+ * Country names as channels write them -> code. Those that are often something else in a channel's name are
+ * left out: Georgia and Jersey (US states), "عمان" (Oman or Amman), "مالي" (Mali or financial), Montserrat.
+ * An empty code: a place that only contains a country's name.
+ */
+private val nameCountryWords: Map<String, String> by lazy {
+    countryWords - setOf("georgia", "جورجيا", "jersey", "جيرسي", "عمان", "مالي", "montserrat") + mapOf(
+        "masr" to "EG", "misr" to "EG", "égypte" to "EG", "egypte" to "EG", "maroc" to "MA", "algérie" to "DZ", "algerie" to "DZ",
+        "tunisie" to "TN", "liban" to "LB", "czechia" to "CZ", "czech republic" to "CZ", "bulgary" to "BG", "belgique" to "BE", "suisse" to "CH",
+        "northern ireland" to "GB", "new england" to "", "new mexico" to "",
+        "inner mongolia" to "CN", "west azerbaijan" to "IR"
+    )
+}
+
+/** The one country a channel's name says ("MBC Masr Drama" -> EG); null when it says none, or several. */
+internal fun namedCountry(name: String): String? {
+    val words = nameWords(name)
+    var found: String? = null
+    var i = 0
+    while (i < words.size) {
+        // The longest name first: "South Sudan" is not Sudan.
+        var taken = minOf(4, words.size - i)
+        var code: String? = null
+        while (taken > 0) {
+            code = nameCountryWords[if (taken == 1) words[i] else words.subList(i, i + taken).joinToString(" ")]
+            if (code != null) break
+            taken--
+        }
+        if (!code.isNullOrEmpty()) {
+            if (found != null && found != code) return null
+            found = code
+        }
+        i += maxOf(1, taken)
+    }
+    return found
 }
 
 /**
@@ -455,13 +532,16 @@ fun CountryFlag(code: String, modifier: Modifier = Modifier) {
 }
 
 private val Regions: List<Pair<String, Set<String>>> = listOf(
-    "Arab countries" to "SA AE IQ LB PS QA JO EG SY KW MA TN DZ LY YE OM BH SD MR SO DJ KM EH",
+    "Arab countries" to "$ArabicAbroad SA AE IQ LB PS QA JO EG SY KW MA TN DZ LY YE OM BH SD MR SO DJ KM EH",
     "Europe" to "GB IE FR DE IT ES PT NL BE LU CH AT LI MC SM VA AD MT GR CY TR AL MK RS ME BA HR SI HU CZ SK PL RO BG MD UA BY RU LT LV EE FI SE NO DK IS FO XK GE AM AZ GI IM JE GG AX SJ",
     "Americas" to "US CA MX GT BZ SV HN NI CR PA CU DO HT JM PR TT BB BS AG DM GD KN LC VC AW CW SX BQ VG VI KY BM TC GP MQ GF CO VE EC PE BO CL AR UY PY BR SR GY FK GL PM BL MF AI MS GS",
     "Asia" to "CN HK MO TW JP KR KP MN IN PK BD LK NP BT MV AF IR IL KZ UZ TM KG TJ TH VN LA KH MM MY SG ID PH BN TL",
     "Africa" to "NG GH KE ZA ET TZ UG RW BI CD CG CM CI SN ML BF NE TD CF GA GQ GN GW SL LR TG BJ GM CV ST AO ZM ZW MW MZ MG MU SC NA BW LS SZ ER SS RE YT SH IO TF BV",
     "Oceania" to "AU NZ FJ PG WS TO VU SB KI NR TV PF NC GU FM MH PW AS CK CC CX NF NU PN TK WF MP UM HM"
 ).map { (name, codes) -> name to codes.split(' ').toSet() }
+
+/** The Arab countries' codes, [ArabicAbroad] with them. */
+private val ArabCodes: Set<String> = Regions.first().second
 
 /** The world region of a country code, for the headings of the country list (unknown codes: null). */
 fun regionOf(code: String?): String? = code?.uppercase()?.let { c -> Regions.firstOrNull { c in it.second }?.first }

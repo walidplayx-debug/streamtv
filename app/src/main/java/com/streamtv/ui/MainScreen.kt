@@ -928,6 +928,8 @@ private fun LiveContent(
         val byToken = defaultSections.associateBy { it.token }
         val first = savedOrder.mapNotNull { byToken[it] }
         (first + defaultSections.filter { it.token !in savedOrder }).filter { it.token !in hidden }
+            // Not part of an order saved before it existed: it comes first among the Arab countries there too.
+            .let { if ("__country:$ArabicAbroad" in savedOrder) it else arabicAbroadFirst(it) }
     }
     // Moving an entry: the list being rearranged, and which entry is lifted.
     var draft by remember { mutableStateOf<List<ChannelSection>?>(null) }
@@ -1176,7 +1178,9 @@ private fun LiveContent(
                     val held = remember { booleanArrayOf(false) }
                     val lifted = moving == item.token
                     val head = regionHeads[item.token]
-                    val flagLead: (@Composable () -> Unit)? = item.flag?.let { code -> { CountryFlag(code) } }
+                    val flagLead: (@Composable () -> Unit)? = item.flag?.let { code ->
+                        { if (code == ArabicAbroad) Globe(White, Modifier.size(24.dp, 16.dp)) else CountryFlag(code) }
+                    }
                     Column(Modifier.onFocusChanged { if (it.hasFocus) centreKey = item.token }) {
                     // A region's own row: OK opens it (and closes the one open) or closes it. CH+ / CH− land here.
                     head?.takeIf { !drilled }?.let { region ->
