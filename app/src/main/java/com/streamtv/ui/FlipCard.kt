@@ -96,6 +96,8 @@ class CardOptions(
     val onTile: (style: String?, keep: Boolean) -> Unit = { _, _ -> },
     /** "Select several" is offered (the Live TV grid only). */
     val selectable: Boolean = false,
+    /** "Sleep timer" is offered (over the video only), with this at its end: OFF, or the time it stops at. */
+    val sleep: String? = null,
     val onPick: (String) -> Unit
 )
 
@@ -184,7 +186,10 @@ fun FlipCardDialog(
     /** Another front with rows of its own (a side-list entry's card), used instead of [options]. */
     menu: CardMenu? = null,
     /** A channel number pad on the back ("Go to number"). */
-    number: NumberAsk? = null
+    number: NumberAsk? = null,
+    /** The sleep timer's watch on the back, while [sleep] is true; it takes the focus it is given. */
+    sleep: Boolean = false,
+    sleepBack: @Composable (FocusRequester) -> Unit = {}
 ) {
     val hasFront = options != null || menu != null
     DisposableEffect(Unit) { CardUp.shown = true; onDispose { CardUp.shown = false } }
@@ -205,13 +210,14 @@ fun FlipCardDialog(
         val ask = question ?: keptQuestion[0]
         // Which back is in use (PIN pad, question, number pad); kept while the card turns back to the front.
         val keptMode = remember { intArrayOf(0) }
-        if (pin != null) keptMode[0] = 0 else if (question != null) keptMode[0] = 1 else if (number != null) keptMode[0] = 2
+        if (pin != null) keptMode[0] = 0 else if (question != null) keptMode[0] = 1 else if (number != null) keptMode[0] = 2 else if (sleep) keptMode[0] = 3
         val questionMode = keptMode[0] == 1
         val numberMode = keptMode[0] == 2
+        val sleepMode = keptMode[0] == 3
         val keptNumber = remember { arrayOf(NumberAsk("", null, {}, {})) }
         if (number != null) keptNumber[0] = number
         val ask2 = number ?: keptNumber[0]
-        val flipped = pin != null || question != null || number != null
+        val flipped = pin != null || question != null || number != null || sleep
 
         val rotation = remember { Animatable(if (flipped) 180f else 0f) }
         LaunchedEffect(flipped) { rotation.animateTo(if (flipped) 180f else 0f, tween(560, easing = FastOutSlowInEasing)) }
@@ -228,7 +234,7 @@ fun FlipCardDialog(
         // The channel number typed so far; it may start with the digit pressed on the remote.
         var typed by remember { mutableStateOf<String>(number?.initial ?: "") }
         fun type(digit: Char) {
-            if (!flipped || questionMode) return
+            if (!flipped || questionMode || sleepMode) return
             if (numberMode) { if (typed.length < 5) typed += digit; return }
             if (digits.length >= 4) return
             val next = digits + digit
@@ -244,11 +250,12 @@ fun FlipCardDialog(
         val lastRow = remember { arrayOf(menu?.rows?.firstOrNull()?.third ?: "favorite") }
         val backFirst = remember { FocusRequester() }
         val questionFirst = remember { FocusRequester() }
+        val sleepFirst = remember { FocusRequester() }
         // Focus follows the face: wait one frame so the face just turned to can take focus.
-        LaunchedEffect(flipped, questionMode, numberMode) {
+        LaunchedEffect(flipped, questionMode, numberMode, sleepMode) {
             withFrameNanos { }
             // A number begun on the remote has focus on Go, so OK opens it at once.
-            if (flipped) (if (questionMode) questionFirst else if (numberMode) (if (typed.isNotEmpty()) numberGo else numberFirst) else backFirst).focusWhenReady()
+            if (flipped) (if (sleepMode) sleepFirst else if (questionMode) questionFirst else if (numberMode) (if (typed.isNotEmpty()) numberGo else numberFirst) else backFirst).focusWhenReady()
             else if (hasFront) rowFocus.getOrPut(lastRow[0]) { FocusRequester() }.focusWhenReady()
         }
         // Every key press restarts the idle clock.
@@ -341,11 +348,11 @@ fun FlipCardDialog(
                 ) {
                     // The PIN pad sets the size of the back; the question sits in the same space.
                     Column(
-                        Modifier.fillMaxWidth().graphicsLayer { alpha = if (questionMode || numberMode) 0f else 1f }
+                        Modifier.fillMaxWidth().graphicsLayer { alpha = if (questionMode || numberMode || sleepMode) 0f else 1f }
                             .padding(horizontal = 20.dp, vertical = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        PinBack(face, digits, enabled = flipped && !questionMode && !numberMode, first = backFirst,
+                        PinBack(face, digits, enabled = flipped && !questionMode && !numberMode && !sleepMode, first = backFirst,
                             onDigit = { type(it) }, onDelete = { digits = digits.dropLast(1) }, onCancel = onPinCancel)
                     }
                     Column(
@@ -365,6 +372,13 @@ fun FlipCardDialog(
                     ) {
                         QuestionBack(ask, enabled = flipped && questionMode, first = questionFirst,
                             onCancel = onQuestionCancel, onConfirm = { ask.action() })
+                    }
+                    // Edge to edge, for the watch's strap; in the app's own direction, which the dialog does not take.
+                    if (sleepMode) CompositionLocalProvider(LocalLayoutDirection provides if (appRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                        Column(Modifier.matchParentSize().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(t("Sleep timer"), color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Box(Modifier.weight(1f)) { sleepBack(sleepFirst) }
+                        }
                     }
                 }
             }
@@ -843,6 +857,7 @@ private fun ChannelOptionsFront(
     // Light, dark or one of eight gradients for this channel's tile (owner, 15 Dec); not over the video.
     if (options.tileColour) row("Tile colour", "tile", "tile")
     if (options.movable) row("Move", "move", "move")
+    if (options.sleep != null) row("Sleep timer", "history", "sleep")
 }
 
 @Composable
@@ -851,12 +866,12 @@ private fun OptionItem(
     focus: MutableMap<String, FocusRequester>, onFocused: (String) -> Unit
 ) {
     val requester = remember(option) { focus.getOrPut(option) { FocusRequester() } }
-    OptionRow(label, icon, enabled, settled, Modifier.focusRequester(requester), { onFocused(option) }) { options.onPick(option) }
+    OptionRow(label, icon, enabled, settled, Modifier.focusRequester(requester), { onFocused(option) }, value = if (option == "sleep") options.sleep else null) { options.onPick(option) }
 }
 
 /** One action on the front of the card. */
 @Composable
-private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Boolean, modifier: Modifier, onFocused: () -> Unit, chosen: Boolean? = null, onClick: () -> Unit) {
+private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Boolean, modifier: Modifier, onFocused: () -> Unit, chosen: Boolean? = null, value: String? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         if (focused) 1.03f else 1f,
@@ -876,7 +891,9 @@ private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Bo
         Spacer(Modifier.width(14.dp))
         Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 15.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false))
+            modifier = Modifier.weight(1f, fill = value != null))
+        if (value != null) Text(value, color = if (focused) ActivePalette.current.onLit else CardMuted, fontSize = 13.sp, maxLines = 1,
+            modifier = Modifier.padding(start = 6.dp))
         // A row that is one of several shows the ring of a choice, filled when it is the kept one.
         if (chosen != null) {
             Spacer(Modifier.weight(1f))

@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 22 Dec (120) — Sleep timer, owner's batch of four: (1) the number in the watch counts down by itself while in view (woken
+  once a minute); (2) the watch sits 10 dp above the middle; (3) the warning a minute before is a slim bar at the bottom,
+  nothing dimmed, with the small watch counting the seconds and "30 more minutes" (`SleepWarning`; it was a big card in the
+  middle); (4) "Sleep timer" is the last row of a channel's options over the video (long OK), with OFF or the time at its end:
+  the card turns over to the same watch, smaller (`SleepWatch(small = true)`, all of it at ×0.68); OK closes the card, Back
+  returns to the options. Turning the TV off when it ends was dropped (needs device admin). Not yet seen on the TV.
 - 22 Dec (119) — Sleep timer, after the owner saw it on the TV (he liked it): the watch and its strap sit in the exact middle
   of the card, with or without «Stops at» under them; one quiet line at the bottom, «OK or Back to confirm»; OK presses the
   watch in a touch (to 94% and back, ~200 ms) and goes back to the list. A choice still counts at once.

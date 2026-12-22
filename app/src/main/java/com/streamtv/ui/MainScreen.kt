@@ -220,7 +220,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         model.stopPlaying()
         activity?.moveTaskToBack(true)
     }
-    if (sleepWarning) SleepWarning(onMore = { model.setSleepTimer(30) }, onDismiss = { sleepWarning = false })
+    if (sleepWarning) SleepWarning(state.sleepAt, onMore = { model.setSleepTimer(30) }, onDismiss = { sleepWarning = false })
     state.reminderDue?.let { due ->
         val channel = state.channels.firstOrNull { it.key == due.channelKey }
         // Over a film or an episode it only asks; anywhere else it moves to the channel by itself.
@@ -301,6 +301,9 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     }
     // Holding OK on a channel (a tile, or the video while it plays) opens the channel card.
     var optionsFor by remember { mutableStateOf<Channel?>(null) }
+    // The options card over the video, turned to the sleep timer's watch (owner, 22 Dec: no need to leave the channel).
+    var sleepCard by remember { mutableStateOf(false) }
+    if (sleepCard && (optionsFor == null || !state.playing)) SideEffect { sleepCard = false }
     // "Go to number": null when not asking; what was typed first otherwise (a remote digit, or nothing).
     var numberAsk by remember { mutableStateOf<String?>(null) }
     var numberError by remember { mutableStateOf<String?>(null) }
@@ -325,7 +328,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     val handleOption: (Channel, String) -> Unit = { target, option ->
         // Locking and hiding keep the card open: it turns over to ask for the PIN. A favourite keeps
         // it open too, so the star can be seen filling in. Everything else closes it.
-        if (option != "lock" && option != "hide" && option != "favorite" && option != "goto") optionsFor = null
+        if (option != "lock" && option != "hide" && option != "favorite" && option != "goto" && option != "sleep") optionsFor = null
         when (option) {
             "logo" -> logoFor = target
             "goto" -> { numberError = null; numberAsk = "" }
@@ -343,6 +346,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 }
             }
             "lock" -> model.toggleLock(target)
+            "sleep" -> sleepCard = true
             "rename" -> renaming = target
             "move" -> { arranging = true; lastMoved = target.key }
             "select" -> { selecting = setOf(target.key); lastMarked = target.key }
@@ -377,7 +381,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             // The colour of the tile is chosen in the side panel only (Live TV, Search), not over the video.
             tileColour = inPanel, tileNow = state.tileStyles[target.key],
             onTile = { style, keep -> if (keep) { model.setTileStyle(target, style); tilePreview = null } else tilePreview = target.key to style },
-            selectable = onLiveList
+            selectable = onLiveList,
+            sleep = if (state.playing) sleepLabel(state.sleepAt) else null
         ) { option -> handleOption(target, option) }
     }
     // The marked channels and what can be done with all of them at once (owner, 19 Dec).
@@ -432,6 +437,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             onDismiss = {
                 when {
                     prompt != null -> { model.cancelPin() }
+                    // Back from the watch: the options again.
+                    sleepCard -> { sleepCard = false }
                     question != null -> { question = null }
                     else -> { optionsFor = null; numberAsk = null }
                 }
@@ -450,7 +457,11 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                     } else numberError = "No channel with this number"
                 }, onCancel = { numberAsk = null })
             },
-            options = if (inPanel) null else cardOptions
+            options = if (inPanel) null else cardOptions,
+            sleep = sleepCard && cardChannel != null && !inPanel,
+            sleepBack = { first ->
+                SleepWatch(state.sleepAt, Modifier.fillMaxSize(), onDone = { sleepCard = false; optionsFor = null }, small = true, focus = first) { model.setSleepTimer(it) }
+            }
         )
     }
     val openOptions: (Channel) -> Unit = { target -> optionsFor = target }
@@ -3445,7 +3456,7 @@ private fun SettingsContent(
     val values = mapOf(
         "Playlist" to (state.playlists.firstOrNull { it.url == state.playlistUrl }?.name ?: ""),
         "TV guide" to t(if (state.programs.isNotEmpty()) "Set" else "Not set"),
-        "Sleep timer" to if (state.sleepAt > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(state.sleepAt)) else SleepOff,
+        "Sleep timer" to sleepLabel(state.sleepAt),
         "Language" to (AppLanguages.firstOrNull { it.first == state.language }?.second ?: ""),
         "Parental control" to t(if (state.pinSet) "Set" else "Not set"),
         "Backgrounds" to t(Backdrops.names[Backdrops.chosen])
@@ -4010,6 +4021,9 @@ internal fun RadioMark(chosen: Boolean, modifier: Modifier = Modifier, ink: Colo
 /** The same in every language (owner, 22 Dec): as big as the numbers in the watch; the translations are long ("Désactivés"). */
 private const val SleepOff = "OFF"
 
+/** The sleep timer in a word: the time it stops at, or OFF. */
+private fun sleepLabel(sleepAt: Long): String = if (sleepAt > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(sleepAt)) else SleepOff
+
 /** The sleep timer's choices, in minutes; 0 is off. */
 internal val SleepSteps = listOf(0, 15, 30, 45, 60, 90, 120, 180)
 
@@ -4020,11 +4034,30 @@ internal fun sleepStep(left: Int): Int = SleepSteps.indexOfFirst { it >= left }.
  * The sleep timer as a wristwatch (owner, 22 Dec, his own idea, picture "هـ"): the minutes left in the watch, the other
  * choices on its strap. Left / Right slide the strap, and the next number comes into the watch; the time it stops at is
  * under it. The chosen number is green, "Off" white; the grey rim lights up while the remote is on it. A choice counts at
- * once; OK presses the watch in a little, then goes back to the list ([onDone]), as Back does.
+ * once; OK presses the watch in a little, then goes back to the list ([onDone]), as Back does. [small]: on the channel's
+ * options card, over the video.
  */
 @Composable
-private fun SleepWatch(sleepAt: Long, modifier: Modifier, onDone: () -> Unit, onSet: (Int) -> Unit) {
-    val left = if (sleepAt > 0) ((sleepAt - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceIn(0, 180) else 0
+private fun SleepWatch(
+    sleepAt: Long, modifier: Modifier, onDone: () -> Unit, small: Boolean = false, focus: FocusRequester? = null, onSet: (Int) -> Unit
+) {
+    // The same watch, all of it drawn smaller: sizes, words and strap.
+    val density = LocalDensity.current
+    val scaled = if (small) Density(density.density * .68f, density.fontScale) else density
+    CompositionLocalProvider(LocalDensity provides scaled) { SleepWatchFace(sleepAt, modifier, onDone, small, focus, onSet) }
+}
+
+@Composable
+private fun SleepWatchFace(sleepAt: Long, modifier: Modifier, onDone: () -> Unit, small: Boolean, focus: FocusRequester?, onSet: (Int) -> Unit) {
+    // Counts down by itself while in view (owner, 22 Dec): woken once a minute, when the number changes.
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(sleepAt) {
+        while (sleepAt > System.currentTimeMillis()) {
+            delay((sleepAt - System.currentTimeMillis() - 1).coerceAtLeast(0L) % 60_000L + 20L)
+            tick++
+        }
+    }
+    val left = remember(sleepAt, tick) { if (sleepAt > 0) ((sleepAt - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceIn(0, 180) else 0 }
     val step = sleepStep(left)
     var focused by remember { mutableStateOf(false) }
     // The watch's size: 1 at rest, a touch smaller while OK is down (owner, 22 Dec: the feel of a press).
@@ -4059,9 +4092,11 @@ private fun SleepWatch(sleepAt: Long, modifier: Modifier, onDone: () -> Unit, on
     }
 
     // The page keeps 14 dp free at its end for a scroll bar: the same at the start, so the watch is in the card's middle.
-    Box(modifier.fillMaxWidth().padding(start = 14.dp)) {
+    Box(modifier.fillMaxWidth().padding(start = if (small) 0.dp else 14.dp)) {
         Box(
-            Modifier.align(Alignment.Center).fillMaxWidth().height(184.dp)
+            // A touch above the middle (owner, 22 Dec: exactly in it, it felt low).
+            Modifier.align(Alignment.Center).offset(y = (-10).dp).fillMaxWidth().height(184.dp)
+                .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
                 .onFocusChanged { focused = it.isFocused }.focusable()
                 .onPreviewKeyEvent { event ->
                     if (event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect) {
@@ -4149,14 +4184,15 @@ private fun SleepWatch(sleepAt: Long, modifier: Modifier, onDone: () -> Unit, on
         }
         // Under the watch, which stays in the middle with it or without it.
         if (sleepAt > 0) {
-            Row(Modifier.align(Alignment.Center).offset(y = 122.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.align(Alignment.Center).offset(y = 112.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t("Stops at"), color = Muted, fontSize = 18.sp, maxLines = 1)
                 Spacer(Modifier.width(12.dp))
                 Text(SimpleDateFormat("HH:mm", Locale.US).format(Date(sleepAt)), color = White, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
         // One quiet line at the bottom, like Select several's (owner, 22 Dec).
-        Text(t("OK or Back to confirm"), Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp), color = Muted.copy(alpha = .7f), fontSize = 13.sp, maxLines = 1)
+        Text(t(if (small) "OK to confirm" else "OK or Back to confirm"), Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
+            color = Muted.copy(alpha = .7f), fontSize = if (small) 17.sp else 13.sp, maxLines = 1)
     }
 }
 
@@ -4281,21 +4317,36 @@ private fun playReminderChime(context: android.content.Context) {
     }
 }
 
-/** A minute before the sleep timer stops playback: OK adds half an hour, Back lets it stop. */
+/**
+ * A minute before the sleep timer stops playback (owner, 22 Dec, option 1): a slim bar where the channel's bar sits, the
+ * picture left clear; the owner's watch, small, counts the last seconds. OK adds half an hour, Back lets it stop.
+ */
 @Composable
-private fun SleepWarning(onMore: () -> Unit, onDismiss: () -> Unit) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+private fun SleepWarning(until: Long, onMore: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(0f) }
         val button = remember { FocusRequester() }
-        Column(
-            Modifier.width(420.dp).clip(RoundedCornerShape(28.dp)).background(ActivePalette.current.panel)
-                .border(1.dp, White.copy(alpha = .2f), RoundedCornerShape(28.dp)).padding(28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(t("Sleep timer"), color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text(t("Playback stops in a minute"), color = Muted, fontSize = 16.sp)
-            Spacer(Modifier.height(20.dp))
-            WhiteButton("30 more minutes", Modifier.focusRequester(button), bright = true) { onMore() }
+        fun secondsLeft() = ((until - System.currentTimeMillis() + 999L) / 1000L).toInt().coerceIn(0, 60)
+        var seconds by remember { mutableIntStateOf(secondsLeft()) }
+        LaunchedEffect(until) { while (true) { seconds = secondsLeft(); if (seconds == 0) break; delay(((until - System.currentTimeMillis() - 1).coerceAtLeast(0L)) % 1000L + 5L) } }
+        Box(Modifier.fillMaxSize().padding(bottom = 30.dp), contentAlignment = Alignment.BottomCenter) {
+            Row(
+                Modifier.width(570.dp).clip(RoundedCornerShape(20.dp)).background(BarGrey)
+                    .border(1.dp, White.copy(alpha = .18f), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(50.dp).background(Brush.verticalGradient(WatchRimFocused), RoundedCornerShape(14.dp)).padding(1.5.dp)
+                        .background(WatchFace, RoundedCornerShape(12.5.dp)),
+                    contentAlignment = Alignment.Center
+                ) { Text("$seconds", color = ActivePalette.current.number, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                    Text(t("Sleep timer"), color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(t("Playback stops in a minute"), color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                WhiteButton("30 more minutes", Modifier.focusRequester(button), bright = true) { onMore() }
+            }
         }
         LaunchedEffect(Unit) { runCatching { button.requestFocus() } }
     }

@@ -1273,7 +1273,7 @@ private val GuideWheelRow = 34.dp
 private val BarLabelWidth = 110.dp
 private val BarButtonWidth = 58.dp
 /** The info bar's grey, 15% see-through (owner, 12 Dec: 25% was too clear), and the marks on a pill under the remote. */
-private val BarGrey = Color(0xD9202022)
+internal val BarGrey = Color(0xD9202022)
 private val BarInk = Color(0xFF1A1A1C)
 
 /** A bar mark made of letters ("EPG", "CC"), drawn inside the button's frame. */
