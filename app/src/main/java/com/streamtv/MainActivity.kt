@@ -58,5 +58,6 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // The TV keeps the app in memory for days; an old guide is loaded again on coming back.
         model.refreshEpgIfStale()
+        model.refreshPlaylistIfStale()
     }
 }

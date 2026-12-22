@@ -503,6 +503,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             favorites = state.favorites,
             onBack = model::stopPlaying,
             onZap = model::zap,
+            onDeadLink = model::freshLink,
             onSelect = { item, list, title -> model.select(item, list, title) },
             onOptions = { optionsFor = state.selected },
             reminders = state.reminders,

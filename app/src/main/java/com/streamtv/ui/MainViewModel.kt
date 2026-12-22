@@ -16,6 +16,8 @@ import com.streamtv.data.ChannelKind
 import com.streamtv.data.kind
 import com.streamtv.data.hasFavorite
 import com.streamtv.data.lastWatched
+import com.streamtv.data.movedKeys
+import com.streamtv.data.rescueDue
 import com.streamtv.data.LogoIndex
 import com.streamtv.data.XtreamAccount
 import com.streamtv.data.Season
@@ -205,6 +207,101 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun startPlaylistJob(block: suspend CoroutineScope.() -> Unit) {
         playlistJob?.cancel()
         playlistJob = viewModelScope.launch(block = block)
+    }
+
+    /** Channels whose link the provider changed since they were put on screen: the old key to the one they have now. */
+    private val links = HashMap<String, String>()
+    /** When a channel that did not answer last had the playlist downloaded again (time since the TV started). */
+    private var rescuedAt: Long? = null
+
+    /**
+     * What a refresh of the playlist on screen changed in the links of the channels the viewer keeps something for
+     * (favourites, locks, names…), the one selected and those it was opened from.
+     */
+    private suspend fun linksMoved(channels: List<Channel>): Map<String, String> {
+        // Right after the start only the live channels may be there yet.
+        if (_state.value.restLoading) withTimeoutOrNull(30_000) { _state.first { !it.restLoading } }
+        val now = _state.value
+        val known = links.values.toList()
+        return withContext(Dispatchers.Default) {
+            val kept = HashSet<String>(known)
+            for (keys in listOf(now.favorites, now.hidden, now.locked, now.names.keys, now.logos.keys, now.tileStyles.keys, now.positions.keys,
+                now.recent, now.recentVod, now.favoriteOrder)) kept += keys
+            now.reminders.forEach { record -> Reminder.of(record)?.let { kept += it.channelKey } }
+            now.queue.forEach { kept += it.key }
+            now.selected?.let { kept += it.key }
+            kept += lastChannelId
+            movedKeys(kept, now.channels, channels)
+        }
+    }
+
+    /** The state with [channels] in, and everything kept by a key that moved carried over with it, at once: a lock never opens. */
+    private fun TvState.following(channels: List<Channel>, moved: Map<String, String>): TvState {
+        if (moved.isEmpty()) return copy(channels = channels)
+        fun key(old: String) = moved[old] ?: old
+        // While something plays it stays as it is (the player would start over); the rest of its list moves.
+        val playingKey = selected?.key.takeIf { playing }
+        val wanted = moved.values.toHashSet()
+        val fresh = channels.filter { it.key in wanted }.associateBy { it.key }
+        fun now(c: Channel) = if (c.key == playingKey) c else moved[c.key]?.let { fresh[it] } ?: c
+        return copy(
+            channels = channels, queue = queue.map(::now), selected = selected?.let(::now),
+            favorites = favorites.mapTo(HashSet(), ::key), hidden = hidden.mapTo(HashSet(), ::key), locked = locked.mapTo(HashSet(), ::key),
+            names = names.mapKeys { key(it.key) }, logos = logos.mapKeys { key(it.key) }, tileStyles = tileStyles.mapKeys { key(it.key) },
+            positions = positions.mapKeys { key(it.key) }, recent = recent.map(::key), recentVod = recentVod.map(::key),
+            favoriteOrder = favoriteOrder.map(::key),
+            reminders = reminders.mapTo(HashSet()) { record -> Reminder.of(record)?.let { key(it.channelKey) + record.removePrefix(it.channelKey) } ?: record }
+        )
+    }
+
+    /** After [following]: remembered for what is still on screen with its old link, and saved. */
+    private suspend fun keepMoved(moved: Map<String, String>) {
+        if (moved.isEmpty()) return
+        links.entries.forEach { entry -> moved[entry.value]?.let { entry.setValue(it) } }
+        links.putAll(moved)
+        lastChannelId = moved[lastChannelId] ?: lastChannelId
+        preferences.moveKeys(moved)
+        scheduleReminders()
+    }
+
+    /** The playing channel goes on with its new link, if a refresh brought one. */
+    private fun takeNewLink(old: String): Boolean {
+        val now = _state.value
+        if (now.selected?.key != old) return false
+        // A provider going back to an earlier link leaves nothing new to try.
+        val key = links[old]?.takeIf { it != old } ?: return false
+        val fresh = now.channels.firstOrNull { it.key == key } ?: return false
+        _state.value = now.copy(selected = fresh, queue = now.queue.map { if (it.key == old) fresh else it })
+        return true
+    }
+
+    /**
+     * A channel that does not answer (owner, 22 Dec): its link may be an old one. The playlist is downloaded again,
+     * quietly, at most once in ten minutes; true when that brought another link, which is then playing.
+     */
+    suspend fun freshLink(channel: Channel): Boolean {
+        if (takeNewLink(channel.key)) return true
+        val url = _state.value.playlistUrl
+        if (url.isBlank() || url.startsWith("local://")) return false
+        if (playlistJob?.isActive != true) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (!rescueDue(now, rescuedAt)) return false
+            rescuedAt = now
+            loadPlaylist(quiet = true, liveOnly = true)
+        }
+        playlistJob?.join()
+        return takeNewLink(channel.key)
+    }
+
+    /** The app came back on screen: a TV keeps it in memory for days, so the daily refresh is checked here too. */
+    fun refreshPlaylistIfStale() {
+        val url = _state.value.playlistUrl
+        if (url.isBlank() || url.startsWith("local://") || _state.value.channels.isEmpty()) return
+        viewModelScope.launch {
+            val (stampUrl, stampAt) = preferences.cacheStamp()
+            if (stampUrl == url && System.currentTimeMillis() - stampAt < CacheMaxAgeMillis) return@launch
+            if (playlistJob?.isActive != true && _state.value.playlistUrl == url) loadPlaylist(quiet = true)
+        }
     }
 
     /** The channels of a playlist address: downloaded, or read from a file imported earlier. */
@@ -987,9 +1084,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * error: the cached channels stay until the new ones are complete, then swap in at once.
      *
      * An Xtream account arrives in two parts: its live channels first (seconds), then its movies
-     * and series while the viewer can already watch, as the big IPTV apps do.
+     * and series while the viewer can already watch, as the big IPTV apps do. [liveOnly]: a quiet refresh that leaves an
+     * Xtream account's movies and series as they are.
      */
-    fun loadPlaylist(urlOverride: String? = null, openLive: Boolean = false, quiet: Boolean = false, adding: PlaylistEntry? = null, refresh: Boolean = false) {
+    fun loadPlaylist(urlOverride: String? = null, openLive: Boolean = false, quiet: Boolean = false, adding: PlaylistEntry? = null, refresh: Boolean = false, liveOnly: Boolean = false) {
         val url = (urlOverride ?: _state.value.playlistUrl).trim()
         startPlaylistJob {
             if (!quiet) _state.value = _state.value.copy(loading = true, error = null)
@@ -1006,12 +1104,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // A reload while something plays leaves it playing.
                 val keep = quiet || _state.value.playing
                 var channels = first
+                // The same playlist again: what the viewer keeps follows channels whose link changed.
+                val again = adding == null && url == _state.value.playlistUrl
                 if (quiet) {
                     val before = if (XtreamAccount.from(url) != null) _state.value.channels else emptyList()
-                    channels = PlaylistRepository.refreshed(first, repository.loadMore(url, first), before)
-                    _state.value = _state.value.copy(channels = channels)
+                    channels = PlaylistRepository.refreshed(first, if (liveOnly) emptyList() else repository.loadMore(url, first), before)
+                    val moved = if (again) linksMoved(channels) else emptyMap()
+                    _state.value = _state.value.following(channels, moved)
+                    keepMoved(moved)
                 } else {
-                    _state.value = _state.value.copy(channels = channels, loading = false, selected = if (keep) _state.value.selected else channels.firstOrNull())
+                    val moved = if (again) linksMoved(channels) else emptyMap()
+                    _state.value = _state.value.following(channels, moved)
+                    _state.value = _state.value.copy(loading = false, selected = if (keep) _state.value.selected else channels.firstOrNull())
+                    keepMoved(moved)
                     if (openLive) _state.value = _state.value.copy(tab = "Live TV", searchQuery = "")
                 }
                 moveOldFavorites(channels)
@@ -1030,7 +1135,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         dao.replaceAll(channels)
                     }
                 }
-                preferences.saveCacheStamp(url)
+                if (!liveOnly || XtreamAccount.from(url) == null) preferences.saveCacheStamp(url)
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 val message = if (adding != null) "This playlist does not work, so it was not added" else e.message ?: "Unable to load playlist"

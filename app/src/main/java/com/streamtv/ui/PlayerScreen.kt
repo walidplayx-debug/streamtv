@@ -82,6 +82,7 @@ import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.clipToBounds
@@ -132,6 +133,8 @@ fun PlayerScreen(
     onSelect: (Channel, List<Channel>, String) -> Unit,
     /** Holding OK opens the channel card (the same one as on the channel tiles). */
     onOptions: () -> Unit = {},
+    /** A channel that does not answer: looks for a newer link; true when it found one, which then comes as [channel]. */
+    onDeadLink: suspend (Channel) -> Boolean = { false },
     /** Programmes to be reminded of (see [reminderRecord]); OK on a coming one in the guide list toggles it. */
     reminders: Set<String> = emptySet(),
     onRemind: (EpgProgram) -> Unit = {}
@@ -320,6 +323,8 @@ fun PlayerScreen(
             failed = true
             return
         }
+        // Failed again right after a new try: its link may be an old one (owner, 22 Dec: a refresh in Settings brought such channels back).
+        if (autoRetries == 1) retryScope.launch { onDeadLink(channel) }
         if (autoRetries < RetryPauses.size) {
             val pause = RetryPauses[autoRetries]
             autoRetries++
@@ -474,6 +479,8 @@ fun PlayerScreen(
     LaunchedEffect(channel.url, failed) {
         if (!played && !failed) {
             delay(10_000)
+            // Before giving up, a little longer for the playlist to come with a newer link; the channel then starts over with it.
+            if (!played && !isOffline() && withTimeoutOrNull(15_000) { onDeadLink(channel) } == true) return@LaunchedEffect
             if (!played) {
                 retryJob[0]?.cancel()
                 player.stop()

@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 22 Dec (121) — **Dead links** (owner: several Egyptian channels did not answer until he pressed Refresh). A live channel that
+  fails twice, or shows nothing in 10 s, has the playlist downloaded again quietly (`freshLink`; at most once in 10 min, not
+  offline, an Xtream account's films left alone); if its link changed it plays the new one by itself, waited for up to 15 s
+  more before the error card. The daily refresh is also checked when the app comes back from memory (only a cold start did).
+  **Keys follow the links:** a channel's key holds its address, so a changed link used to lose its favourite, lock, name,
+  logo…; `movedKeys` (data/MovedLinks.kt, tested) matches old to new by name + category, and all of it moves at once.
+  No hourly refresh (weighed with the owner: heavy, and it would not catch a link that has just changed).
 - 22 Dec (120) — Sleep timer, owner's batch of four: (1) the number in the watch counts down by itself while in view (woken
   once a minute); (2) the watch sits 10 dp above the middle; (3) the warning a minute before is a slim bar at the bottom,
   nothing dimmed, with the small watch counting the seconds and "30 more minutes" (`SleepWarning`; it was a big card in the

@@ -125,6 +125,24 @@ class PlaylistPreferences(private val context: Context) {
     suspend fun saveChannelTileStyles(styles: Map<String, String>) {
         context.dataStore.edit { it[tileStylesKey] = styles.entries.joinToString("\n") { (key, style) -> key + "\t" + style } }
     }
+    /** The provider changed some links (see [movedKeys]): everything kept by a channel's key follows it, in one save. */
+    suspend fun moveKeys(moved: Map<String, String>) {
+        fun key(old: String) = moved[old] ?: old
+        /** A line that is a key and then [fields] values, each after a tab. */
+        fun line(text: String, fields: Int): String {
+            var cut = text.length
+            repeat(fields) { cut = text.lastIndexOf('\t', cut - 1); if (cut <= 0) return text }
+            return key(text.substring(0, cut)) + text.substring(cut)
+        }
+        context.dataStore.edit { prefs ->
+            for (set in listOf(favoritesKey, hiddenKey, lockedKey)) prefs[set]?.let { prefs[set] = it.mapTo(HashSet(), ::key) }
+            for (list in listOf(favoriteOrderKey, recentKey, recentVodKey)) prefs[list]?.let { prefs[list] = it.split("\n").joinToString("\n", transform = ::key) }
+            for (list in listOf(namesKey, logosKey, tileStylesKey)) prefs[list]?.let { prefs[list] = it.split("\n").joinToString("\n") { l -> line(l, 1) } }
+            prefs[positionsKey]?.let { prefs[positionsKey] = it.split("\n").joinToString("\n") { l -> line(l, 2) } }
+            prefs[remindersKey]?.let { prefs[remindersKey] = it.mapTo(HashSet()) { l -> line(l, 2) } }
+            prefs[lastChannelKey]?.let { prefs[lastChannelKey] = key(it) }
+        }
+    }
     suspend fun saveLastChannel(id: String) { context.dataStore.edit { it[lastChannelKey] = id } }
     /** Movies and episodes watched, newest first; kept apart from the channels' history. */
     val recentVodKeys: Flow<List<String>> = context.dataStore.data.map { it[recentVodKey].orEmpty().split("\n").filter { key -> key.isNotBlank() } }
