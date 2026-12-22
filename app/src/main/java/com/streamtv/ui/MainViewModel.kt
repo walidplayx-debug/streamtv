@@ -26,6 +26,7 @@ import com.streamtv.data.TitleInfo
 import com.streamtv.data.Shows
 import com.streamtv.data.isShow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,6 +84,8 @@ data class TvState(
     val queueTitle: String = "All channels",
     /** Keys of recently watched channels, newest first. */
     val recent: List<String> = emptyList(),
+    /** The last two live channels left, newest first (keys; see [watchedAfter]): for "Previous channel". */
+    val watched: List<String> = emptyList(),
     /** The favourites' order, as the viewer moved them (channel keys). */
     val favoriteOrder: List<String> = emptyList(),
     /** True once the saved settings were read, so first-run screens do not flash. */
@@ -226,7 +229,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return withContext(Dispatchers.Default) {
             val kept = HashSet<String>(known)
             for (keys in listOf(now.favorites, now.hidden, now.locked, now.names.keys, now.logos.keys, now.tileStyles.keys, now.positions.keys,
-                now.recent, now.recentVod, now.favoriteOrder)) kept += keys
+                now.recent, now.recentVod, now.favoriteOrder, now.watched)) kept += keys
             for (record in now.reminders) Reminder.of(record)?.let { kept += it.channelKey }
             for (item in now.queue) kept += item.key
             now.selected?.let { kept += it.key }
@@ -248,7 +251,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             channels = channels, queue = queue.map(::now), selected = selected?.let(::now),
             favorites = favorites.mapTo(HashSet(), ::key), hidden = hidden.mapTo(HashSet(), ::key), locked = locked.mapTo(HashSet(), ::key),
             names = names.mapKeys { key(it.key) }, logos = logos.mapKeys { key(it.key) }, tileStyles = tileStyles.mapKeys { key(it.key) },
-            positions = positions.mapKeys { key(it.key) }, recent = recent.map(::key), recentVod = recentVod.map(::key),
+            positions = positions.mapKeys { key(it.key) }, recent = recent.map(::key), watched = watched.map(::key), recentVod = recentVod.map(::key),
             favoriteOrder = favoriteOrder.map(::key),
             reminders = reminders.mapTo(HashSet()) { record -> Reminder.of(record)?.let { key(it.channelKey) + record.removePrefix(it.channelKey) } ?: record }
         )
@@ -911,6 +914,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         rememberWatched(channel)
         viewModelScope.launch { preferences.saveLastChannel(channel.key) }
     }
+    /** Set by [selectPrevious]: the channel it leaves counts, however short it was watched. */
+    private var swapping = false
+    /** "Previous channel" in the options over the video. */
+    fun selectPrevious(channel: Channel) { swapping = true; select(channel) }
+    init {
+        viewModelScope.launch {
+            var now: String? = null
+            var since = 0L
+            _state.map { s -> s.selected?.takeIf { s.playing && it.kind() == ChannelKind.Live }?.key }.distinctUntilChanged().collect { key ->
+                val left = now?.let { links[it] ?: it }
+                now = key
+                // The same channel going on with a new link was not left.
+                if (left != null && left == key) return@collect
+                val time = android.os.SystemClock.elapsedRealtime()
+                if (left != null) _state.value = _state.value.copy(watched = watchedAfter(_state.value.watched, left, time - since, swapping))
+                swapping = false
+                since = time
+            }
+        }
+    }
     fun stopPlaying() { _state.value = _state.value.copy(playing = false) }
     /** Stops playback in [minutes] from now (0 turns it off). For tonight only: nothing is saved. */
     fun setSleepTimer(minutes: Int) {
@@ -1195,3 +1218,13 @@ internal const val DefaultPin = "0000"
 
 /** True when [typed] is the saved PIN, or 0000 while none has been saved. */
 internal fun pinMatches(typed: String, saved: String): Boolean = typed == saved.ifBlank { DefaultPin }
+
+/**
+ * The live channels left, newest first, after leaving [left]: it counts once watched for 20 seconds, so channels only
+ * passed by do not; or at once when left by "Previous channel" itself ([swapped]), so that goes back and forth (owner, 22 Dec).
+ */
+internal fun watchedAfter(watched: List<String>, left: String, millis: Long, swapped: Boolean): List<String> =
+    if (swapped || millis >= 20_000L) (listOf(left) + (watched - left)).take(2) else watched
+
+/** The channel "Previous channel" goes to from [now]. */
+internal fun previousOf(watched: List<String>, now: String): String? = watched.firstOrNull { it != now }

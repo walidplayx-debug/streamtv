@@ -98,6 +98,8 @@ class CardOptions(
     val selectable: Boolean = false,
     /** "Sleep timer" is offered (over the video only), with this at its end: OFF, or the time it stops at. */
     val sleep: String? = null,
+    /** "Previous channel" is offered first (over the video only): the name of that channel. */
+    val previous: String? = null,
     val onPick: (String) -> Unit
 )
 
@@ -247,7 +249,7 @@ fun FlipCardDialog(
         // One focus target per option; the card remembers the last one focused, so turning back
         // from the PIN pad puts the white highlight where it was (on "Lock channel", say).
         val rowFocus = remember { mutableMapOf<String, FocusRequester>() }
-        val lastRow = remember { arrayOf(menu?.rows?.firstOrNull()?.third ?: "favorite") }
+        val lastRow = remember { arrayOf(menu?.rows?.firstOrNull()?.third ?: if (options?.previous != null) "previous" else "favorite") }
         val backFirst = remember { FocusRequester() }
         val questionFirst = remember { FocusRequester() }
         val sleepFirst = remember { FocusRequester() }
@@ -327,7 +329,8 @@ fun FlipCardDialog(
                     Column(
                         Modifier.fillMaxWidth().graphicsLayer { alpha = if (backVisible) 0f else 1f }
                             .then(if (options != null) Modifier.height(OptionsHeight) else Modifier)
-                            .padding(horizontal = 14.dp, vertical = 16.dp)
+                            // "Previous channel" takes the room left in the card, which keeps its size (owner, 22 Dec).
+                            .padding(horizontal = 14.dp, vertical = if (options?.previous != null) 12.dp else 16.dp)
                     ) {
                         if (options != null) ChannelOptionsFront(options, enabled = !flipped, settled = settled, focus = rowFocus) { lastRow[0] = it }
                         else if (menu != null) {
@@ -850,7 +853,8 @@ private fun ChannelOptionsFront(
     val locked = options.locked
     Text(channelDisplayName(channel.name), color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold,
         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(28.dp).padding(horizontal = 12.dp))
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(if (options.previous != null) 4.dp else 8.dp))
+    if (options.previous != null) row("Previous channel", "swap", "previous")
     // A favourite's star is filled in white; taking it out leaves the outline again.
     row(if (starred) "Remove from favorites" else "Add to favorites", if (starred) "starFilled" else "star", "favorite")
     // Several channels marked, then one action for all of them (owner, 19 Dec).
@@ -872,12 +876,12 @@ private fun OptionItem(
     focus: MutableMap<String, FocusRequester>, onFocused: (String) -> Unit
 ) {
     val requester = remember(option) { focus.getOrPut(option) { FocusRequester() } }
-    OptionRow(label, icon, enabled, settled, Modifier.focusRequester(requester), { onFocused(option) }, value = if (option == "sleep") options.sleep else null) { options.onPick(option) }
+    OptionRow(label, icon, enabled, settled, Modifier.focusRequester(requester), { onFocused(option) }, value = if (option == "sleep") options.sleep else null, name = if (option == "previous") options.previous else null) { options.onPick(option) }
 }
 
 /** One action on the front of the card. */
 @Composable
-private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Boolean, modifier: Modifier, onFocused: () -> Unit, chosen: Boolean? = null, value: String? = null, onClick: () -> Unit) {
+private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Boolean, modifier: Modifier, onFocused: () -> Unit, chosen: Boolean? = null, value: String? = null, name: String? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         if (focused) 1.03f else 1f,
@@ -890,12 +894,17 @@ private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Bo
             .focusProperties { canFocus = enabled }
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .height(OptionRowHeight).padding(horizontal = 14.dp),
+            .height(if (name != null) 44.dp else OptionRowHeight).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         OptionIcon(icon, if (focused) ActivePalette.current.onLit.copy(alpha = .7f) else if (icon == "starFilled") CardWhite else Color(0xB3FFFFFF), Modifier.size(20.dp))
         Spacer(Modifier.width(14.dp))
-        Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 15.sp,
+        // The label small, over the name of the channel it goes to.
+        if (name != null) Column(Modifier.weight(1f)) {
+            Text(t(label), color = if (focused) ActivePalette.current.onLit.copy(alpha = .85f) else CardMuted, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 15.sp, lineHeight = 19.sp,
+                fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        } else Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 15.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = value != null))
         if (value != null) Text(value, color = if (focused) ActivePalette.current.onLit else CardMuted, fontSize = 13.sp, maxLines = 1,
@@ -920,6 +929,11 @@ private fun OptionIcon(kind: String, tint: Color, modifier: Modifier = Modifier)
             "select" -> {
                 drawCircle(tint, w * .42f, center, style = line)
                 drawPath(Path().apply { moveTo(w * .3f, h * .52f); lineTo(w * .45f, h * .66f); lineTo(w * .7f, h * .38f) }, tint, style = line)
+            }
+            // Two arrows, there and back: the previous channel.
+            "swap" -> {
+                drawPath(Path().apply { moveTo(w * .12f, h * .34f); lineTo(w * .86f, h * .34f); moveTo(w * .68f, h * .16f); lineTo(w * .86f, h * .34f); lineTo(w * .68f, h * .52f) }, tint, style = line)
+                drawPath(Path().apply { moveTo(w * .88f, h * .7f); lineTo(w * .14f, h * .7f); moveTo(w * .32f, h * .52f); lineTo(w * .14f, h * .7f); lineTo(w * .32f, h * .88f) }, tint, style = line)
             }
             "star", "starFilled" -> {
                 val path = Path()

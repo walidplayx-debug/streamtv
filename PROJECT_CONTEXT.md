@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 22 Dec (125) — **Previous channel** (owner's idea): first row of a channel's options over the video (long OK, then OK), focused,
+  the label small over the channel's name. A channel counts once watched 20 s; one left by this row counts at once, so it goes
+  back and forth (`watchedAfter`, tested; two keys in memory, no timer, not saved). No row when there is none, or it is locked
+  or hidden. The card keeps its exact size (owner): the row uses the empty room at its bottom. If the previous channel is not in
+  the list now playing from, CH+/CH− go on in All channels. Not yet seen on the TV.
 - 22 Dec (124) — **Channel options over the video:** after Back from the sleep watch, Up lost the highlight or jumped over
   Lock / Rename: the watch, unseen behind the options, took the focus. It takes it only while it is turned to the viewer.
 - 22 Dec (123) — **By country:** (1) a country in the channel's **name** decides its country, before the tag and the id

@@ -327,6 +327,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     fun backTo(key: String?): String? = if (key != null && key in state.hidden) hideNext else key
     /** The tile the focus goes on to when the channels in [gone] leave the grid shown now, [at] being the one it was on. */
     fun neighbour(at: String?, gone: Set<String>): String? = nextAfter(NumberJump.list.map { it.key }, at, gone)
+    // The live channel watched before this one, offered first in the options over the video; a locked or hidden one is not.
+    val previousChannel = if (!state.playing || optionsFor == null) null else remember(state.watched, state.selected?.key, state.channels, state.locked) {
+        previousOf(state.watched, state.selected?.key.orEmpty())?.takeIf { it !in state.locked }?.let { key -> state.channels.firstOrNull { it.key == key } }
+    }
     val handleOption: (Channel, String) -> Unit = { target, option ->
         // Locking and hiding keep the card open: it turns over to ask for the PIN. A favourite keeps
         // it open too, so the star can be seen filling in. Everything else closes it.
@@ -355,6 +359,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             }
             "lock" -> model.toggleLock(target)
             "sleep" -> sleepCard = true
+            "previous" -> previousChannel?.let(model::selectPrevious)
             "rename" -> renaming = target
             "move" -> { arranging = true; lastMoved = target.key }
             "select" -> { selecting = setOf(target.key); lastMarked = target.key }
@@ -390,7 +395,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             tileColour = inPanel, tileNow = state.tileStyles[target.key],
             onTile = { style, keep -> if (keep) { model.setTileStyle(target, style); tilePreview = null } else tilePreview = target.key to style },
             selectable = onLiveList,
-            sleep = if (state.playing) sleepLabel(state.sleepAt) else null
+            sleep = if (state.playing) sleepLabel(state.sleepAt) else null,
+            previous = previousChannel?.let { channelDisplayName(it.name) }
         ) { option -> handleOption(target, option) }
     }
     // The marked channels and what can be done with all of them at once (owner, 19 Dec).
