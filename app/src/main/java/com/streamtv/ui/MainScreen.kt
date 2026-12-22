@@ -325,6 +325,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var hideNext by remember { mutableStateOf<String?>(null) }
     // Whenever the options close, the focus goes back to their tile, or to its neighbour when it was just hidden.
     fun backTo(key: String?): String? = if (key != null && key in state.hidden) hideNext else key
+    /** The tile the focus goes on to when the channels in [gone] leave the grid shown now, [at] being the one it was on. */
+    fun neighbour(at: String?, gone: Set<String>): String? = nextAfter(NumberJump.list.map { it.key }, at, gone)
     val handleOption: (Channel, String) -> Unit = { target, option ->
         // Locking and hiding keep the card open: it turns over to ask for the PIN. A favourite keeps
         // it open too, so the star can be seen filling in. Everything else closes it.
@@ -332,11 +334,17 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         when (option) {
             "logo" -> logoFor = target
             "goto" -> { numberError = null; numberAsk = "" }
-            "favorite" -> model.toggleFavorite(target)
+            "favorite" -> {
+                // Taken out in Favourites itself, its tile goes: the options close and the focus is on the next one, ready
+                // for another (owner, 22 Dec: it stayed on the missing tile and nothing moved any more).
+                if (!state.playing && state.tab == "Live TV" && NumberJump.title == "Favorites" && state.favorites.hasFavorite(target)) {
+                    returnKey = neighbour(target.key, setOf(target.key))
+                    optionsFor = null
+                }
+                model.toggleFavorite(target)
+            }
             "hide" -> {
-                val list = NumberJump.list
-                val at = list.indexOfFirst { it.key == target.key }
-                hideNext = (list.getOrNull(at + 1) ?: list.getOrNull(at - 1))?.key
+                hideNext = neighbour(target.key, setOf(target.key))
                 if (state.pinSet) model.requestHide(target)
                 else {
                     question = CardQuestion(target.name, "Hide this channel?", "Hide channel") {
@@ -389,7 +397,9 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     val selectAsk = selecting?.let { keys ->
         val end: () -> Unit = { selecting = null; returnKey = lastMarked }
         val firstMarked = state.channels.firstOrNull { it.key in keys }
-        SelectAsk(keys,
+        // In Favourites the star is taken out, not put in (owner, 22 Dec: old channels one by one took for ever).
+        val inFavorites = NumberJump.title == "Favorites"
+        SelectAsk(keys, remove = inFavorites,
             tile = firstMarked?.let { ch ->
                 CardOptions(ch, false, false, tileColour = true, tileNow = state.tileStyles[ch.key], onTile = { style, keep ->
                     if (keep) { state.channels.filter { it.key in keys }.forEach { model.setTileStyle(it, style) }; tilePreview = null }
@@ -398,9 +408,12 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             },
             onToggle = { key -> lastMarked = key; selecting = if (key in keys) keys - key else keys + key },
             onPick = { pick ->
+                // The marked tiles go away: the focus on to the nearest one left.
+                val next = if (pick == "hide" || pick == "favorite" && inFavorites) neighbour(lastMarked, keys) else lastMarked
                 end()
+                returnKey = next
                 when {
-                    pick == "favorite" -> model.addFavorites(keys)
+                    pick == "favorite" -> if (inFavorites) model.removeFavorites(keys) else model.addFavorites(keys)
                     // Locking and hiding ask the PIN once for all of them.
                     pick == "lock" -> model.protect { model.lockMany(keys) }
                     pick == "hide" -> model.protect { model.hideMany(keys) }
@@ -1324,6 +1337,13 @@ private fun LiveContent(
         Column(Modifier.weight(1f).graphicsLayer {
             scaleX = 1.06f; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
         }.onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus }) {
+            // The last favourite taken out: its options or marks are gone and no tile is left, so back to the side list.
+            val fromPanel = remember { booleanArrayOf(false) }
+            if (options != null || select != null) SideEffect { fromPanel[0] = true }
+            else if (filtered.isNotEmpty()) SideEffect { if (inTiles[0]) fromPanel[0] = false }
+            if (query == "__favorites" && filtered.isEmpty() && options == null && select == null) LaunchedEffect(Unit) {
+                if (fromPanel[0]) { fromPanel[0] = false; delay(400); backToChosen() }
+            }
             if (query == "__favorites" && filtered.isEmpty()) Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
                 // Back from the page's button: to Favourites in the list.
                 if (event.key == Key.Back) { if (event.type == KeyEventType.KeyUp) backToChosen(); true } else false
@@ -1744,7 +1764,7 @@ private fun PosterGrid(
         val restoreFocus = remember { FocusRequester() }
         RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored)
         var focusedKey by remember { mutableStateOf<String?>(null) }
-        GlideToFocus(gridState, focusedKey)
+        GlideToFocus(gridState) { focusedKey }
         // Coming in sideways from the panel, the focus lands on the top row in view, on the panel's side: the
         // glide keeps the focused row at the top, so landing on the row below slid the posters up (owner, 8 Dec).
         val posterFocus = remember { HashMap<String, FocusRequester>() }
@@ -1816,6 +1836,8 @@ private fun PosterGrid(
                             if (direction == FocusDirection.Left || direction == FocusDirection.Right) topRowInView()
                             else focusedKey?.let { posterFocus[it] } ?: FocusRequester.Default
                         }
+                        // Not on a title's own page, where Play is above the posters.
+                        if (onBack != null) exit = ::stayInGrid
                     }.focusGroup().onPreviewKeyEvent { event ->
                         if (event.key == Key.Back && onBack != null) return@onPreviewKeyEvent backToList(event, backArmed, onBack)
                         // Toward the panel from the posters' edge: back to the chosen section, like Back, not up to the
@@ -2178,7 +2200,7 @@ private const val EpisodeRows = 3
 private fun EpisodeGrid(episodes: List<Episode>, card: @Composable (Episode, Modifier, () -> Unit) -> Unit) {
     val gridState = rememberLazyGridState()
     var focusedId by remember { mutableStateOf<String?>(null) }
-    GlideToFocus(gridState, focusedId)
+    GlideToFocus(gridState) { focusedId }
     val requesters = remember { HashMap<String, FocusRequester>() }
     val scope = rememberCoroutineScope()
     val lastPage = remember { longArrayOf(0L) }
@@ -2460,7 +2482,10 @@ private fun WelcomeCard(title: String, description: String, modifier: Modifier =
  * first), so only the first and last rows of a list move the focus itself.
  */
 @Composable
-private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?, lastRowAtBottom: Boolean = true) {
+private fun GlideToFocus(gridState: LazyGridState, lastRowAtBottom: Boolean = true, focused: () -> String?) {
+    // Read here, not by the grid around it: a move then works out this alone again, not the whole grid (owner, 22 Dec:
+    // it stuttered with Down held).
+    val focusedKey = focused()
     val lastGlide = remember { longArrayOf(0L) }
     LaunchedEffect(focusedKey) {
         val key = focusedKey ?: return@LaunchedEffect
@@ -2500,6 +2525,30 @@ private fun GlideToFocus(gridState: LazyGridState, focusedKey: String?, lastRowA
             }
         }
     }
+}
+
+/**
+ * Up and Down stay inside a grid of tiles or posters: from its first row, or from a row not drawn yet when hurrying, the
+ * focus fell on the tabs beside it (owner, 22 Dec: Search went to Settings; the same as in Settings' pages before).
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+private fun stayInGrid(direction: FocusDirection): FocusRequester =
+    if (direction == FocusDirection.Up || direction == FocusDirection.Down) FocusRequester.Cancel else FocusRequester.Default
+
+/** Runs [block] when the focused item changes; it reads the change itself, so the grid around it is not worked out again. */
+@Composable
+private fun OnFocusMove(focused: () -> String?, block: (String?) -> Unit) {
+    val now = focused()
+    LaunchedEffect(now) { block(now) }
+}
+
+/**
+ * The tile the focus goes on to when those in [gone] leave the list: the first one left after [at], else the last one
+ * before it; null when none is left.
+ */
+internal fun nextAfter(keys: List<String>, at: String?, gone: Set<String>): String? {
+    val from = if (at == null) 0 else keys.indexOf(at).coerceAtLeast(0)
+    return keys.drop(from).firstOrNull { it !in gone } ?: keys.take(from).lastOrNull { it !in gone }
 }
 
 /** The first item of the last full screen of a grid: CH never turns past it, so the last row stays at the bottom. */
@@ -2668,15 +2717,15 @@ private fun ChannelGrid(
     val startRow = restoreStartIndex(restoreIndex, channels.size, GridColumns.last)
     val topRoom = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.roundToPx() }
     val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = startRow, initialFirstVisibleItemScrollOffset = if (startRow > 0) topRoom else 0)
-    SideEffect {
-        val shown = gridState.layoutInfo.visibleItemsInfo
-        shown.firstOrNull()?.let { first -> GridColumns.last = shown.count { it.row == first.row }.coerceAtLeast(1) }
-    }
     val restoreFocus = remember { FocusRequester() }
     val restoredIn = remember { booleanArrayOf(false) }
     RestoreFocus(restoreKey, restoreIndex >= 0, restoreFocus, onRestored) { restoredIn[0] }
     var focusedKey by remember { mutableStateOf<String?>(null) }
-    GlideToFocus(gridState, focusedKey)
+    GlideToFocus(gridState) { focusedKey }
+    // Where the focused tile is in the list. It is nearly always in view, and those few are looked at first: going through
+    // the whole list at every step got heavier the further down it was.
+    fun focusedIndex(): Int = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == focusedKey }?.index
+        ?.takeIf { channels.getOrNull(it)?.key == focusedKey } ?: channels.indexOfFirst { it.key == focusedKey }
     // Channels that share one logo (one channel in several languages or regions) are labelled with
     // what tells them apart; every other tile stays clean.
     // Tiles read the names without the provider's decoration and its category's repeated lead words.
@@ -2733,7 +2782,7 @@ private fun ChannelGrid(
         lastPage[0] = now
         val visible = gridState.layoutInfo.visibleItemsInfo
         val columns = visible.firstOrNull()?.let { first -> visible.count { it.row == first.row } }?.coerceAtLeast(1) ?: 4
-        val from = channels.indexOfFirst { it.key == focusedKey }.coerceAtLeast(0)
+        val from = focusedIndex().coerceAtLeast(0)
         val to = (from + direction * columns * 5).coerceIn(0, channels.lastIndex)
         if (to == from) return
         pageScope.launch {
@@ -2749,11 +2798,13 @@ private fun ChannelGrid(
     // is put back on the tile right below / above.
     val lastStep = remember { longArrayOf(0L) }
     val expected = remember { arrayOfNulls<String>(1) }
-    LaunchedEffect(focusedKey) {
-        val want = expected[0] ?: return@LaunchedEffect
+    OnFocusMove({ focusedKey }) { now ->
+        val shown = gridState.layoutInfo.visibleItemsInfo
+        shown.firstOrNull()?.let { first -> GridColumns.last = shown.count { it.row == first.row }.coerceAtLeast(1) }
+        val want = expected[0] ?: return@OnFocusMove
         expected[0] = null
         // Only right after the arrow, so a later left / right press is never pulled back.
-        if (focusedKey != want && android.os.SystemClock.uptimeMillis() - lastStep[0] < 500L) runCatching { tileFocus[want]?.requestFocus() }
+        if (now != want && android.os.SystemClock.uptimeMillis() - lastStep[0] < 500L) runCatching { tileFocus[want]?.requestFocus() }
     }
     fun arrow(direction: Int, held: Boolean): Boolean {
         val now = android.os.SystemClock.uptimeMillis()
@@ -2761,7 +2812,7 @@ private fun ChannelGrid(
         lastStep[0] = now
         val visible = gridState.layoutInfo.visibleItemsInfo
         val columns = visible.firstOrNull()?.let { first -> visible.count { it.row == first.row } }?.coerceAtLeast(1) ?: return false
-        val from = channels.indexOfFirst { it.key == focusedKey }
+        val from = focusedIndex()
         var to = from + direction * columns
         // From a row above a shorter last row, down lands on the last tile.
         if (from >= 0 && to > channels.lastIndex && from / columns < channels.lastIndex / columns) to = channels.lastIndex
@@ -2805,6 +2856,7 @@ private fun ChannelGrid(
             if (direction == FocusDirection.Left || direction == FocusDirection.Right) firstInView()
             else focusedKey?.let { tileFocus[it] } ?: FocusRequester.Default
         }
+        exit = ::stayInGrid
     }.focusGroup().onPreviewKeyEvent { event ->
         // Marking several: OK marks or unmarks the focused tile, Back ends it (owner, 19 Dec).
         if (selected != null) {
@@ -2861,7 +2913,7 @@ private fun ChannelGrid(
         // row sits level with the tile (or the tabs, from the top row) (owner, 7 Dec).
         // While arranging the panel holds Done instead of the list: the focus simply goes there.
         if (event.key == towardList && onBack != null && !arranging && selected == null && event.type == KeyEventType.KeyDown) {
-            val at = channels.indexOfFirst { it.key == focusedKey }
+            val at = focusedIndex()
             val columns = GridColumns.last
             val edge = at >= 0 && if (mirrored) at % columns == columns - 1 || at == channels.lastIndex else at % columns == 0
             if (edge && onBack()) return@onPreviewKeyEvent true
@@ -2921,10 +2973,12 @@ private fun ChannelGrid(
             gridItems(shownChannels, key = { it.key }) { channel ->
                 // The favourite being carried is lifted: larger and above the others (no frame: it wiggles).
                 val lifted = channel.key == liftKey
-                val wiggling = wiggle != null && (lifted || channel.key == focusedKey)
+                // Only the tile left and the one reached are drawn anew at a step, not every tile in view.
+                val isFocused by remember(channel.key) { derivedStateOf { focusedKey == channel.key } }
+                val wiggling = wiggle != null && (lifted || isFocused)
                 CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
                 // The focused (or carried) tile above its neighbours, its tick above it (owner, 19 Dec: the tick hid behind).
-                Box(Modifier.zIndex(if (lifted) 2f else if (channel.key == focusedKey) 1f else 0f)) {
+                Box(Modifier.zIndex(if (lifted) 2f else if (isFocused) 1f else 0f)) {
                 ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outside) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
                     .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle.value } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }, ring = wiggle == null, marking = selected != null)
@@ -3331,7 +3385,7 @@ private fun SearchResults(
     }
     val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = startIndex)
     var focusedKey by remember { mutableStateOf<String?>(null) }
-    GlideToFocus(gridState, focusedKey, lastRowAtBottom = false)
+    GlideToFocus(gridState, lastRowAtBottom = false) { focusedKey }
     // Coming in sideways from the keyboard the focus lands on the row the glide keeps (the first row of results, or the
     // second once the grid is scrolled), on the panel's side, so the results no longer slide up (owner, 10 Dec; the same
     // as Live TV and Movies). Headings carry no requester, so only tiles and posters count.
@@ -3354,6 +3408,7 @@ private fun SearchResults(
                     if (direction == FocusDirection.Left || direction == FocusDirection.Right) inView()
                     else focusedKey?.let { requesters[it] } ?: FocusRequester.Default
                 }
+                exit = ::stayInGrid
             }.focusGroup(),
             contentPadding = PaddingValues(start = 8.dp, top = 6.dp, end = 8.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)

@@ -555,6 +555,8 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
     LaunchedEffect(keyTick, tilePage) { kotlinx.coroutines.delay(if (tilePage) 20_000L else 8_000L); onClose() }
     // The long OK that opened the options is still held: its release must not pick the first row.
     val armed = remember { booleanArrayOf(false) }
+    // Toward the tiles beside the panel: out of the options, onto the channel's tile, as Back does (owner, 22 Dec).
+    val towardTiles = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionLeft else Key.DirectionRight
     Column(
         Modifier.fillMaxSize().padding(top = 8.dp)
             .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
@@ -565,6 +567,7 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
                     // A fresh press (back from the PIN, say) counts at once; only the held one is skipped.
                     ok && !armed[0] && event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> { armed[0] = true; false }
                     ok && !armed[0] -> { if (event.type == KeyEventType.KeyUp) armed[0] = true; true }
+                    event.key == towardTiles && !tilePage -> { if (event.type == KeyEventType.KeyDown) onClose(); true }
                     // Back from the colours puts the tile's own colour back and returns to the options.
                     event.key == Key.Back -> {
                         if (event.type == KeyEventType.KeyUp) { if (tilePage) { options.onTile(options.tileNow, false); tilePage = false } else onClose() }
@@ -641,7 +644,9 @@ class SelectAsk(
     val keys: Set<String>,
     /** The first marked channel's tile options, for Tile colour (the colour then goes to every marked one). */
     val tile: CardOptions?,
-    val onToggle: (String) -> Unit, val onPick: (String) -> Unit, val onDone: () -> Unit
+    val onToggle: (String) -> Unit, val onPick: (String) -> Unit, val onDone: () -> Unit,
+    /** In Favourites: "favorite" takes the marked ones out. */
+    val remove: Boolean = false
 )
 
 /** The side panel while channels are being marked: how many, and the actions for all of them; Back or Done ends it. */
@@ -667,7 +672,7 @@ fun SelectPanel(ask: SelectAsk) {
                     Text(t("OK marks a channel"), color = CardMuted, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                     Spacer(Modifier.height(6.dp))
                     val enabled = ask.keys.isNotEmpty()
-                    OptionRow("Add to favorites", "star", enabled, true, Modifier, {}) { ask.onPick("favorite") }
+                    OptionRow(if (ask.remove) "Remove from favorites" else "Add to favorites", if (ask.remove) "starFilled" else "star", enabled, true, Modifier, {}) { ask.onPick("favorite") }
                     OptionRow("Lock channel", "lock", enabled, true, Modifier, {}) { ask.onPick("lock") }
                     OptionRow("Hide channel", "hide", enabled, true, Modifier, {}) { ask.onPick("hide") }
                     if (ask.tile != null) OptionRow("Tile colour", "tile", enabled, true, Modifier, {}) { page = 1 }

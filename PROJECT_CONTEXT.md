@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 22 Dec (122) — Owner's batch of three: (1) **Favourites:** taking one out there closes its options and the focus goes on to
+  the next tile (`nextAfter`, tested; it was sent to the missing tile and froze); an arrow toward the tiles leaves a channel's
+  options, as Back does; "Select several" in Favourites offers "Remove from favorites" for all marked. (2) **Channel grid,
+  Down / Up held:** a step no longer works out the whole grid again (`GlideToFocus` and `OnFocusMove` read the focused key
+  themselves, each tile knows by a derived state) nor goes through the whole list for the focused tile (`focusedIndex`). Do
+  not read `focusedKey` in the grid's own body. (3) Up / Down never leave the tiles (Live TV, Search, film and series lists):
+  `stayInGrid`; from Search's results Up fell on the Settings tab. Not yet seen on the TV.
 - 22 Dec (121) — **Dead links** (owner: several Egyptian channels did not answer until he pressed Refresh). A live channel that
   fails twice, or shows nothing in 10 s, has the playlist downloaded again quietly (`freshLink`; at most once in 10 min, not
   offline, an Xtream account's films left alone); if its link changed it plays the new one by itself, waited for up to 15 s

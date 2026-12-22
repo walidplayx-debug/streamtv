@@ -1048,6 +1048,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(favorites = f)
         viewModelScope.launch { preferences.saveFavorites(f) }
     }
+    fun removeFavorites(keys: Set<String>) {
+        val f = _state.value.favorites.toMutableSet()
+        f.removeAll(keys)
+        // One saved the old way, by the shared id: the other streams with that id stay.
+        val old = _state.value.channels.filter { it.key in keys && it.id in f }.mapTo(HashSet()) { it.id }
+        if (old.isNotEmpty()) { f.removeAll(old); _state.value.channels.filter { it.id in old && it.key !in keys }.forEach { f.add(it.key) } }
+        _state.value = _state.value.copy(favorites = f)
+        viewModelScope.launch { preferences.saveFavorites(f) }
+    }
     fun lockMany(keys: Set<String>) = setLocked(_state.value.locked + keys)
     fun hideMany(keys: Set<String>) = _state.value.channels.filter { it.key in keys }.forEach { hideChannel(it) }
     /** Favourites are kept per playlist entry, so two streams that share an id stay independent. */
