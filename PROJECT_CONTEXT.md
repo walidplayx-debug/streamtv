@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 22 Dec (124) — **Channel options over the video:** after Back from the sleep watch, Up lost the highlight or jumped over
+  Lock / Rename: the watch, unseen behind the options, took the focus. It takes it only while it is turned to the viewer.
 - 22 Dec (123) — **By country:** (1) a country in the channel's **name** decides its country, before the tag and the id
   (`.uk`, `.sa` say where the company is): MBC Masr in Egypt, AMC Hungary in Hungary (`namedCountry`, tested). Two countries
   in a name, or a word that is often something else (Georgia, عمان), leave it to the tag / id / category as before.

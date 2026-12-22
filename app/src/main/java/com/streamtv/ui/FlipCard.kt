@@ -375,7 +375,8 @@ fun FlipCardDialog(
                     }
                     // Edge to edge, for the watch's strap; in the app's own direction, which the dialog does not take.
                     if (sleepMode) CompositionLocalProvider(LocalLayoutDirection provides if (appRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                        Column(Modifier.matchParentSize().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        // Turned away, it is still there behind the options: it must not take the focus from them (owner, 22 Dec).
+                        Column(Modifier.matchParentSize().focusProperties { canFocus = flipped }.padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(t("Sleep timer"), color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Box(Modifier.weight(1f)) { sleepBack(sleepFirst) }
                         }
