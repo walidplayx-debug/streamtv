@@ -227,8 +227,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val kept = HashSet<String>(known)
             for (keys in listOf(now.favorites, now.hidden, now.locked, now.names.keys, now.logos.keys, now.tileStyles.keys, now.positions.keys,
                 now.recent, now.recentVod, now.favoriteOrder)) kept += keys
-            now.reminders.forEach { record -> Reminder.of(record)?.let { kept += it.channelKey } }
-            now.queue.forEach { kept += it.key }
+            for (record in now.reminders) Reminder.of(record)?.let { kept += it.channelKey }
+            for (item in now.queue) kept += item.key
             now.selected?.let { kept += it.key }
             kept += lastChannelId
             movedKeys(kept, now.channels, channels)
@@ -257,7 +257,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** After [following]: remembered for what is still on screen with its old link, and saved. */
     private suspend fun keepMoved(moved: Map<String, String>) {
         if (moved.isEmpty()) return
-        links.entries.forEach { entry -> moved[entry.value]?.let { entry.setValue(it) } }
+        for (entry in links.entries) moved[entry.value]?.let { entry.setValue(it) }
         links.putAll(moved)
         lastChannelId = moved[lastChannelId] ?: lastChannelId
         preferences.moveKeys(moved)
