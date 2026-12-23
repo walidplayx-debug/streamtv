@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 23 Dec (130) — **Tile names kept across updates:** the lists' clean names, labels and badges (`TileNameCache`) hang on a number
+  of their own, `NAMING_RULES`, not on the app's version, so an update no longer works them all out again. **When you change how
+  tiles are named, raise it by one**; `NamingRulesTest` stops the build when that code changes (its message gives the new print
+  to paste). This first update still works them out once; the gain shows from the next one.
 - 23 Dec (129) — **Channels open faster:** the live player shows the picture after 0.8 s gathered, not 1.5 (`Players.create`;
   films and episodes keep 1.5 s; 3 s after a stall as before). On trial: if channels stutter in their first seconds, put
   `startMs` back to 1_500. Not yet seen on the TV. Pausing a live channel was discussed and **dropped by the owner** (no more
@@ -724,7 +728,7 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## 6. Problems not solved or not confirmed
 - **Very big playlists:** since 8 Dec (24) the live channels show first; the rest still takes minutes to read in the
-  background on a TV, and after each app update the tile names of big lists are worked out again.
+  background on a TV.
 - **Screen edges:** side margins are 33 dp (Android TV's safe area is 48): the owner should say if anything is cut on his TV.
 - **Redesign not yet like the mockups:** search results are one grid (mockup grouped channels / movies / series). Open region's fixed heading not tested on real data.
 - **Not confirmed on the TV:** the previous/next episode buttons, the series folders, the background name work on a big list (section 5); 534–537 (section 5b). The film bar's preview picture was removed on 4 Dec (`e55dba9`).
@@ -737,9 +741,6 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Arabic TV guide of our own** (23 Dec): a daily job that corrected the hours of a public Arabic guide was built and
   cancelled by the owner the same day (the code is in `68ce4e7`), with the idea of a second guide in the app beside the
   playlist's (one row, off by default; never built). Do not bring back unasked.
-- **Tile names kept across updates** (23 Dec; the owner: keep it as a possibility for later): `TileNameCache.fingerprint` uses the
-  app's version, so every update works all lists' names out again. Idea: a number of its own for the naming rules, raised
-  only when they change, with a test that fails the build if the rules change and the number does not. Small gain, no look.
 - **Side channel list restyle** (16 Dec): tried twice from mockups, (86) and (88); both reverted. Later the same day the
   owner asked himself for the main panel's look and built it as (92). The header options he did NOT pick (tab-like squares
   with icons, name + square arrows, neighbours faded with dots): do not bring back unasked.
