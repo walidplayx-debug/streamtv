@@ -733,6 +733,16 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **The iptv-org playlist** has many channels blocked outside their country (Geo-blocked): not an app bug.
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
+## 6b. The owner's TV guide (23 Dec, not part of the app)
+- `tools/tv_guide.py`, run once a day by `.github/workflows/guide.yml` ("TV guide"; by hand: workflow_dispatch), publishes
+  `https://raw.githubusercontent.com/walidplayx-debug/streamtv/epg/guide.xml.gz` (branch `epg`, one commit). No stv.apk.
+- Source: the big Arabic guide of `iiMNM/arabic-epg` (~310 channels). Its elcinema.com channels were 5 hours early and its
+  Rotana ones 3: those are read from elcinema.com itself, the shift worked out each day from MBC, Roya, dmc… Channels whose
+  hours two sources disagree on are left out (`DOUBTFUL`). Channels the script does not touch were not all checked.
+- Commit changes to these files with `[skip ci]`, so that no app update goes out. GitHub stops a daily job after 60 days
+  without a commit in the repository.
+- The owner has not yet said how it looks on the TV.
+
 ## 7. Proposals discussed but NOT built (do not build without asking)
 - **Tile names kept across updates** (23 Dec; the owner: keep it as a possibility for later): `TileNameCache.fingerprint` uses the
   app's version, so every update works all lists' names out again. Idea: a number of its own for the naming rules, raised
