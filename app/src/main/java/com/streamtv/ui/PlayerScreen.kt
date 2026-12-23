@@ -848,9 +848,10 @@ fun PlayerScreen(
                     // 5% larger (owner, 18 Dec).
                     Text(channelDisplayName(tidyName(channel.name, language)), color = PlayerWhite, fontSize = 17.85.sp,
                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    // What is on now; without a guide, the group (and the quality) as before.
+                    // What is on now, up to a little before the programme line (owner, 23 Dec: the group's short room cut it);
+                    // without a guide, the group (and the quality) as before.
                     Text(current?.title ?: barLabel(tidyName(channel.group, language), channelQuality(channel.name)),
-                        Modifier.widthIn(max = BarLabelWidth), color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (current != null) Modifier else Modifier.widthIn(max = BarLabelWidth), color = PlayerMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(12.dp))
                 // The buttons, and under them how far the programme on now has gone: as wide as all three buttons from the
