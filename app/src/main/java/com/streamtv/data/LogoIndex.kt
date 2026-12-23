@@ -25,11 +25,18 @@ object LogoIndex {
 
     @Volatile private var byId: Map<String, String> = emptyMap()
     @Volatile private var byName: Map<String, String> = emptyMap()
+    /** For a logo on Imgur, the same channel's logo kept somewhere else, where there is one. */
+    @Volatile private var elsewhere: Map<String, String> = emptyMap()
     // Answers already worked out, per playlist entry, so a list is filled in once and not on every change.
     private val answers = java.util.concurrent.ConcurrentHashMap<String, String>()
     private const val None = ""
 
     val ready: Boolean get() = byId.isNotEmpty()
+
+    fun elsewhere(logo: String): String? = elsewhere[logo]
+
+    /** Any channel's logo on Imgur but [not]: to compare with (see [BlockedPictures]). */
+    fun anyOnImgur(not: String): String? = byId.values.filter { onImgur(it) && it != not }.randomOrNull()
 
     /** Reads the saved index, refreshing it first when it is missing or over a week old. True when an index is ready. */
     suspend fun load(context: Context): Boolean = withContext(Dispatchers.IO) {
@@ -102,15 +109,18 @@ object LogoIndex {
     private fun read(file: File) {
         val ids = HashMap<String, String>()
         val names = HashMap<String, String>()
+        val others = HashMap<String, String>()
         file.forEachLine { line ->
             val parts = line.split('\t')
             if (parts.size == 3) when (parts[0]) {
                 "i" -> ids[parts[1]] = parts[2]
                 "n" -> names.putIfAbsent(parts[1], parts[2])
+                "o" -> others[parts[1]] = parts[2]
             }
         }
         byId = ids
         byName = names
+        elsewhere = others
         answers.clear()
     }
 
@@ -125,6 +135,7 @@ object LogoIndex {
         // 1. One logo per channel: in use, not SVG (the app cannot draw SVG), the main feed first.
         val logos = HashMap<String, String>()
         val ranks = HashMap<String, Int>()
+        val others = HashMap<String, String>()
         val logoConnection = open(LogosUrl)
         try {
             if (logoConnection.responseCode !in 200..299) return
@@ -150,6 +161,7 @@ object LogoIndex {
                     reader.endObject()
                     if (channel == null || url == null || !url.startsWith("http")) continue
                     if (format.equals("SVG", true) || url.endsWith(".svg", true)) continue
+                    if (inUse && !onImgur(url)) others.putIfAbsent(channel, url)
                     val rank = (if (inUse) 2 else 0) + (if (feed == null) 1 else 0)
                     if (rank > (ranks[channel] ?: -1)) {
                         ranks[channel] = rank
@@ -207,6 +219,11 @@ object LogoIndex {
                 if ('\t' in id || '\n' in id || '\t' in url || '\n' in url) continue
                 out.write("i\t$id\t$url\n")
             }
+            for ((id, other) in others) {
+                val url = logos[id]?.takeIf { onImgur(it) } ?: continue
+                if ('\t' in other || '\n' in other || '\t' in url || '\n' in url) continue
+                out.write("o\t$url\t$other\n")
+            }
             for ((name, id) in names) {
                 if ('\t' in name || '\n' in name) continue
                 out.write("n\t$name\t$id\n")
@@ -221,6 +238,9 @@ object LogoIndex {
     private fun JsonReader.stringOrNull(): String? =
         if (peek() == JsonToken.STRING) nextString() else { skipValue(); null }
 }
+
+/** Whether a picture is kept on Imgur (see [BlockedPictures]). */
+internal fun onImgur(url: String): Boolean = url.contains("imgur.com/")
 
 /**
  * Pictures a provider puts on many different channels: used by four channels or more, under at

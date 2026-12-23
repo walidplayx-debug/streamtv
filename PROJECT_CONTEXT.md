@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 23 Dec (127) — **Purple tiles «Content not viewable in your region»** (owner, VPN on): Imgur, home of 68% of the public logos,
+  sends that picture to the UK (or a VPN through it). `BlockedPictures` (data/, tested) tells it by the same bytes also coming for
+  an unrelated channel's logo, not by its look, so a new picture is found too and a group's shared logo (BBC) stays. The tile
+  then shows the channel's logo from another host (index lines "o", few have one) or its name; nothing is cached, and Imgur is
+  asked again once a minute. One small extra picture per start. Purple ones cached before: TV settings › STV › Clear cache.
+  Not yet seen on the TV.
 - 23 Dec (126) — **Error card, a small hint** (owner): when a channel that does not play has [Geo-blocked] in its name, the line
   says «This channel only works in its own country.»; with [Not 24/7], «This channel is not on air all day.»
   (`whyNotPlaying`, tested; both: the country). No mention of a VPN (owner). A VPN or proxy per channel inside the app was
