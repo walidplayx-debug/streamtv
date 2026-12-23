@@ -21,6 +21,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
@@ -1171,8 +1172,15 @@ private fun LiveContent(
             }
             // While moving, room under the last entry, so even it can sit above the "to move" line.
             // Side room for the focused row's growth (it was cut on both sides, owner, 7 Dec), and a little under the last row.
-            LazyColumn(state = groupsState, modifier = Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp).wholeRows(groupsState), verticalArrangement = Arrangement.spacedBy(2.dp),
-                contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = if (moving != null || movingRegion != null) 64.dp else 6.dp)) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // An open region shows exactly nine rows (each about 1 dp lower): the focused one in the middle, none cut and
+            // no empty place at the bottom (owner, 23 Dec: 8.6 fitted, and the last one vanished on its way out).
+            val gap = with(LocalDensity.current) { 2.dp.roundToPx() }
+            val openRow = rowToFit(constraints.maxHeight, gap)
+            val openRowHeight = with(LocalDensity.current) { (openRow - 2 * 1.dp.roundToPx()).toDp() }
+            val openHeight = with(LocalDensity.current) { (OpenRows * (openRow + gap) - gap).toDp() }
+            LazyColumn(state = groupsState, modifier = (if (drilled) Modifier.height(openHeight) else Modifier.fillMaxHeight().wholeRows(groupsState)).fillMaxWidth().padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = if (moving != null || movingRegion != null) 64.dp else if (drilled) 0.dp else 6.dp)) {
                 if (!drilled) {
                     // Favorites keeps its size in every mode: the slim rows shrank its green indicator (owner, 11 Dec).
                     item(key = "__favorites") { FocusRow("Favorites", favoriteList.size.toString(), query == "__favorites", Modifier.onFocusChanged { if (it.isFocused) centreKey = "__favorites" }.then(if (query == "__favorites") Modifier.focusRequester(chosenFocus) else Modifier), compact = true) { model.setSearchQuery("__favorites") } }
@@ -1279,6 +1287,7 @@ private fun LiveContent(
                         },
                         // No room kept for an unseen ▸: the names line up with "All channels" above (owner, 8 Dec).
                         leading = flagLead,
+                        rowHeight = if (drilled) openRowHeight else 36.dp,
                         onFocus = {
                             val at = shown.indexOf(item)
                             focusedSection[0] = at
@@ -1293,6 +1302,7 @@ private fun LiveContent(
                     ) { if (!lifted) model.setSearchQuery(item.token) }
                     }
                 }
+            }
             }
             }
             // While moving, a line at the foot of the list says how.
@@ -2636,14 +2646,35 @@ internal fun CentreFocus(state: LazyListState, key: Any?) {
 /**
  * Only the rows wholly in view are drawn at the list's bottom (owner, 7 Dec, picked from three): a row cut
  * there showed half its letters. Not at the top: the list moves a few dp to centre a row, and the first
- * row (Favourites) vanished at once.
+ * row (Favourites) vanished at once. While the list moves the cut row shows too, and fades once it rests
+ * (owner, 23 Dec: it vanished half way out, as if it fell).
  */
-private fun Modifier.wholeRows(state: LazyListState): Modifier = drawWithContent {
-    val info = state.layoutInfo
-    val rows = info.visibleItemsInfo
-    val bottom = rows.lastOrNull { it.offset + it.size <= info.viewportEndOffset }?.let { it.offset + it.size } ?: info.viewportEndOffset
-    clipRect(bottom = (bottom - info.viewportStartOffset).toFloat()) { this@drawWithContent.drawContent() }
+@Composable
+private fun Modifier.wholeRows(state: LazyListState): Modifier {
+    // Read only while drawing: the list itself is not worked out again for it.
+    val moving = remember(state) { Animatable(0f) }
+    LaunchedEffect(state) {
+        snapshotFlow { state.isScrollInProgress }.collectLatest { moving.animateTo(if (it) 1f else 0f, tween(if (it) 60 else 200)) }
+    }
+    return drawWithContent {
+        val info = state.layoutInfo
+        val rows = info.visibleItemsInfo
+        val bottom = ((rows.lastOrNull { it.offset + it.size <= info.viewportEndOffset }?.let { it.offset + it.size } ?: info.viewportEndOffset) - info.viewportStartOffset).toFloat()
+        clipRect(bottom = bottom) { this@drawWithContent.drawContent() }
+        if (moving.value > 0f && bottom < size.height) {
+            val canvas = drawContext.canvas
+            canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, bottom, size.width, size.height), androidx.compose.ui.graphics.Paint().apply { alpha = moving.value })
+            clipRect(top = bottom) { this@drawWithContent.drawContent() }
+            canvas.restore()
+        }
+    }
 }
+
+/** The rows an open region shows at once: an odd number, so the focused one is in the exact middle. */
+internal const val OpenRows = 9
+
+/** The height of a row, in pixels, for [OpenRows] of them with [gap] between to fill [room]. */
+internal fun rowToFit(room: Int, gap: Int): Int = ((room + gap) / OpenRows - gap).coerceAtLeast(1)
 
 /** After the player closes, puts focus back on the channel that was opened. */
 @Composable
@@ -4466,6 +4497,8 @@ private fun FocusRow(
     compact: Boolean = false,
     /** The trailing text sits in a small rounded chip (the Settings list). */
     chip: Boolean = false,
+    /** A compact row's height. */
+    rowHeight: Dp = 36.dp,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -4477,7 +4510,7 @@ private fun FocusRow(
         .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else if (chip) White.copy(alpha = .055f) else Color.Transparent))
         .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }.clickable(onClick = press)
         // One height for every compact row, Favorites' own (owner, 11 Dec): the larger ▸ made those rows' highlight thicker.
-        .then(if (compact) Modifier.height(36.dp) else Modifier)
+        .then(if (compact) Modifier.height(rowHeight) else Modifier)
         .padding(horizontal = 16.dp, vertical = if (compact) 0.dp else 15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(11.dp)) }
         // A name too long for the row, while focused, runs slowly so it can be read whole, as on Apple TV (owner, 8 Dec);

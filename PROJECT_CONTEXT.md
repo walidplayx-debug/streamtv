@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 23 Dec (128) — Owner's two notes: (1) **Live TV, open region** (video: each Up, the last country vanished half way out "as if it
+  fell", leaving an empty place): 8.6 rows fitted and `wholeRows` hid the cut one. Now exactly nine (`OpenRows`, `rowToFit`,
+  tested; rows ~1.5 dp lower, panel unchanged), four above and four below the focused one, sliding out at the edge. In the
+  other side lists of Live TV the cut row shows while the list moves and fades when it rests. (2) **Player's bar:** the
+  programme's name runs up to 12 dp before the programme line (it was held to the group's 110 dp). Not yet seen on the TV.
 - 23 Dec (127) — **Purple tiles «Content not viewable in your region»** (owner, VPN on): Imgur, home of 68% of the public logos,
   sends that picture to the UK (or a VPN through it). `BlockedPictures` (data/, tested) tells it by the same bytes also coming for
   an unrelated channel's logo, not by its look, so a new picture is found too and a group's shared logo (BBC) stays. The tile
