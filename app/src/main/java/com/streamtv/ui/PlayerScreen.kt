@@ -776,7 +776,7 @@ fun PlayerScreen(
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 // Its own direction from its words: in Arabic the full stop ends up on the left.
-                Text(t(if (offline) "Back by itself once you're online." else "The stream is not responding right now."),
+                Text(t(if (offline) "Back by itself once you're online." else whyNotPlaying(channel.name)),
                     color = PlayerMuted, fontSize = 13.sp, textAlign = TextAlign.Center,
                     style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
                 Spacer(Modifier.height(16.dp))
@@ -1505,4 +1505,14 @@ internal fun BellGlyph(ink: Color, size: androidx.compose.ui.unit.Dp = 19.dp) {
         val k = this.size.minDimension / 24f
         scale(k, k, pivot = Offset.Zero) { drawPath(bell, ink) }
     }
+}
+
+private val GeoBlocked = Regex("geo[ -]?block", RegexOption.IGNORE_CASE)
+private val NotAllDay = Regex("not 24/7", RegexOption.IGNORE_CASE)
+
+/** The error card's line for a channel that does not play: the reason its list wrote in its name, if any (owner, 23 Dec). */
+internal fun whyNotPlaying(name: String): String = when {
+    GeoBlocked.containsMatchIn(name) -> "This channel only works in its own country."
+    NotAllDay.containsMatchIn(name) -> "This channel is not on air all day."
+    else -> "The stream is not responding right now."
 }

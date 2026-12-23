@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 23 Dec (126) — **Error card, a small hint** (owner): when a channel that does not play has [Geo-blocked] in its name, the line
+  says «This channel only works in its own country.»; with [Not 24/7], «This channel is not on air all day.»
+  (`whyNotPlaying`, tested; both: the country). No mention of a VPN (owner). A VPN or proxy per channel inside the app was
+  weighed and dropped the same day (needs servers in each country; Proton offers no proxy). Not yet seen on the TV.
 - 22 Dec (125) — **Previous channel** (owner's idea): first row of a channel's options over the video (long OK, then OK), focused,
   the label small over the channel's name. A channel counts once watched 20 s; one left by this row counts at once, so it goes
   back and forth (`watchedAfter`, tested; two keys in memory, no timer, not saved). No row when there is none, or it is locked
@@ -733,8 +737,6 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
   timeline stay) — recommended; B = rows with rings everywhere (wheel and timeline go). Pictures were sent; pick pending.
 - Top bar: a movement as the focus goes from tab to tab (5 Dec). Owner wants it **later**; options shown: jump (now), glide (recommended), stretch, fade.
 - Opening screen: the owner dislikes the three dots, but turned down a line, a filling line, a ring, a breathing logo and small text ("too ordinary"). Dropped for now; bring bolder ideas only if he asks again.
-- Simpler wording for the "Can't play" message on a "[Geo-blocked]" channel (for example "This channel does not work in your country"). The owner kept the current style.
-- Turning "[Geo-blocked]" in a channel's name into an explanation. Not requested.
 
 ## 8. Important files
 | File | What it holds |
