@@ -70,7 +70,8 @@ object Players {
 
     private var meter: DefaultBandwidthMeter? = null
 
-    fun create(context: Context): ExoPlayer {
+    /** [startMs]: how much is gathered before the first picture. */
+    fun create(context: Context, startMs: Int = 800): ExoPlayer {
         val app = context.applicationContext
         val bandwidth = meter ?: DefaultBandwidthMeter.Builder(app)
             .setInitialBitrateEstimate(20_000_000L)
@@ -81,13 +82,13 @@ object Players {
             /* minDurationToRetainAfterDiscardMs = */ 25_000,
             /* bandwidthFraction = */ 0.85f
         )
-        // Start showing after 1.5 s of picture (3 s after a stall) instead of the generic 2.5 s / 5 s:
-        // channels open sooner and sit closer to live, while up to 50 s is still gathered behind.
+        // A channel starts showing after 0.8 s of picture (owner, 23 Dec: opens faster; it was 1.5 s, the generic is
+        // 2.5 s), while up to 50 s is still gathered behind. A weak one that stalls then gathers 3 s before going on.
         // Up to 50 s, but never more than 48 MB (24 MB on a low-memory TV). Left to itself the player
         // may hold about 130 MB of video in the app's memory, most of what a TV allows an app.
         val lowRam = (app.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)?.isLowRamDevice == true
         val buffers = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(/* min = */ 15_000, /* max = */ 50_000, /* forPlayback = */ 1_500, /* afterRebuffer = */ 3_000)
+            .setBufferDurationsMs(/* min = */ 15_000, /* max = */ 50_000, /* forPlayback = */ startMs, /* afterRebuffer = */ 3_000)
             .setTargetBufferBytes((if (lowRam) 24 else 48) * 1024 * 1024)
             .setPrioritizeTimeOverSizeThresholds(false)
             .build()
@@ -123,7 +124,7 @@ object Players {
 
     /** A player for movies and episodes: a seek lands on the nearest keyframe, which over the
      *  network is far quicker than decoding up to the exact frame. */
-    fun createVod(context: Context): ExoPlayer = create(context).apply { setSeekParameters(SeekParameters.CLOSEST_SYNC) }
+    fun createVod(context: Context): ExoPlayer = create(context, startMs = 1_500).apply { setSeekParameters(SeekParameters.CLOSEST_SYNC) }
 
     /** What players say they are when the playlist names nothing: accepted by most IPTV servers. */
     private const val DefaultAgent = "VLC/3.0.20 LibVLC/3.0.20"

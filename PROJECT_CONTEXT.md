@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 23 Dec (129) — **Channels open faster:** the live player shows the picture after 0.8 s gathered, not 1.5 (`Players.create`;
+  films and episodes keep 1.5 s; 3 s after a stall as before). On trial: if channels stutter in their first seconds, put
+  `startMs` back to 1_500. Not yet seen on the TV. Pausing a live channel was discussed and **dropped by the owner** (no more
+  buttons or options that crowd the design): do not bring back unasked.
 - 23 Dec (128) — Owner's two notes: (1) **Live TV, open region** (video: each Up, the last country vanished half way out "as if it
   fell", leaving an empty place): 8.6 rows fitted and `wholeRows` hid the cut one. Now exactly nine (`OpenRows`, `rowToFit`,
   tested; rows ~1.5 dp lower, panel unchanged), four above and four below the focused one, sliding out at the edge. In the
