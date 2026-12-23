@@ -734,6 +734,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
+- **Tile names kept across updates** (23 Dec; the owner: keep it as a possibility for later): `TileNameCache.fingerprint` uses the
+  app's version, so every update works all lists' names out again. Idea: a number of its own for the naming rules, raised
+  only when they change, with a test that fails the build if the rules change and the number does not. Small gain, no look.
 - **Side channel list restyle** (16 Dec): tried twice from mockups, (86) and (88); both reverted. Later the same day the
   owner asked himself for the main panel's look and built it as (92). The header options he did NOT pick (tab-like squares
   with icons, name + square arrows, neighbours faded with dots): do not bring back unasked.
