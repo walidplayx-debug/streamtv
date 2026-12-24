@@ -40,12 +40,12 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
 - **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, as tall as the tiles since 8 Dec (14); side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, in its `TabColours` colour (green, blue, pink, white, grey) only while the focus is on the tabs; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
-- **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); `focusColours()` / `paletteWithFocus()` in `Palette.kt` remain. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
+- **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); The colour is `FocusGreen` in `Palette.kt`. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
 - **Do not change:** the glass panel and tab squares (above), the channel tiles' colour (it lets the logo show), the corner wordmark, error and option cards' style. Size or spacing may change.
 - **Tips** (`Hints.kt`) never cover content: above the player's bar or under the channel grid.
 
 ## 4. Behaviour built before 3 December (versions up to 493)
-- **Lists:** side lists keep the focused row in the middle (`CentreFocus`). By language: first 10 languages, the app's language first, rest under "More languages" (`foldLanguages`). By country: regions that open and close (`byRegion`, `regionsOf`, `shownSections`); a country moves only inside its region (`sameRegion`); a region moves from its heading, held OK › Move section (`moveRegion`, tested). The order heading ("BY COUNTRY / LANGUAGE…") is always shown under All channels (12sp, Muted). Search has no filter tabs (`scope` is always "All": dead code remains).
+- **Lists:** side lists keep the focused row in the middle (`CentreFocus`). By language: first 10 languages, the app's language first, rest under "More languages" (`foldLanguages`). By country: regions that open and close (`byRegion`, `regionsOf`, `shownSections`); a country moves only inside its region (`sameRegion`); a region moves from its heading, held OK › Move section (`moveRegion`, tested). The order heading ("BY COUNTRY / LANGUAGE…") is always shown under All channels (12sp, Muted). Search has no filter tabs.
 - **Live player:** channel bar buttons `•••`, sound, `CC`, `EPG`, same size, then a fixed-width progress line. TV guide (`GuideWheel`) starts at the programme on now; the parser keeps 2 h back to 24 h ahead (`XmlTvParser.kt`). OK on a coming programme sets a reminder (bell `BellGlyph`). Reminders: corner card, moves to the channel after 10 s unless a film is playing, not shown if that channel already plays, not shown more than 5 min after the start (`REMINDER_LATE_MILLIS`, tested). Reconnecting keeps the last picture. The "Can't play" card is smaller and calls `onBack()` after 60 s without a key.
 - **Settings:** Down from the tabs lands on the side list; OK on a section enters it. Parental control "Show list" opens locked channels, hidden channels (asks for the PIN) and hidden sections, each restorable one by one; "Restore all" stays. Update notice: small red dot (`AlertBadge`) beside "Settings" and "About".
 - **App:** Back from the main screen calls `moveTaskToBack`. `configChanges` in the manifest stops restarts when TV settings change. The guide address is read from the first line of an iptv-org style playlist; the recommended guide is `https://dearbulut.github.io/iptv/epg/guide.xml.gz`.
@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 24 Dec (134) — **Move in Favourites takes the channel in hand at once** (owner: it wiggled, but the arrows only walked past it until a
+  second OK): options › Move, the arrows carry it, OK puts it down; then OK lifts another, as before. Not yet seen on the TV.
+  **Clean-up in the same push**, nothing changes on the screen: the series folders by origin (`TitleOrigins`), the other focus colours,
+  the left-to-right grid option, unused parameters, 20 texts nothing shows, test libraries without tests. The TV guide's programme
+  stories were read and kept in memory (up to 400 letters each) and never shown: no longer read.
 - 24 Dec (133) — **TV guide's buttons in one frame** (owner, picture 2 of 4): Edit link, Reload, Remove, an icon and a word each,
   the same strip as Playlist's "Group channels by" (owner: like that one, not the error card's sliding green; `ButtonFrame`;
   `FocusPill` is gone, nothing else used it). A new look for the
@@ -798,18 +803,18 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 | `…/ui/PlayerScreen.kt` | Live player: bar, TV guide, reminders, track menus, error card |
 | `…/ui/VodPlayer.kt` | Film and episode player (bar, preview, prev/next episode) |
 | `…/ui/Players.kt` | Player helpers (holds the unstable Media3 call kept for lint) |
-| `…/ui/Palette.kt` | Colours, `focusColours`, `paletteWithFocus`, `pageBackdrop` |
+| `…/ui/Palette.kt` | Colours, `FocusGreen`, `pageBackdrop` |
 | `…/ui/ChannelGrouping.kt` | Sections, regions, country/category grouping, `foldLanguages`, `moveRegion` |
 | `…/ui/ProviderNames.kt` | Cleaning provider names, tile labels |
 | `…/ui/ChannelLogo.kt`, `data/LogoIndex.kt`, `data/LogoSearch.kt` | Logos: lookup, stand-ins, picks |
-| `…/ui/MovieGenres.kt`, `data/Series.kt` | Film genres, series origins and folders |
+| `…/ui/MovieGenres.kt`, `data/Series.kt` | Film genres; series, seasons and episodes |
 | `…/ui/MainViewModel.kt` | State (TvState), preferences, reminders, hide and lock, history |
 | `…/ui/Hints.kt`, `ui/UpdateNotice.kt`, `ui/AppUpdate.kt` | Tips; update dot and update check |
 | `…/ui/Strings.kt`, `StringsMore.kt`, `ExtraStrings.kt` | Texts; `ExtraStrings.kt` holds new strings' translations in 9 languages |
 | `…/data/XtreamApi.kt`, `M3uParser.kt`, `PlaylistRepository.kt` | Playlist loading (Xtream API first, `get.php` fallback) |
 | `…/data/XmlTvParser.kt`, `EpgRepository.kt` | TV guide |
-| `…/data/PlaylistPreferences.kt` | DataStore keys (`focus_colour`, `live_list_choice`, `programme_reminders`…) |
-| `app/src/test/java/com/streamtv/{ui,data}/` | Tests: Region, Guide, Pin, ProviderNames, CountryRuns, GroupCountry, TitleOrigin, ScrubStep, PlaylistGuide, GuideAddress, M3uParser, Resume, SharedLogo, Shows |
+| `…/data/PlaylistPreferences.kt` | DataStore keys (`live_list_choice`, `programme_reminders`…) |
+| `app/src/test/java/com/streamtv/{ui,data}/` | Tests: Region, Guide, Pin, ProviderNames, CountryRuns, GroupCountry, ScrubStep, PlaylistGuide, GuideAddress, M3uParser, Resume, SharedLogo, Shows |
 | `tools/gen_channel_languages.py` | Generates channel-language data |
 
 Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/addstr.py` (adds a JSON of translations to the 9 languages) and `/home/claude/stv-logo/src/stv_mark2.png` (logo source).
@@ -851,7 +856,7 @@ Waiting on the owner for:
 - Settings in one style (section 7) — postponed by him;
 - seeing on the TV: posters two whole rows + ▲ CH ▼, the import name with "Loading…", Parental shelves, backgrounds list.
 
-Latest (streaming-import branch, not on main yet): importing a file streams it into the cache in
+Importing a file streams it into the cache in
 batches of 1,000 instead of holding the whole playlist in memory; the import row shows how many
 channels are in, and the live channels already read show on screen while the rest imports. A
 failed import clears the half-written cache, so the next start loads the saved playlist again.

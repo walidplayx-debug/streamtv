@@ -362,7 +362,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             "sleep" -> sleepCard = true
             "previous" -> previousChannel?.let(model::selectPrevious)
             "rename" -> renaming = target
-            "move" -> { arranging = true; lastMoved = target.key }
+            // The channel is in hand at once: the arrows carry it, OK puts it down (owner, 24 Dec: it wiggled but stayed put).
+            "move" -> { arranging = true; liftKey = target.key; lastMoved = target.key }
             "select" -> { selecting = setOf(target.key); lastMarked = target.key }
         }
         // These open a screen of their own; come back to the same tile afterwards.
