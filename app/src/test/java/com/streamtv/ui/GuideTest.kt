@@ -7,7 +7,7 @@ import org.junit.Test
 
 class GuideTest {
     private val news = Channel("news.ps", "Falastini TV", "http://h/live/u/p/1.ts")
-    private fun show(channel: String, title: String, start: Long) = EpgProgram(channel, title, "", start, start + 60)
+    private fun show(channel: String, title: String, start: Long) = EpgProgram(channel, title, start, start + 60)
 
     @Test fun theChannelsProgrammesInTimeOrder() {
         val programs = listOf(show("news.ps", "Late", 300), show("other", "Elsewhere", 100), show("news.ps", "Early", 100))

@@ -134,9 +134,7 @@ internal fun scrubStep(held: Boolean, durationMillis: Long): Long {
 @Composable
 fun VodPlayerScreen(
     channel: Channel,
-    favorite: Boolean,
     startAt: Long,
-    onFavorite: () -> Unit,
     /** Saves where the title was left (position, duration), now and then and when leaving. */
     onPosition: (Long, Long) -> Unit,
     onExit: () -> Unit,

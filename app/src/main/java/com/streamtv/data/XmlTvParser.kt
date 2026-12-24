@@ -33,16 +33,15 @@ object XmlTvParser {
         var start = 0L
         var end = 0L
         var title = ""
-        var desc = ""
         var tag = ""
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
                 XmlPullParser.START_TAG -> {
                     tag = parser.name
-                    // A programme may give its title (and description) in several languages, one
+                    // A programme may give its title in several languages, one
                     // element each; keep the first instead of running them together.
-                    if ((tag == "title" && title.isNotEmpty()) || (tag == "desc" && desc.isNotEmpty())) tag = ""
+                    if (tag == "title" && title.isNotEmpty()) tag = ""
                     if (tag == "programme") {
                         channel = parser.getAttributeValue(null, "channel") ?: ""
                         // A programme of another channel is passed over without reading its times.
@@ -51,17 +50,17 @@ object XmlTvParser {
                             start = parseTime(parser.getAttributeValue(null, "start") ?: "", readers)
                             end = parseTime(parser.getAttributeValue(null, "stop") ?: "", readers)
                         }
-                        title = ""; desc = ""
+                        title = ""
                     }
                 }
-                XmlPullParser.TEXT -> if (channel.isNotBlank()) { if (tag == "title") title += parser.text else if (tag == "desc") desc += parser.text }
+                XmlPullParser.TEXT -> if (channel.isNotBlank() && tag == "title") title += parser.text
                 XmlPullParser.END_TAG -> {
                     // Text after a closing tag (line breaks, indentation) belongs to no element.
                     tag = ""
                     if (parser.name == "programme" && channel.isNotBlank() && title.isNotBlank()) {
                         val now = System.currentTimeMillis()
                         if (end > now - 2 * 60 * 60 * 1000L && start < now + 24 * 60 * 60 * 1000L) {
-                            result += EpgProgram(channel, title.trim(), desc.trim().take(400), start, end)
+                            result += EpgProgram(channel, title.trim(), start, end)
                         }
                     }
                 }

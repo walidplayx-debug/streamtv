@@ -93,7 +93,6 @@ data class TvState(
     /** Interface language: "en", "fr" or "ar". */
     val language: String = "en",
     /** The focus colour picked in Settings, as "hue:shade". */
-    val focusColour: String = "green:1",
     /** How the Live TV side list divides channels: "provider", "language", "country" or "genre". */
     val groupMode: String = "provider",
     /** The side list's order chosen by the user, and the entries hidden, per grouping mode. */
@@ -460,8 +459,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.language.collect { code -> _state.value = _state.value.copy(language = code) }
         }
-        // The highlight is always green, medium (no longer a choice).
-        ActivePalette.current = paletteWithFocus("green", 1)
         viewModelScope.launch {
             preferences.groupMode.collect { mode -> _state.value = _state.value.copy(groupMode = mode) }
         }

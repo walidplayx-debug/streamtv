@@ -2,7 +2,6 @@ package com.streamtv.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -31,10 +30,6 @@ data class StvPalette(
     val focus: List<Color>,
     /** The short pulse when OK is pressed. */
     val press: List<Color>,
-    /** The page backdrop, top to bottom. */
-    val backdrop: List<Color>,
-    /** Soft colour glows over the backdrop (none on the plain black page): colour, centre and radius as parts of the width. */
-    val glows: List<Glow> = emptyList(),
     /** See-through glass panels, top to bottom. */
     val glassFill: List<Color>,
     /** Channel and title tiles: focused, then resting. */
@@ -74,8 +69,6 @@ data class StvPalette(
     val error: Color = Color(0xFFFF8B7B),
     /** Secondary text over video. */
     val overlayMuted: Color = Color(0xFFB5B5BA),
-    /** The filled part of the film and episode time bar. */
-    val seek: Color = Color(0xE6FFFFFF),
     /** The pale tile behind dark logos: resting, then focused (top to bottom). */
     val lightTile: List<Color> = listOf(Color(0xFFC4CAD4), Color(0xFF8E96A5)),
     val lightTileFocused: List<Color> = listOf(Color(0xFFD3D8E0), Color(0xFFA2AAB8)),
@@ -87,46 +80,22 @@ data class StvPalette(
     val glassFillBrush: Brush get() = Brush.verticalGradient(glassFill)
 }
 
+private val FocusGreen = Color(0xFF178A62)
+
 object Palettes {
     /** The app's one look. */
     val Default = StvPalette(
         ink = Color(0xFF000000), text = Color(0xFFFFFFFF), muted = Color(0xFF99999E), accent = Color(0xFFD5DADF), glass = Color(0xFF29292C),
-        focus = listOf(Color(0xFF8290A6), Color(0xFF647187)),
-        press = listOf(Color(0xFFC6D1E3), Color(0xFF9FADC6)),
-        // Black, a touch lighter at the top.
-        backdrop = listOf(Color(0xFF1A1B1E), Color(0xFF0A0A0B), Color(0xFF000000)),
+        // The focus is always green, medium, with white text on it; a press keeps it (a light press colour made that text
+        // vanish for a moment).
+        focus = listOf(FocusGreen, FocusGreen), listFocus = listOf(FocusGreen, FocusGreen), press = listOf(FocusGreen, FocusGreen),
+        lit = FocusGreen, onLit = Color.White,
         glassFill = listOf(Color(0xB3262931), Color(0xB3131519)),
         tileFocused = listOf(Color(0xFF465064), Color(0xFF2B3240)),
         tile = listOf(Color(0xFF252A33), Color(0xFF171B22)),
-        listFocus = listOf(Color(0xFF7C889D), Color(0xFF5F6B80)),
         welcomeTop = Color(0xFF16161A)
     )
 
-}
-
-/**
- * The colour of the focused row, button and menu item everywhere, picked in Settings:
- * white, green, red, blue or blue grey ("blue" is the blue grey), each light, medium or dark (0..2).
- * Gives the fill and the text drawn on it.
- */
-internal fun focusColours(hue: String, shade: Int): Pair<Color, Color> {
-    val dark = Color(0xFF1C1C1E)
-    val i = shade.coerceIn(0, 2)
-    return when (hue) {
-        "green" -> listOf(Color(0xFF21B482) to Color(0xFF0B1F16), Color(0xFF178A62) to Color.White, Color(0xFF0F5A3A) to Color.White)[i]
-        "blue" -> listOf(Color(0xFF8B97AC), Color(0xFF6E7A8F), Color(0xFF515D72))[i] to Color.White
-        "red" -> listOf(Color(0xFFD8636B), Color(0xFFC04A55), Color(0xFF9A3340))[i] to Color.White
-        "trueblue" -> listOf(Color(0xFF3D8BFF), Color(0xFF1E6FE0), Color(0xFF1450A8))[i] to Color.White
-        else -> Color(0xFFF2F2F7).copy(alpha = listOf(.85f, .70f, .55f)[i]) to dark
-    }
-}
-
-/** [Palettes.Default] with the chosen focus colour in every place a focus is drawn. */
-internal fun paletteWithFocus(hue: String, shade: Int): StvPalette {
-    val (fill, ink) = focusColours(hue, shade)
-    // A press keeps the focus colour (the row shrinks a touch): a different, light press colour made
-    // the white text on it vanish for a moment.
-    return Palettes.Default.copy(focus = listOf(fill, fill), listFocus = listOf(fill, fill), lit = fill, onLit = ink, press = listOf(fill, fill))
 }
 
 /** The page backdrop (owner, 7 Dec): a grey lit from the middle, darker towards the edges; or the one tried in Settings › Backgrounds. */
@@ -248,11 +217,7 @@ val TileGradients = listOf(
 fun tileGradient(style: String?): List<Color>? =
     style?.takeIf { it.startsWith("g") }?.drop(1)?.toIntOrNull()?.let { TileGradients.getOrNull(it) }
 
-/** A soft round glow of colour, fading out to nothing: the look of a blurred picture, drawn cheaply. */
-data class Glow(val colour: Color, val x: Float, val y: Float, val radius: Float)
-
-
 /** The colours in use; read by every screen. */
 object ActivePalette {
-    var current: StvPalette by mutableStateOf(paletteWithFocus("green", 1))
+    val current: StvPalette = Palettes.Default
 }

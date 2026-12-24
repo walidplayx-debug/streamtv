@@ -493,8 +493,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         // A new screen for each title, so the next episode starts clean.
         key(title.key) {
             VodPlayerScreen(
-                channel = title, favorite = state.favorites.hasFavorite(title), startAt = vodStart,
-                onFavorite = { model.toggleFavorite(title) },
+                channel = title, startAt = vodStart,
                 onPosition = { position, duration -> model.savePosition(title, position, duration) },
                 onExit = model::stopPlaying,
                 next = upNext.indexOfFirst { it.key == title.key }.takeIf { it >= 0 }?.let { upNext.getOrNull(it + 1) },
@@ -638,7 +637,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             "Favorites" -> {
                 ScreenHeading("Favorites", "${state.channels.count { state.favorites.hasFavorite(it) }} ${t("saved channels")}")
                 Spacer(Modifier.height(20.dp))
-                ChannelGrid(state.channels.filter { state.favorites.hasFavorite(it) }, "Favorites", state.programs, state.favorites, model, returnKey, { returnKey = null }, openOptions, onAirKey = state.selected?.key)
+                ChannelGrid(state.channels.filter { state.favorites.hasFavorite(it) }, "Favorites", state.programs, state.favorites, model, returnKey, { returnKey = null }, openOptions)
             }
             "Search" -> SearchContent(state, model, returnKey, { returnKey = null }, openOptions, historyOrder, if (inPanel) cardOptions else null, closeOptions, panelPin) { title ->
                 // A series opens on its page under Series (as before); a film on its page under Movies.
@@ -1357,7 +1356,7 @@ private fun LiveContent(
                 EmptyState("Favorites", t("No favourites yet"), "Hold OK on any channel to open its options, then choose Add to favorites.",
                     "All channels", { model.setSearchQuery("__all") }, picture = { RemoteRing(Modifier.size(96.dp), middleLit = true, held = true) })
             }
-            else ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onAirKey = state.selected?.key, onBack = ::backToChosen,
+            else ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onBack = ::backToChosen,
                 arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone,
                 selected = select?.keys, onToggleSelect = { select?.onToggle?.invoke(it) }, onSelectDone = { select?.onDone?.invoke() })
         }
@@ -1901,7 +1900,7 @@ private fun PosterGrid(
 
 /** The search pill at the top of the Movies / Series menu. OK opens the TV keyboard (voice search works too). */
 @Composable
-private fun LibrarySearch(text: String, hint: String, large: Boolean = false, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+private fun LibrarySearch(text: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     var editing by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
     val field = remember { FocusRequester() }
@@ -1921,21 +1920,19 @@ private fun LibrarySearch(text: String, hint: String, large: Boolean = false, mo
             keyboard?.hide()
         }
     }
-    // The big one has the shape and size of the list's rows ("All movies" below it).
-    val shape = if (large) RoundedCornerShape(15.dp) else CircleShape
     Row(
-        modifier.fillMaxWidth().padding(vertical = 2.dp).height(if (large) 42.dp else 40.dp).clip(shape)
+        modifier.fillMaxWidth().padding(vertical = 2.dp).height(40.dp).clip(CircleShape)
             .background(if (focused || editing) FocusBrush else SolidColor(White.copy(alpha = .07f)))
-            .border(1.dp, White.copy(alpha = if (focused || editing) .5f else .10f), shape)
+            .border(1.dp, White.copy(alpha = if (focused || editing) .5f else .10f), CircleShape)
             .focusRequester(bar).onFocusChanged { focused = it.isFocused }
             .clickable { editing = true }
-            .padding(horizontal = if (large) 16.dp else 14.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (editing) {
             BasicTextField(
                 value = text, onValueChange = onChange, singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(color = OnFocus, fontSize = if (large) 18.sp else 15.sp, fontFamily = StvFont),
+                textStyle = androidx.compose.ui.text.TextStyle(color = OnFocus, fontSize = 15.sp, fontFamily = StvFont),
                 cursorBrush = SolidColor(OnFocus),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { finish() }),
@@ -1948,7 +1945,7 @@ private fun LibrarySearch(text: String, hint: String, large: Boolean = false, mo
         } else {
             Text(
                 if (text.isEmpty()) t(hint) else text, Modifier.weight(1f),
-                color = (if (focused) OnFocus else White).copy(alpha = if (text.isEmpty()) .55f else 1f), fontSize = if (large) 18.sp else 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                color = (if (focused) OnFocus else White).copy(alpha = if (text.isEmpty()) .55f else 1f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -2712,8 +2709,6 @@ private val GridClip = object : Shape {
 private fun ChannelGrid(
     channels: List<Channel>, title: String, programs: List<EpgProgram>, favorites: Set<String>, model: MainViewModel,
     restoreKey: String? = null, onRestored: () -> Unit = {}, onOptions: (Channel) -> Unit = {},
-    /** The channel playing (or last played): its tile carries a small green dot. */
-    onAirKey: String? = null,
     /** Back from a tile: to the side list's chosen entry, when there is one to go to (true). */
     onBack: (() -> Boolean)? = null,
     /** Opens a tile; by default it plays with this grid's channels as the side list. */
@@ -2726,9 +2721,7 @@ private fun ChannelGrid(
     onLifted: (List<String>?) -> Unit = {},
     onArrangeDone: () -> Unit = {},
     /** Select several: the marked tiles (null when not marking); OK marks or unmarks, Back ends it. */
-    selected: Set<String>? = null, onToggleSelect: (String) -> Unit = {}, onSelectDone: () -> Unit = {},
-    /** The tiles run left to right in every language when set; no list sets it now (owner, 12 Dec: the first tile sits by the panel in both languages). */
-    leftToRight: Boolean = false
+    selected: Set<String>? = null, onToggleSelect: (String) -> Unit = {}, onSelectDone: () -> Unit = {}
 ) {
     if (channels.isEmpty()) {
         EmptyState(title, t("No channels yet"), "Add a playlist or choose another group.", "Add a playlist", { model.selectTab("Settings") })
@@ -2860,9 +2853,6 @@ private fun ChannelGrid(
     }
     // Coming in from the side list, the focus lands on the first tile in view (owner, 7 Dec), not on the
     // one level with the list's row: that one sat low and the grid slid its first row away.
-    val appDirection = LocalLayoutDirection.current
-    // Left-to-right tiles in Arabic: the panel is then past the last column, not the first.
-    val mirrored = leftToRight && appDirection == LayoutDirection.Rtl
     fun firstInView(): FocusRequester {
         val info = gridState.layoutInfo
         val shown = info.visibleItemsInfo.filter { it.offset.y >= 0 }
@@ -2871,8 +2861,7 @@ private fun ChannelGrid(
         // grid a row on every way in from the list (owner, 7 Dec). The tile already in that place is taken.
         val stride = first.size.height + info.mainAxisItemSpacing
         val target = if (gridState.firstVisibleItemIndex > 0) shown.minWithOrNull(compareBy({ kotlin.math.abs(it.offset.y - stride) }, { it.index })) ?: first else first
-        val nearest = if (mirrored) shown.last { it.row == target.row } else target
-        return tileFocus[nearest.key as? String] ?: FocusRequester.Default
+        return tileFocus[target.key as? String] ?: FocusRequester.Default
     }
     // Only coming in sideways (from the side list) goes to the first tile; coming back any other way (the
     // player closed) keeps the tile last focused (owner, 7 Dec: Back from a channel landed on the first tile).
@@ -2908,7 +2897,7 @@ private fun ChannelGrid(
             val at = keys.indexOf(liftKey)
             val columns = GridColumns.last
             val step = when (event.key) {
-                (if (mirrored) Key.DirectionLeft else towardList) -> -1
+                towardList -> -1
                 Key.DirectionLeft, Key.DirectionRight -> 1
                 Key.DirectionUp -> -columns
                 Key.DirectionDown -> columns
@@ -2941,7 +2930,7 @@ private fun ChannelGrid(
         if (event.key == towardList && onBack != null && !arranging && selected == null && event.type == KeyEventType.KeyDown) {
             val at = focusedIndex()
             val columns = GridColumns.last
-            val edge = at >= 0 && if (mirrored) at % columns == columns - 1 || at == channels.lastIndex else at % columns == 0
+            val edge = at >= 0 && at % columns == 0
             if (edge && onBack()) return@onPreviewKeyEvent true
         }
         if (event.key == Key.DirectionDown || event.key == Key.DirectionUp) {
@@ -2978,7 +2967,6 @@ private fun ChannelGrid(
         // While arranging, the focused tile (or the one carried) wiggles, saying it can be moved (owner, 7 Dec).
         val wiggle = if (arranging) rememberInfiniteTransition(label = "wiggle").animateFloat(-1.6f, 1.6f,
             infiniteRepeatable(tween(140), RepeatMode.Reverse), label = "wiggle") else null
-        CompositionLocalProvider(LocalLayoutDirection provides if (leftToRight) LayoutDirection.Ltr else appDirection) {
         LazyVerticalGrid(
             // One tile size everywhere (Live TV, Favourites, Search): four across beside the Live TV
             // lists; a wider grid fits more tiles of the same size instead of stretching them.
@@ -2991,9 +2979,8 @@ private fun ChannelGrid(
             },
             // Room around the grid so the enlarged, focused tile is never cut off.
             // The free room under the last row lets every row glide up to the focus height.
-            contentPadding = PaddingValues(start = if (mirrored) 20.dp else 16.dp, top = 12.dp, bottom = maxHeight, end = if (mirrored) 16.dp else 20.dp),
-            // Mirrored, the columns still start from the panel's side, where they sit in Arabic.
-            horizontalArrangement = Arrangement.spacedBy(16.dp, if (mirrored) Alignment.End else Alignment.Start),
+            contentPadding = PaddingValues(start = 16.dp, top = 12.dp, bottom = maxHeight, end = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             gridItems(shownChannels, key = { it.key }) { channel ->
@@ -3002,18 +2989,15 @@ private fun ChannelGrid(
                 // Only the tile left and the one reached are drawn anew at a step, not every tile in view.
                 val isFocused by remember(channel.key) { derivedStateOf { focusedKey == channel.key } }
                 val wiggling = wiggle != null && (lifted || isFocused)
-                CompositionLocalProvider(LocalLayoutDirection provides appDirection) {
                 // The focused (or carried) tile above its neighbours, its tick above it (owner, 19 Dec: the tick hid behind).
                 Box(Modifier.zIndex(if (lifted) 2f else if (isFocused) 1f else 0f)) {
-                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, channel.key == onAirKey, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outside) 0f else 1f }
+                ChannelCard(channel, names[channel.key] ?: channel.name, favorites.hasFavorite(channel), marks[channel.key], qualities[channel.key], channels.size > 100, { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).graphicsLayer { alpha = if (channel.key in outside) 0f else 1f }
                     .then(if (lifted) Modifier.zIndex(2f).scale(1.08f) else Modifier)
                     .then(if (wiggling) Modifier.graphicsLayer { rotationZ = wiggle.value } else Modifier).focusRequester(tileFocus.getOrPut(channel.key) { FocusRequester() }).then(if (channel.key == restoreKey) Modifier.focusRequester(restoreFocus).onFocusChanged { restoredIn[0] = it.hasFocus } else Modifier), onFocus = { focusedKey = channel.key }, onClick = { if (onOpen != null) onOpen(channel) else model.select(channel, channels, title) }, ring = wiggle == null, marking = selected != null)
                 // A marked tile: a green tick in its corner (Select several).
                 if (selected != null && channel.key in selected) SelectedTick(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).zIndex(2f))
                 }
-                }
             }
-        }
         }
         // A thin, faint bar 22 dp past the last column (the left in Arabic) shows where in the list you are.
         val columns = ((maxWidth - 36.dp + 16.dp) / 128.dp).toInt().coerceAtLeast(1)
@@ -3047,7 +3031,7 @@ private fun ChannelKeyHint(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onAir: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, locked: Boolean = false, ring: Boolean = true, marking: Boolean = false) {
+private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, locked: Boolean = false, ring: Boolean = true, marking: Boolean = false) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -3161,7 +3145,7 @@ private object TileStyles { var map by mutableStateOf<Map<String, String>>(empty
 
 /** A favourite's mark: a star engraved into the tile itself, nothing laid over it. */
 @Composable
-private fun FavoriteStar(modifier: Modifier = Modifier, onLight: Boolean = false, deep: Boolean = false) {
+private fun FavoriteStar(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val cx = size.width / 2f
         val cy = size.height / 2f + size.height * .04f
@@ -3177,10 +3161,10 @@ private fun FavoriteStar(modifier: Modifier = Modifier, onLight: Boolean = false
             close()
         }
         val lip = 1.dp.toPx()
-        drawPath(star(lip, lip), Color.White.copy(alpha = if (onLight) .9f else .22f)) // the lower lip catches the light
+        drawPath(star(lip, lip), Color.White.copy(alpha = .22f)) // the lower lip catches the light
         drawPath(star(-lip, -lip), Color.Black.copy(alpha = .35f))                   // the upper lip is in shade
         // The cut itself, a shade of the surface it is cut into.
-        drawPath(star(0f, 0f), if (onLight) Color.Black.copy(alpha = if (deep) .45f else .16f) else Color.White.copy(alpha = if (deep) .75f else .28f))
+        drawPath(star(0f, 0f), Color.White.copy(alpha = .28f))
     }
 }
 
@@ -3450,7 +3434,7 @@ private fun SearchResults(
             'c' -> if (found.channels.isNotEmpty()) {
                 heading("Live TV")
                 gridItems(found.channels, key = { "c:" + it.key }, span = { GridItemSpan(5) }) { channel ->
-                    ChannelCard(channel, tidyName(channel.name, language), state.favorites.hasFavorite(channel), null, null, false, channel.key == state.selected?.key,
+                    ChannelCard(channel, tidyName(channel.name, language), state.favorites.hasFavorite(channel), null, null, false,
                         { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).tracked(channel, "c:"), onClick = { onPlay(channel) })
                 }
             }
@@ -3826,7 +3810,7 @@ private fun SettingsContent(
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { i, channel ->
                                 Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    ChannelCard(channel, channel.name, false, null, null, false, false, {}, Modifier.fillMaxWidth().height(60.dp)
+                                    ChannelCard(channel, channel.name, false, null, null, false, {}, Modifier.fillMaxWidth().height(60.dp)
                                         .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), onClick = { refocus = shelf; onPick(channel) }, locked = dimmed)
                                     Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }

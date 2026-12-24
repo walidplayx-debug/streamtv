@@ -765,7 +765,6 @@ fun PanelPin(ask: PanelPinAsk) {
  */
 @Composable
 fun ArrangeHelp(lifted: Boolean, onDone: () -> Unit) {
-    val done = remember { FocusRequester() }
     var doneFocused by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().padding(horizontal = 12.dp)
@@ -789,7 +788,7 @@ fun ArrangeHelp(lifted: Boolean, onDone: () -> Unit) {
                 Text(t("Cancel the move"), color = CardMuted, fontSize = 14.sp, maxLines = 1)
             }
         } else Box(Modifier.width(200.dp).onFocusChanged { doneFocused = it.hasFocus }) {
-            CardChoice(t("Done"), danger = false, enabled = true, modifier = Modifier.focusRequester(done), onClick = onDone)
+            CardChoice(t("Done"), danger = false, enabled = true, onClick = onDone)
         }
         // Said outright: the way out was not found (owner, 11 Dec).
         if (!lifted) Text(t("Or press Back"), Modifier.padding(top = 8.dp), color = CardMuted, fontSize = 14.sp, maxLines = 1)
