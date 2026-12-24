@@ -859,6 +859,9 @@ private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVect
         "TV guide" -> fill("M3 4h18v3H3zM3 9h8v11H3zM13 9h8v11h-8z")
         "Sleep timer" -> fill("M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zM12 20a8 8 0 1 1 0-16a8 8 0 0 1 0 16zM12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z", evenOdd = true)
         "Parental control" -> fill("M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9zM12 17a2 2 0 1 1 0-4a2 2 0 0 1 0 4z", evenOdd = true)
+        // The TV guide page's buttons: a pencil and a bin.
+        "Edit link" -> { line("M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z", 2f); line("M13.5 7l3.5 3.5", 2f) }
+        "Remove" -> { line("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", 2f); line("M10 11v5M14 11v5", 2f) }
         "Backgrounds" -> fill("M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3L14.5 12l4.5 6H5z", evenOdd = true)
         "About" -> fill("M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zM13 17h-2v-6h2zM13 9h-2V7h2z", evenOdd = true)
         else -> fill("M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 0 0 0-6.8z", evenOdd = true)
@@ -866,48 +869,51 @@ private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVect
     return b.build()
 }
 
+/**
+ * Up to three buttons in one frame, an icon and a word each, all the same width (owner, 24 Dec, picture 2 of 4: Settings ›
+ * TV guide): only the focused one is green, and the green slides to the next, as on the player's error card.
+ */
 @Composable
-private fun FocusPill(text: String, selected: Boolean, modifier: Modifier = Modifier, alert: Boolean = false, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val (pressed, press) = rememberPress(onClick)
-    val scale by animateFloatAsState(if (pressed) .95f else if (focused) 1.04f else 1f, spring(stiffness = 500f), label = "pillScale")
-    Box(
-        modifier.scale(scale).clip(RoundedCornerShape(14.dp))
-            .background(
-                when {
-                    pressed -> PressBrush
-                    focused -> FocusBrush
-                    // The open tab while the focus is elsewhere: a faint flat fill, no glassy frame.
-                    selected -> SolidColor(White.copy(alpha = .12f))
-                    // Settings (owner, 9 Dec, Gemini's look): every button a soft rounded block with a light fill.
-                    else -> SolidColor(White.copy(alpha = .07f))
-                }
-            )
-            .border(
-                width = if (focused) 1.dp else 0.dp,
-                color = if (focused) White.copy(alpha = .48f) else Color.Transparent,
-                shape = RoundedCornerShape(14.dp)
-            )
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = press).padding(horizontal = 15.dp, vertical = 11.dp),
-        contentAlignment = Alignment.Center
+private fun ButtonFrame(vararg buttons: Pair<String, () -> Unit>) {
+    var focusedButton by remember { mutableIntStateOf(-1) }
+    var place by remember { mutableIntStateOf(0) }
+    // Read only while drawing, so a slide redraws the frame and nothing else.
+    val at = animateFloatAsState(place.toFloat(), tween(280, easing = androidx.compose.animation.core.LinearOutSlowInEasing), label = "buttonFrame")
+    val lit = ActivePalette.current.lit
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(White.copy(alpha = .07f)).padding(4.dp).drawBehind {
+            if (focusedButton < 0) return@drawBehind
+            val width = size.width / buttons.size
+            val from = if (layoutDirection == LayoutDirection.Rtl) buttons.size - 1 - at.value else at.value
+            drawRoundRect(lit, Offset(from * width, 0f), Size(width, size.height), androidx.compose.ui.geometry.CornerRadius(11.dp.toPx()))
+        }
     ) {
-        // A word too long for its tab is drawn smaller rather than cut off.
-        val label = t(text)
-        var fontSize by remember(label) { mutableStateOf(16f) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                label,
-                Modifier.weight(1f, fill = false),
-                color = if (focused) OnFocus else White.copy(alpha = if (selected) .98f else .72f),
-                fontSize = fontSize.sp,
-                maxLines = 1,
-                softWrap = false,
-                fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Medium,
-                onTextLayout = { layout -> if (layout.hasVisualOverflow && fontSize > 10f) fontSize -= 1f }
-            )
-            // A newer version is waiting: a small red dot right beside the word, inside the tab.
-            if (alert) { Spacer(Modifier.width(6.dp)); AlertBadge() }
+        buttons.forEachIndexed { i, (text, onClick) ->
+            key(text) {
+                val focused = focusedButton == i
+                val (pressed, press) = rememberPress(onClick)
+                val scale by animateFloatAsState(if (pressed) .95f else 1f, spring(stiffness = 500f), label = "buttonScale")
+                // A button that goes away with the focus on it (Remove) takes the green with it.
+                DisposableEffect(Unit) { onDispose { if (focusedButton == i) focusedButton = -1 } }
+                Row(
+                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(11.dp))
+                        .onFocusChanged { if (it.isFocused) { focusedButton = i; place = i } else if (focusedButton == i) focusedButton = -1 }
+                        .clickable(onClick = press).padding(horizontal = 8.dp).scale(scale),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val ink = if (focused) OnFocus else White.copy(alpha = .82f)
+                    if (text == "Reload") SyncMark(ink)
+                    else Image(rememberVectorPainter(remember(text) { tabIcon(text) }), contentDescription = null, modifier = Modifier.size(18.dp),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
+                    Spacer(Modifier.width(8.dp))
+                    // A word too long for its button is drawn smaller rather than cut off.
+                    val label = t(text)
+                    var fontSize by remember(label) { mutableStateOf(16f) }
+                    Text(label, Modifier.weight(1f, fill = false), color = ink, fontSize = fontSize.sp, maxLines = 1, softWrap = false,
+                        fontWeight = FontWeight.Medium,
+                        onTextLayout = { layout -> if (layout.hasVisualOverflow && fontSize > 10f) fontSize -= 1f })
+                }
+            }
         }
     }
 }
@@ -3772,12 +3778,9 @@ private fun SettingsContent(
                 "TV guide" -> {
                     SettingsRow("XMLTV guide URL", state.epgUrl.ifBlank { "Optional programme guide · not set" })
                     Spacer(Modifier.height(14.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FocusPill("Edit link", false, Modifier.weight(1f)) { onEntry("epg") }
-                        if (state.epgUrl.isNotBlank()) FocusPill("Reload", false, Modifier.weight(1f)) { model.loadEpg() }
-                        // Off until an address is set again; the playlist's own guide does not come back by itself.
-                        if (state.epgUrl.isNotBlank()) FocusPill("Remove", false, Modifier.weight(1f)) { model.removeEpg() }
-                    }
+                    if (state.epgUrl.isBlank()) ButtonFrame("Edit link" to { onEntry("epg") })
+                    // Remove: off until an address is set again; the playlist's own guide does not come back by itself.
+                    else ButtonFrame("Edit link" to { onEntry("epg") }, "Reload" to { model.loadEpg() }, "Remove" to { model.removeEpg() })
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp)) }
                     Text("${state.programs.size} ${t("programmes loaded")}", color = Muted, fontSize = 17.sp, modifier = Modifier.padding(top = 16.dp))
                     CardRow("Arabic TV guide", Modifier.padding(top = 14.dp), on = state.arabicGuide) { model.setArabicGuide(!state.arabicGuide) }
