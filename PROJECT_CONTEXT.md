@@ -750,6 +750,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - Source: the big guide of `iiMNM/arabic-epg` (~310 channels). Its elcinema.com channels were 5 hours early and its Rotana ones 3:
   those are read from elcinema.com itself, the shift worked out each day from MBC, Roya, dmc… Channels whose hours two sources
   disagree on are left out (`DOUBTFUL`). The other channels were not all checked.
+- **English titles on foreign film channels (owner, 24 Dec: "ذا بلوت اغاينست اميركا"):** MBC 2, Action and Max from Shahid's English
+  schedule; OSN Showcase, Action, Premiere, Hollywood and Comedy from elcinema.com/en (`in_english`: same minute, then the same title
+  elsewhere). Stories stay Arabic; MBC 4 and the Arabic channels are left alone. osn.com's own data is encrypted: not used.
+- The big guide mixes up some OSN channels: Hollywood, Comedy and Yahala are read from elcinema.com; Kids, Mezze and Yahala Aflam are out.
 - Commit changes to these two files alone with `[skip ci]`, so that no app update goes out. GitHub stops a daily job after 60 days
   without a commit in the repository.
 - The app can be compiled and tested where the agent runs since 24 Dec, if dl.google.com answers: Android command-line tools in /tmp,

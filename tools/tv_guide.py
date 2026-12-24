@@ -10,6 +10,7 @@ import collections
 import datetime as dt
 import gzip
 import html
+import json
 import re
 import sys
 import time
@@ -44,9 +45,22 @@ KNOWN = {
     "RoyaTV.jo@SD": 1299, "OmanTV.om@SD": 1317, "MBCIraq.iq@SD": 1340,
 }
 
+# The big guide has another channel's programmes under these (24 Dec 2026): read from elcinema.com as well.
+CHANNELS.update({"OSNComedy.ae@SD": 1257, "OSNMoviesHollywood.ae@SD": 1391, "OSNYahala.ae@SD": 1205})
+
+# Channels of foreign films and series: the broadcasters write even "Dune" in Arabic letters, so their titles are
+# taken in English (owner, 24 Dec), the stories stay in Arabic. By number on elcinema.com/en, or on Shahid.
+ENGLISH_ELCINEMA = {
+    "OSNComedy.ae@SD": 1257, "OSNMoviesAction.ae@SD": 1211, "OSNMoviesHollywood.ae@SD": 1391,
+    "OSNMoviesPremiere.ae@SD": 1213, "OSNShowcase.ae@SD": 1394,
+}
+ENGLISH_SHAHID = {"MBC2.ae@SD": 400917, "MBCAction.ae@SD": 400921, "MBCMax.ae@SD": 400924}
+
 # Left out: elcinema.com and another source are one or two hours apart on them (23 Dec 2026), or its hours are the
 # big guide's wrong ones.
-DOUBTFUL = ["AlDafrahTV.ae@SD", "AlSaudiya.sa@SD", "EgyptianTV.eg@SD", "SBC.sa@SD", "ThikrayatTV.sa@SD"]
+DOUBTFUL = ["AlDafrahTV.ae@SD", "AlSaudiya.sa@SD", "EgyptianTV.eg@SD", "SBC.sa@SD", "ThikrayatTV.sa@SD",
+            # Another channel's programmes under these names (Kill Bill on the children's one), and no other source.
+            "OSNKids.ae@SD", "OSNMezze.ae@SD", "OSNYahalaAflam.ae@SD"]
 
 
 def fetch(url):
@@ -69,14 +83,15 @@ def page_items(page):
     """(minute of the day as the site shows it, minutes long, title, story), in the page's order."""
     items = []
     for block in page.split('<div class="boxed-category')[1:]:
-        clock = re.search(r"(\d\d):(\d\d)\s*(صباح|مساء)", block)
+        clock = re.search(r"(\d\d):(\d\d)\s*(صباح|مساء|AM|PM)", block)
         length = re.search(r"\[(\d+)", block)
         title = re.search(r'<ul class="unstyled no-margin">\s*<li>(.*?)</li>', block, re.S)
         if not clock or not length:
             continue
-        minute = int(clock[1]) % 12 * 60 + int(clock[2]) + (12 * 60 if clock[3] == "مساء" else 0)
-        story = re.search(r'large-6">\s*<ul[^>]*>.*?</li>\s*<li>.*?</li>\s*<li>(.*?)</li>', block, re.S)
-        story = text(story[1]).replace("...اقرأ المزيد", "") if story else ""
+        minute = int(clock[1]) % 12 * 60 + int(clock[2]) + (12 * 60 if clock[3] in ("مساء", "PM") else 0)
+        # The story comes after the list of actors, its end behind a "read more".
+        story = re.search(r"</ul>\s*</li>\s*<li>(?!.*<li>)(.*?)</li>", block, re.S)
+        story = re.sub(r"\s*\.{3}\s*اقرأ المزيد\s*", " ", text(story[1])) if story else ""
         items.append((minute, int(length[1]), text(title[1]) if title else "", story))
     return items
 
@@ -124,6 +139,47 @@ def dated(items, shift, now):
     return [p for p in result if p[2] and p[1] > p[0]]
 
 
+def shahid_titles(now):
+    """{channel: {start: English title}} of the Shahid channels, for the days the guide covers."""
+    titles = collections.defaultdict(dict)
+    channels = {number: channel for channel, number in ENGLISH_SHAHID.items()}
+    for day in range(3):
+        date = (now + dt.timedelta(days=day)).strftime("%Y-%m-%d")
+        answer = fetch("https://api2.shahid.net/proxy/v2.1/shahid-epg-api/?csvChannelIds=" + ",".join(map(str, channels))
+                       + f"&from={date}T00:00:00.000Z&to={date}T23:59:59.999Z&country=SA&language=en&Accept-Language=en")
+        try:
+            for channel in json.loads(answer)["items"]:
+                for item in channel["items"]:
+                    start = dt.datetime.fromisoformat(item["actualFrom"][:19]).replace(tzinfo=UTC)
+                    title = re.sub(r"\s+Season (\d+) Episode (\d+)$", r" S\1 E\2", item["title"].strip())
+                    # An Arabic programme in Latin letters is no better than a film in Arabic ones.
+                    if not re.match(r"Al |Mala'eb", title):
+                        titles[channels[int(channel["channelId"])]][start] = title
+        except (ValueError, KeyError, TypeError) as error:
+            print(f"Shahid {date}: {error}", file=sys.stderr)
+    return titles
+
+
+def in_english(programmes, english):
+    """Gives [programmes] the titles of [english] (start: title) at the same minute, and the same title elsewhere on the
+    channel. Left alone when fewer than half agree on their starts: it is then not the same schedule."""
+    inside = [p for p in programmes if english and min(english) <= p[0] <= max(english)]
+    same = [p for p in inside if english.get(p[0])]
+    if not same or len(same) * 2 < len(inside):
+        return 0
+    known = collections.defaultdict(collections.Counter)
+    for programme in same:
+        known[programme[2]][english[programme[0]]] += 1
+    changed = 0
+    for programme in programmes:
+        # Its own at that minute; for an episode shown again at an hour the other schedule lacks, the usual one.
+        title = english.get(programme[0]) or (known[programme[2]].most_common(1)[0][0] if programme[2] in known else "")
+        if title:
+            programme[2] = title
+            changed += 1
+    return changed
+
+
 def read_time(value):
     return dt.datetime.strptime(value.strip(), "%Y%m%d%H%M%S %z").astimezone(UTC)
 
@@ -146,6 +202,16 @@ def main(out):
     print("Shift:", shift)
     for channel in CHANNELS:
         guide[channel] = [] if shift is None else dated(pages[channel], shift, now)
+
+    english = shahid_titles(now)
+    for channel, number in ENGLISH_ELCINEMA.items():
+        items = page_items(fetch(f"https://elcinema.com/en/tvguide/{number}/").decode("utf-8", "replace"))
+        # Without the season's number at the end ("Avenue 5 S2"): the title may serve another season's episode.
+        english[channel] = {} if shift is None else {p[0]: re.sub(r"\s+S\d+$", "", p[2]) for p in dated(items, shift, now)}
+        time.sleep(0.5)
+    for channel, titles in english.items():
+        guide[channel] = [p for p in guide[channel] if "not available" not in titles.get(p[0], "")]
+        print(f"{channel}: {in_english(guide[channel], titles)} of {len(guide[channel])} titles in English")
 
     guide = {c: p for c, p in guide.items() if c not in DOUBTFUL and any(end > now for _, end, _, _ in p)}
     playing = sum(any(start <= now < end for start, end, _, _ in p) for p in guide.values())
