@@ -870,49 +870,27 @@ private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVect
 }
 
 /**
- * Up to three buttons in one frame, an icon and a word each, all the same width (owner, 24 Dec, picture 2 of 4: Settings ›
- * TV guide): only the focused one is green, and the green slides to the next, as on the player's error card.
+ * Up to three buttons in one frame, an icon and a word each, all the same width (owner, 24 Dec, Settings › TV guide): the
+ * same strip as "Group channels by" (his choice), only the focused one filled, in green.
  */
 @Composable
 private fun ButtonFrame(vararg buttons: Pair<String, () -> Unit>) {
-    var focusedButton by remember { mutableIntStateOf(-1) }
-    var place by remember { mutableIntStateOf(0) }
-    // Read only while drawing, so a slide redraws the frame and nothing else.
-    val at = animateFloatAsState(place.toFloat(), tween(280, easing = androidx.compose.animation.core.LinearOutSlowInEasing), label = "buttonFrame")
-    val lit = ActivePalette.current.lit
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(White.copy(alpha = .07f)).padding(4.dp).drawBehind {
-            if (focusedButton < 0) return@drawBehind
-            val width = size.width / buttons.size
-            val from = if (layoutDirection == LayoutDirection.Rtl) buttons.size - 1 - at.value else at.value
-            drawRoundRect(lit, Offset(from * width, 0f), Size(width, size.height), androidx.compose.ui.geometry.CornerRadius(11.dp.toPx()))
-        }
-    ) {
-        buttons.forEachIndexed { i, (text, onClick) ->
-            key(text) {
-                val focused = focusedButton == i
-                val (pressed, press) = rememberPress(onClick)
-                val scale by animateFloatAsState(if (pressed) .95f else 1f, spring(stiffness = 500f), label = "buttonScale")
-                // A button that goes away with the focus on it (Remove) takes the green with it.
-                DisposableEffect(Unit) { onDispose { if (focusedButton == i) focusedButton = -1 } }
-                Row(
-                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(11.dp))
-                        .onFocusChanged { if (it.isFocused) { focusedButton = i; place = i } else if (focusedButton == i) focusedButton = -1 }
-                        .clickable(onClick = press).padding(horizontal = 8.dp).scale(scale),
-                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val ink = if (focused) OnFocus else White.copy(alpha = .82f)
-                    if (text == "Reload") SyncMark(ink)
-                    else Image(rememberVectorPainter(remember(text) { tabIcon(text) }), contentDescription = null, modifier = Modifier.size(18.dp),
-                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
-                    Spacer(Modifier.width(8.dp))
-                    // A word too long for its button is drawn smaller rather than cut off.
-                    val label = t(text)
-                    var fontSize by remember(label) { mutableStateOf(16f) }
-                    Text(label, Modifier.weight(1f, fill = false), color = ink, fontSize = fontSize.sp, maxLines = 1, softWrap = false,
-                        fontWeight = FontWeight.Medium,
-                        onTextLayout = { layout -> if (layout.hasVisualOverflow && fontSize > 10f) fontSize -= 1f })
-                }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(White.copy(alpha = .07f)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for ((text, onClick) in buttons) key(text) {
+            var focused by remember { mutableStateOf(false) }
+            val (pressed, press) = rememberPress(onClick)
+            Row(
+                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(Color.Transparent))
+                    .onFocusChanged { focused = it.isFocused }.clickable(onClick = press).padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+            ) {
+                val ink = if (focused) OnFocus else White.copy(alpha = .7f)
+                if (text == "Reload") SyncMark(ink)
+                else Image(rememberVectorPainter(remember(text) { tabIcon(text) }), contentDescription = null, modifier = Modifier.size(18.dp),
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
+                Spacer(Modifier.width(8.dp))
+                Text(t(text), Modifier.weight(1f, fill = false), color = ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

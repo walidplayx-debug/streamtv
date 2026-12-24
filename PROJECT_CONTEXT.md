@@ -117,7 +117,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 ## Latest changes
 (Newest first; one or two lines per push.)
 - 24 Dec (133) — **TV guide's buttons in one frame** (owner, picture 2 of 4): Edit link, Reload, Remove, an icon and a word each,
-  the green sliding between them as on the error card (`ButtonFrame`; `FocusPill` is gone, nothing else used it). A new look for the
+  the same strip as Playlist's "Group channels by" (owner: like that one, not the error card's sliding green; `ButtonFrame`;
+  `FocusPill` is gone, nothing else used it). A new look for the
   sleep timer was shown the same day (dial, flip clock, moon, tiles) and **dropped by the owner**: the watch stays. Not yet seen on the TV.
 - 24 Dec (132) — **On/off options are a switch** (owner, "like the iPhone"; a lamp, two words and a side line were shown and not
   taken): `CardRow(on = …)` / `SwitchMark`, on Settings › TV guide (Arabic TV guide, Reminder sound), the only two there are. The ring
