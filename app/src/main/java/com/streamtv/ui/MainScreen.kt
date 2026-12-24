@@ -3780,7 +3780,8 @@ private fun SettingsContent(
                     }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp)) }
                     Text("${state.programs.size} ${t("programmes loaded")}", color = Muted, fontSize = 17.sp, modifier = Modifier.padding(top = 16.dp))
-                    CardRow("Reminder sound", Modifier.padding(top = 14.dp), chosen = state.reminderSound) { model.setReminderSound(!state.reminderSound) }
+                    CardRow("Arabic TV guide", Modifier.padding(top = 14.dp), chosen = state.arabicGuide) { model.setArabicGuide(!state.arabicGuide) }
+                    CardRow("Reminder sound", chosen = state.reminderSound) { model.setReminderSound(!state.reminderSound) }
                 }
                 // For tonight only: playback stops at the chosen time, with a warning a minute before.
                 "Sleep timer" -> {
@@ -3892,6 +3893,10 @@ private fun SettingsContent(
                                 Backdrops.chosen = i
                                 context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
                             }
+                        }
+                        CardRow("Static when changing channel", Modifier.padding(top = 14.dp), chosen = OldTv.on) {
+                            OldTv.on = !OldTv.on
+                            context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putBoolean("static", OldTv.on).apply()
                         }
                     }
                 }

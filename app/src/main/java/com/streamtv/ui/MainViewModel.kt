@@ -105,6 +105,8 @@ data class TvState(
     val reminders: Set<String> = emptySet(), val reminderDue: Reminder? = null,
     /** The reminder card plays a short chime (Settings › TV guide). */
     val reminderSound: Boolean = true,
+    /** The Arabic guide is used beside the playlist's own ([mergedGuide]). */
+    val arabicGuide: Boolean = false,
     /** The region open in the country list ("": none); null until the viewer opens or closes one (then the chosen country's). */
     val openRegion: String? = null,
     /** Channels that need the PIN before they play (by key). */
@@ -206,6 +208,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var logoJob: Job? = null
     /** When the guide was last loaded; it holds only the next day, so it is refreshed when older. */
     private var epgLoadedAt = 0L
+    /** The programmes of each guide; the state's are the two together ([mergedGuide]). */
+    private var ownPrograms: List<EpgProgram> = emptyList()
+    private var arabicPrograms: List<EpgProgram> = emptyList()
 
     private fun startPlaylistJob(block: suspend CoroutineScope.() -> Unit) {
         playlistJob?.cancel()
@@ -387,6 +392,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     init {
         viewModelScope.launch {
+            val arabic = preferences.arabicGuide()
+            _state.value = _state.value.copy(arabicGuide = arabic)
+            // No guide of the playlist's: the Arabic one loads alone, once there are channels.
+            if (arabic && preferences.epgUrl.first().isBlank()) launch {
+                _state.first { it.channels.isNotEmpty() }
+                if (epgJob?.isActive != true) loadEpg(silent = true)
+            }
             preferences.epgUrl.collect { saved ->
                 if (saved.isNotBlank() && _state.value.epgUrl.isBlank()) {
                     _state.value = _state.value.copy(epgUrl = saved)
@@ -715,15 +727,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Clears the TV guide and keeps it off until the viewer sets an address again. */
     fun removeEpg() {
         epgJob?.cancel()
-        _state.value = _state.value.copy(epgUrl = "", programs = emptyList())
+        ownPrograms = emptyList()
+        _state.value = _state.value.copy(epgUrl = "", programs = arabicPrograms)
         viewModelScope.launch { preferences.saveEpg(""); preferences.saveEpgOff(true) }
+        if (_state.value.arabicGuide && arabicPrograms.isEmpty()) loadEpg(silent = true)
     }
     /** The guide an Xtream account brought with it leaves with that account; one set by hand stays. */
     private fun dropGuideOf(playlistUrl: String) {
         if (!cameWithPlaylist(_state.value.epgUrl, playlistUrl)) return
         epgJob?.cancel()
-        _state.value = _state.value.copy(epgUrl = "", programs = emptyList())
+        ownPrograms = emptyList()
+        _state.value = _state.value.copy(epgUrl = "", programs = arabicPrograms)
         viewModelScope.launch { preferences.saveEpg("") }
+    }
+    /** Settings › TV guide: the Arabic guide beside the playlist's own, on or off. */
+    fun setArabicGuide(on: Boolean) {
+        _state.value = _state.value.copy(arabicGuide = on, error = null)
+        viewModelScope.launch { preferences.saveArabicGuide(on) }
+        if (on) loadEpg(arabicOnly = epgJob?.isActive != true)
+        else {
+            arabicPrograms = emptyList()
+            _state.value = _state.value.copy(programs = ownPrograms)
+        }
     }
     /**
      * A new playlist by its address. It is saved, and takes over from the playing one, only once its channels
@@ -813,7 +838,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-    fun loadEpg(silent: Boolean = false) {
+    /** Loads the playlist's guide, then the Arabic one when it is on (or that one alone); one failing leaves the other. */
+    fun loadEpg(silent: Boolean = false, arabicOnly: Boolean = false) {
         val url = _state.value.epgUrl
         epgJob?.cancel()
         epgJob = viewModelScope.launch {
@@ -822,16 +848,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val ids = HashSet<String>(channels.size * 2)
             for (c in channels) if (c.kind() == ChannelKind.Live) { ids += c.id; ids += guideId(c.id); ids += c.name.lowercase() }
             val wanted: ((String) -> Boolean)? = if (ids.isEmpty()) null else { id -> id in ids || id.lowercase() in ids }
-            runCatching { epgRepository.load(url, wanted) }.onSuccess { (guide, items) ->
+            val arabic = _state.value.arabicGuide
+            if (!arabicOnly && (url.isNotBlank() || !arabic)) runCatching { epgRepository.load(url, wanted) }.onSuccess { (guide, items) ->
+                ownPrograms = items
                 // A playlist given as the guide is replaced by the guide it names.
-                _state.value = _state.value.copy(programs = items, epgUrl = guide)
+                _state.value = _state.value.copy(epgUrl = guide)
+                showGuides(channels)
                 epgLoadedAt = System.currentTimeMillis()
                 preferences.saveEpg(guide)
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 if (!silent) _state.value = _state.value.copy(error = e.message ?: "Unable to load EPG")
             }
+            if (arabic) runCatching { epgRepository.load(ArabicGuideUrl, wanted) }.onSuccess { (_, items) ->
+                // Turned off meanwhile: not brought back.
+                if (_state.value.arabicGuide) {
+                    arabicPrograms = items
+                    showGuides(channels)
+                    if (url.isBlank()) epgLoadedAt = System.currentTimeMillis()
+                }
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
+                if (!silent) _state.value = _state.value.copy(error = e.message ?: "Unable to load EPG")
+            }
         }
+    }
+    private suspend fun showGuides(channels: List<Channel>) {
+        val own = ownPrograms
+        val arabic = arabicPrograms
+        val both = withContext(Dispatchers.Default) { mergedGuide(own, arabic, channels) }
+        _state.value = _state.value.copy(programs = if (_state.value.arabicGuide) both else own)
     }
     /** OK on a coming programme in the player's guide list: remind of it, or no longer. */
     fun toggleReminder(channel: Channel, program: EpgProgram) {
@@ -864,11 +910,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * TV keeps the app in memory for days, so a guide loaded long ago is quietly loaded again.
      */
     fun refreshEpgIfStale() {
-        if (_state.value.epgUrl.isBlank() || epgJob?.isActive == true) return
+        if ((_state.value.epgUrl.isBlank() && !_state.value.arabicGuide) || epgJob?.isActive == true) return
         if (System.currentTimeMillis() - epgLoadedAt < EpgMaxAgeMillis) return
         loadEpg(silent = true)
     }
     private companion object {
+        /** Made every day by tools/tv_guide.py (the branch `epg`): Arab channels, with the right hours. */
+        const val ArabicGuideUrl = "https://raw.githubusercontent.com/walidplayx-debug/streamtv/epg/guide.xml.gz"
         const val EpgMaxAgeMillis = 6L * 60 * 60 * 1000
         /** A cached playlist older than this is downloaded again (quietly) at start. */
         const val CacheMaxAgeMillis = 24L * 60 * 60 * 1000
@@ -1158,7 +1206,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _state.value = _state.value.copy(epgUrl = guide!!)
                     if (refresh) preferences.saveEpgOff(false)
                     loadEpg(silent = true)
-                }
+                } else if (!quiet && _state.value.arabicGuide) loadEpg(silent = true) // Kept only for the channels of the list before.
                 if (!quiet) {
                     val more = repository.loadMore(url, first)
                     if (more.isNotEmpty()) {
@@ -1208,6 +1256,22 @@ internal fun reminderRecord(channel: Channel, program: EpgProgram): String =
  */
 internal fun takesPlaylistGuide(guide: String?, current: String, off: Boolean, refresh: Boolean): Boolean =
     guide != null && current.isBlank() && (refresh || !off)
+
+/**
+ * The playlist's guide and the Arabic one together. A channel the Arabic guide has takes its programmes from there
+ * alone: its hours are corrected, and two guides mixed on one channel would overlap. Matched as the player does.
+ */
+internal fun mergedGuide(own: List<EpgProgram>, arabic: List<EpgProgram>, channels: List<Channel>): List<EpgProgram> {
+    if (own.isEmpty() || arabic.isEmpty()) return own + arabic
+    val ids = arabic.mapTo(HashSet()) { it.channelId }
+    val names = ids.mapTo(HashSet()) { it.lowercase() }
+    val replaced = HashSet<String>()
+    val replacedNames = HashSet<String>()
+    for (c in channels) if (c.id in ids || guideId(c.id) in ids || c.name.lowercase() in names) {
+        replaced += c.id; replaced += guideId(c.id); replacedNames += c.name.lowercase()
+    }
+    return arabic + own.filterNot { it.channelId in replaced || it.channelId.lowercase() in replacedNames }
+}
 
 /** True when [epgUrl] is the guide of the Xtream account behind [playlistUrl]. */
 internal fun cameWithPlaylist(epgUrl: String, playlistUrl: String): Boolean =

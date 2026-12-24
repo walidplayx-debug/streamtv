@@ -54,6 +54,10 @@ class PlaylistPreferences(private val context: Context) {
     private val epgOffKey = booleanPreferencesKey("epg_off")
     suspend fun epgOff(): Boolean = context.dataStore.data.first()[epgOffKey] == true
     suspend fun saveEpgOff(off: Boolean) { context.dataStore.edit { it[epgOffKey] = off } }
+    /** The Arabic guide beside the playlist's own (Settings › TV guide): off until turned on. */
+    private val arabicGuideKey = booleanPreferencesKey("arabic_guide")
+    suspend fun arabicGuide(): Boolean = context.dataStore.data.first()[arabicGuideKey] == true
+    suspend fun saveArabicGuide(on: Boolean) { context.dataStore.edit { it[arabicGuideKey] = on } }
     suspend fun saveFavorites(ids: Set<String>) { context.dataStore.edit { it[favoritesKey] = ids } }
     suspend fun savePlaylists(entries: Set<String>) { context.dataStore.edit { it[playlistsKey] = entries } }
     val recentKeys: Flow<List<String>> = context.dataStore.data.map { it[recentKey].orEmpty().split("\n").filter { key -> key.isNotBlank() } }

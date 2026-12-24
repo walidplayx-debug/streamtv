@@ -116,6 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 24 Dec (131) — **Arabic TV guide beside the playlist's own** (owner; back after he cancelled it on the 23rd): Settings › TV guide ›
+  "Arabic TV guide", off by default. Loaded after the playlist's guide; a channel it has takes its programmes from it alone
+  (`mergedGuide`, tested), one guide failing leaves the other. Matched by id or exact name, as before: Xtream lists may match few.
+  **Old-TV static when changing channel** (owner): Settings › Backgrounds, off by default, no sound; alone for 3 s, then dimmer with
+  the spinner on it (`ui/OldTv.kt`, `StaticAloneMillis`). Only on a channel change, not on the first channel nor a stall. Neither seen
+  on the TV yet.
 - 23 Dec (130) — **Tile names kept across updates:** the lists' clean names, labels and badges (`TileNameCache`) hang on a number
   of their own, `NAMING_RULES`, not on the app's version, so an update no longer works them all out again. **When you change how
   tiles are named, raise it by one**; `NamingRulesTest` stops the build when that code changes (its message gives the new print
@@ -737,10 +743,22 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **The iptv-org playlist** has many channels blocked outside their country (Geo-blocked): not an app bug.
 - **Logo image cache** is 64 MB (`StreamTvApp.kt`); with ~19 000 channels old logos may be downloaded again. Raise it only if the owner sees logos slow to come back.
 
+## 6b. The Arabic TV guide's daily job
+- `tools/tv_guide.py`, run every day by `.github/workflows/guide.yml` ("TV guide"; by hand: workflow_dispatch), publishes
+  `https://raw.githubusercontent.com/walidplayx-debug/streamtv/epg/guide.xml.gz` (branch `epg`, one commit). The app reads that
+  address: do not delete the branch. No stv.apk.
+- Source: the big guide of `iiMNM/arabic-epg` (~310 channels). Its elcinema.com channels were 5 hours early and its Rotana ones 3:
+  those are read from elcinema.com itself, the shift worked out each day from MBC, Roya, dmc… Channels whose hours two sources
+  disagree on are left out (`DOUBTFUL`). The other channels were not all checked.
+- Commit changes to these two files alone with `[skip ci]`, so that no app update goes out. GitHub stops a daily job after 60 days
+  without a commit in the repository.
+- The app can be compiled and tested where the agent runs since 24 Dec, if dl.google.com answers: Android command-line tools in /tmp,
+  then `./gradlew testDebugUnitTest lint`.
+
 ## 7. Proposals discussed but NOT built (do not build without asking)
-- **Arabic TV guide of our own** (23 Dec): a daily job that corrected the hours of a public Arabic guide was built and
-  cancelled by the owner the same day (the code is in `68ce4e7`), with the idea of a second guide in the app beside the
-  playlist's (one row, off by default; never built). Do not bring back unasked.
+- **Shown as pictures or videos on 24 Dec, dropped by the owner:** a soft fade on coming back to the app; the Arabic layout with the
+  panel on the left; slanted "racing game" menus; an opaque glossy / satin black panel; one frame around panel and tiles; the
+  whole side black instead of the floating panel. Also shown, not chosen: the new channel's logo on its colour while it opens.
 - **Side channel list restyle** (16 Dec): tried twice from mockups, (86) and (88); both reverted. Later the same day the
   owner asked himself for the main panel's look and built it as (92). The header options he did NOT pick (tab-like squares
   with icons, name + square arrows, neighbours faded with dots): do not bring back unasked.

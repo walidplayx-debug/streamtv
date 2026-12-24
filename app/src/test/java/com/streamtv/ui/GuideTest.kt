@@ -32,6 +32,21 @@ class GuideTest {
         assertEquals("Entertainment…", barLabel("Entertainment; Kids", "720P"))
     }
 
+    @Test fun theArabicGuideTakesItsOwnChannelsAndLeavesTheRest() {
+        val mbc = Channel("MBC1.ae@SD", "MBC 1", "http://h/1.m3u8")
+        val cnn = Channel("CNN.us@East", "CNN", "http://h/2.m3u8")
+        val own = listOf(show("MBC1.ae", "Wrong hour", 100), show("CNN.us", "US news", 100), show("falastini tv", "Old", 100))
+        val arabic = listOf(show("MBC1.ae", "Right hour", 200), show("news.ps", "New", 200))
+        val both = mergedGuide(own, arabic, listOf(mbc, cnn, news))
+        assertEquals(listOf("Right hour"), channelGuide(mbc, both).map { it.title })
+        assertEquals(listOf("US news"), channelGuide(cnn, both).map { it.title })
+        // The playlist's guide named this one by its name: still replaced, not mixed.
+        assertEquals(listOf("New"), channelGuide(news, both).map { it.title })
+        // One guide missing leaves the other whole.
+        assertEquals(own, mergedGuide(own, emptyList(), listOf(mbc)))
+        assertEquals(arabic, mergedGuide(emptyList(), arabic, listOf(mbc)))
+    }
+
     @Test fun aProgrammeListedTwiceShowsOnce() =
         assertEquals(1, channelGuide(news, listOf(show("news.ps", "Same", 100), show("news.ps", "Same", 100))).size)
 
