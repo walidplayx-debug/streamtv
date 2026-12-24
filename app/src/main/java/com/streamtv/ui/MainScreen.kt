@@ -3780,8 +3780,8 @@ private fun SettingsContent(
                     }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp)) }
                     Text("${state.programs.size} ${t("programmes loaded")}", color = Muted, fontSize = 17.sp, modifier = Modifier.padding(top = 16.dp))
-                    CardRow("Arabic TV guide", Modifier.padding(top = 14.dp), chosen = state.arabicGuide) { model.setArabicGuide(!state.arabicGuide) }
-                    CardRow("Reminder sound", chosen = state.reminderSound) { model.setReminderSound(!state.reminderSound) }
+                    CardRow("Arabic TV guide", Modifier.padding(top = 14.dp), on = state.arabicGuide) { model.setArabicGuide(!state.arabicGuide) }
+                    CardRow("Reminder sound", on = state.reminderSound) { model.setReminderSound(!state.reminderSound) }
                 }
                 // For tonight only: playback stops at the chosen time, with a warning a minute before.
                 "Sleep timer" -> {
@@ -3936,11 +3936,12 @@ private fun SettingsCard(section: String, modifier: Modifier = Modifier, content
 
 /**
  * One row of a Settings card in Gemini's spirit (owner, 9 Dec): full width, soft rounded corners, a light fill, the name on
- * the start side and its value on the end side; with [chosen] set, a ring before the name says which of several is kept.
+ * the start side and its value on the end side; with [chosen] set, a ring before the name says which of several is kept;
+ * with [on] set, a switch at the end says whether it is on (owner, 24 Dec: the ring is only for one of several).
  * No growing on focus (rows that change size while the page scrolls stutter). Without [onClick] the row only takes focus.
  */
 @Composable
-internal fun CardRow(title: String, modifier: Modifier = Modifier, value: String = "", chosen: Boolean? = null, onClick: (() -> Unit)? = null) {
+internal fun CardRow(title: String, modifier: Modifier = Modifier, value: String = "", chosen: Boolean? = null, on: Boolean? = null, onClick: (() -> Unit)? = null) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress { onClick?.invoke() }
     val shape = RoundedCornerShape(14.dp)
@@ -3959,6 +3960,22 @@ internal fun CardRow(title: String, modifier: Modifier = Modifier, value: String
             Spacer(Modifier.width(12.dp))
             Text(value, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (on != null) { Spacer(Modifier.width(12.dp)); SwitchMark(on, focused) }
+    }
+}
+
+/** On or off: green with its knob at the end, or grey with it at the start; on the green of the focus, white with a green knob. */
+@Composable
+private fun SwitchMark(on: Boolean, focused: Boolean) {
+    val at by animateFloatAsState(if (on) 1f else 0f, tween(160), label = "switch")
+    val lit = ActivePalette.current.lit
+    val track = if (on) (if (focused) OnFocus else lit) else if (focused) OnFocus.copy(alpha = .35f) else White.copy(alpha = .2f)
+    val knob = if (on && focused) lit else White
+    Canvas(Modifier.size(width = 42.dp, height = 24.dp)) {
+        val radius = size.height / 2f
+        drawRoundRect(track, cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius))
+        val x = radius + (size.width - size.height) * at
+        drawCircle(knob, radius = radius - 2.5.dp.toPx(), center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, radius))
     }
 }
 

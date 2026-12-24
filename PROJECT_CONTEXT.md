@@ -116,12 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 24 Dec (132) — **On/off options are a switch** (owner, "like the iPhone"; a lamp, two words and a side line were shown and not
+  taken): `CardRow(on = …)` / `SwitchMark`, on Settings › TV guide (Arabic TV guide, Reminder sound), the only two there are. The ring
+  stays for one of several (language, backgrounds, playlists). Any new on/off option takes the switch. Not yet seen on the TV.
 - 24 Dec (131) — **Arabic TV guide beside the playlist's own** (owner; back after he cancelled it on the 23rd): Settings › TV guide ›
   "Arabic TV guide", off by default. Loaded after the playlist's guide; a channel it has takes its programmes from it alone
   (`mergedGuide`, tested), one guide failing leaves the other. Matched by id or exact name, as before: Xtream lists may match few.
   Seen on the TV: the owner likes it.
-- 24 Dec — **Old-TV static when changing channel, taken out again** (was in 752, off by default; its removal goes out with the next
-  release): one picture of noise moved about to stay light looked to the owner like two pictures sliding over each other.
+- 24 Dec — **Old-TV static when changing channel, taken out again** (was in 752, off by default; gone since 132): one picture of noise moved about to stay light looked to the owner like two pictures sliding over each other.
 - 23 Dec (130) — **Tile names kept across updates:** the lists' clean names, labels and badges (`TileNameCache`) hang on a number
   of their own, `NAMING_RULES`, not on the app's version, so an update no longer works them all out again. **When you change how
   tiles are named, raise it by one**; `NamingRulesTest` stops the build when that code changes (its message gives the new print
