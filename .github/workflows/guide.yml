@@ -1,0 +1,31 @@
+name: TV guide
+# The app's Arabic TV guide (Settings > TV guide > Arabic TV guide), made once a day by tools/tv_guide.py and kept on the branch `epg` (one commit, replaced
+# each time). It publishes no stv.apk. Its address, also in MainViewModel.kt:
+# https://raw.githubusercontent.com/walidplayx-debug/streamtv/epg/guide.xml.gz
+on:
+  schedule:
+    - cron: '40 10 * * *'
+  workflow_dispatch:
+concurrency: tv-guide
+permissions:
+  contents: write
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the guide
+        run: |
+          mkdir -p "$RUNNER_TEMP/epg"
+          python3 tools/tv_guide.py "$RUNNER_TEMP/epg/guide.xml.gz"
+          ls -l "$RUNNER_TEMP/epg"
+      - name: Publish on the branch epg
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/epg"
+          git init -q -b epg
+          git add guide.xml.gz
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "TV guide of $(date -u +%F)"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" epg
