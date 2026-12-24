@@ -28,7 +28,6 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
         // Settings › Backgrounds: the backdrop kept (one from an older, longer list falls back to the grey).
         com.streamtv.ui.Backdrops.chosen = getSharedPreferences("backdrop", MODE_PRIVATE).getInt("chosen", 0).takeIf { it < com.streamtv.ui.Backdrops.count } ?: 0
-        com.streamtv.ui.OldTv.on = getSharedPreferences("backdrop", MODE_PRIVATE).getBoolean("static", false)
         // Opened from another app's "Open with" on an M3U file: added as a new playlist (once, not again on a restore).
         if (savedInstanceState == null) openFile(intent)
         setContent {

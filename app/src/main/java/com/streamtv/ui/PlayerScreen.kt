@@ -4,7 +4,6 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeIn
@@ -105,8 +104,6 @@ private const val TrackIdleMillis = 10_000L
 /** With a guide, the info bar turns over to its back after this long. */
 private const val ListIdleMillis = 8000L
 private const val StallMillis = 15000L
-/** The static is alone this long before the spinner shows on it (owner, 24 Dec: 3 s, no sound). */
-private const val StaticAloneMillis = 3000L
 /** Pauses before each automatic reconnect, then the error card. */
 private val RetryPauses = longArrayOf(300, 1_000, 2_000, 3_000, 5_000, 8_000)
 
@@ -171,13 +168,6 @@ fun PlayerScreen(
     // Whether this channel has shown a picture since it was opened: opening gets ten seconds
     // to answer (below); a channel that already played keeps the patient reconnects.
     var played by remember { mutableStateOf(false) }
-    // Old-TV static between two channels (Settings › Backgrounds, off by default): only on a change of channel, never on
-    // the first one opened nor on a channel that stops while playing. The spinner joins it once the channel is slow.
-    var changed by remember { mutableStateOf(false) }
-    val openedOne = remember { booleanArrayOf(false) }
-    var slow by remember(channel.url) { mutableStateOf(false) }
-    LaunchedEffect(channel.url) { delay(StaticAloneMillis); slow = true }
-    LaunchedEffect(OldTv.on) { if (OldTv.on) withContext(Dispatchers.Default) { OldTv.noise } }
     var audioWarning by remember { mutableStateOf(false) }
     var autoRetries by remember { mutableIntStateOf(0) }
     var overlayState by remember { mutableStateOf(OverlayState.InfoBar) }
@@ -389,8 +379,6 @@ fun PlayerScreen(
         offline = false
         lookupFailed[0] = false
         played = false
-        changed = openedOne[0]
-        openedOne[0] = true
         audioWarning = false
         liveSounds = emptyList(); liveTextTracks = emptyList(); captionsSeen = false; picture = null
         trackButton = -1; trackMenu = null
@@ -749,9 +737,6 @@ fun PlayerScreen(
             }
         )
 
-        val static = OldTv.on && changed && buffering && !played && !failed
-        AnimatedVisibility(static, enter = EnterTransition.None, exit = fadeOut(tween(130))) { OldTvStatic(slow) }
-
         if (audioWarning) {
             Box(
                 Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 22.dp)
@@ -764,7 +749,7 @@ fun PlayerScreen(
             }
         }
 
-        if (buffering && !failed && (slow || !static)) {
+        if (buffering && !failed) {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center).size(46.dp),
                 color = PlayerWhite.copy(alpha = .9f),

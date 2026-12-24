@@ -3894,10 +3894,6 @@ private fun SettingsContent(
                                 context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
                             }
                         }
-                        CardRow("Static when changing channel", Modifier.padding(top = 14.dp), chosen = OldTv.on) {
-                            OldTv.on = !OldTv.on
-                            context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putBoolean("static", OldTv.on).apply()
-                        }
                     }
                 }
                 "About" -> AppUpdateSection()

@@ -119,9 +119,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - 24 Dec (131) — **Arabic TV guide beside the playlist's own** (owner; back after he cancelled it on the 23rd): Settings › TV guide ›
   "Arabic TV guide", off by default. Loaded after the playlist's guide; a channel it has takes its programmes from it alone
   (`mergedGuide`, tested), one guide failing leaves the other. Matched by id or exact name, as before: Xtream lists may match few.
-  **Old-TV static when changing channel** (owner): Settings › Backgrounds, off by default, no sound; alone for 3 s, then dimmer with
-  the spinner on it (`ui/OldTv.kt`, `StaticAloneMillis`). Only on a channel change, not on the first channel nor a stall. Neither seen
-  on the TV yet.
+  Seen on the TV: the owner likes it.
+- 24 Dec — **Old-TV static when changing channel, taken out again** (was in 752, off by default; its removal goes out with the next
+  release): one picture of noise moved about to stay light looked to the owner like two pictures sliding over each other.
 - 23 Dec (130) — **Tile names kept across updates:** the lists' clean names, labels and badges (`TileNameCache`) hang on a number
   of their own, `NAMING_RULES`, not on the app's version, so an update no longer works them all out again. **When you change how
   tiles are named, raise it by one**; `NamingRulesTest` stops the build when that code changes (its message gives the new print
