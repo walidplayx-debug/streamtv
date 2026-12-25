@@ -3765,7 +3765,7 @@ private fun SettingsContent(
                 "Language" -> {
                     // Two to a row, so all ten are in view (owner, 10 Dec).
                     for (pair in AppLanguages.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((code, name) in pair) CardRow(name, Modifier.weight(1f), chosen = code == state.language, height = 64.dp) { model.setLanguage(code) }
+                        for ((code, name) in pair) CardRow(name, Modifier.weight(1f), chosen = code == state.language, height = 52.dp) { model.setLanguage(code) }
                     }
                 }
                 // Tabs + logo tiles (owner's pick, 6 Dec): the focused tab's channels show under it at once.
@@ -3907,8 +3907,8 @@ private fun Modifier.settingsLayer(open: () -> Float): Modifier = drawBehind {
             val over = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, panel.width, size.height, corner)) }
             clipPath(over, androidx.compose.ui.graphics.ClipOp.Difference) {
                 val from = panel.width - corner.x
-                val to = minOf(panel.width + 40.dp.toPx(), size.width - corner.x)
-                if (to > from) drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = .6f), Color.Transparent), from, panel.width + 40.dp.toPx()),
+                val to = minOf(panel.width + 22.dp.toPx(), size.width - corner.x)
+                if (to > from) drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = .28f), Color.Transparent), from, panel.width + 22.dp.toPx()),
                     Offset(from, 0f), Size(to - from, size.height))
             }
             val line = 1.dp.toPx()
@@ -3937,6 +3937,9 @@ private fun SettingsCard(section: String, open: () -> Float, modifier: Modifier 
             // The page keeps 14 dp more free at its end, for a scroll bar.
             .padding(start = 30.dp, end = 16.dp, top = 18.dp, bottom = 16.dp)
     ) {
+        // Everything on the page 10% smaller (owner, 25 Dec: the first, larger size was too much).
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density * .9f, density.fontScale)) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (section == "Language") Globe(White, Modifier.size(24.dp))
             else Image(rememberVectorPainter(remember(section) { tabIcon(section) }), contentDescription = null, modifier = Modifier.size(24.dp),
@@ -3947,6 +3950,7 @@ private fun SettingsCard(section: String, open: () -> Float, modifier: Modifier 
         Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp, end = 14.dp).height(1.dp)
             .background(Brush.horizontalGradient(listOf(Color.Transparent, White.copy(alpha = .14f), Color.Transparent))))
         content()
+        }
     }
 }
 
@@ -4004,14 +4008,14 @@ private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.fillMaxWidth().padding(vertical = 3.dp).height(56.dp).clip(RoundedCornerShape(14.dp))
+        modifier.fillMaxWidth().padding(vertical = 3.dp).height(52.dp).clip(RoundedCornerShape(14.dp))
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(start = 10.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val swatch = RoundedCornerShape(14.dp)
-        Box(Modifier.size(width = 58.dp, height = 36.dp).clip(swatch).drawBehind { Backdrops.draw(this, which) }.border(1.dp, White.copy(alpha = .2f), swatch))
+        Box(Modifier.size(width = 52.dp, height = 32.dp).clip(swatch).drawBehind { Backdrops.draw(this, which) }.border(1.dp, White.copy(alpha = .2f), swatch))
         Spacer(Modifier.width(12.dp))
         Text(t(Backdrops.names[which]), Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 17.sp,
             fontWeight = if (kept) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)

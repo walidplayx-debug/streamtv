@@ -116,11 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 25 Dec (136) — **Settings' options smaller, the panel's shadow lighter** (owner, after seeing 757 on the TV: "too large", and he asked what
+  the shadow was; picture "ب"): the whole page is drawn ×0.9 (`SettingsCard`), languages and backgrounds 52 dp before that; the shadow .28 over
+  22 dp instead of .6 over 40. On trial: he said "let's see, then judge"; the other picture had no shadow at all. Not yet seen on the TV.
 - 25 Dec (135) — **Settings on a layer behind the panel** (owner, his own idea; nine pictures and a video in chat, he picked "ب"): the page is
   no longer a separate smaller card but the panel's black glass, whole and rounded, lying behind the panel and as tall as it, the panel's
   shadow on it (a gradient, no blur). It slides out from behind the panel in a third of a second when the Settings tab is opened, not
   between sections (`settingsLayer`, `SettingsCard`; the numbers of where the panel is drawn are in `panelGlass`: change them with
-  `GlassPanel`). Options are larger to suit it: rows 48 dp (`SettingHeight`), languages 64, backgrounds 56, Parental control's tiles 104×65.
+  `GlassPanel`). Rows 48 dp (`SettingHeight`), Parental control's tiles 104×65 (sizes: see 136).
   Seen on the emulator (English and Arabic), not yet on the TV: if the slide stutters there, start `slide` at 1f.
   The owner said the same day that (129) channels opening faster, (132) the switch, (133) the guide's buttons and (134) Move work well on the TV.
 - 24 Dec (134) — **Move in Favourites takes the channel in hand at once** (owner: it wiggled, but the arrows only walked past it until a
