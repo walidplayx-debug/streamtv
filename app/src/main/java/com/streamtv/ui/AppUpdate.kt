@@ -36,7 +36,7 @@ private data class DownloadedUpdate(
 )
 
 @Composable
-fun AppUpdateSection() {
+fun AppUpdateSection(checkModifier: Modifier = Modifier) {
     val context = LocalContext.current
     val language = LocalAppLanguage.current
     val scope = rememberCoroutineScope()
@@ -58,7 +58,7 @@ fun AppUpdateSection() {
             else -> "Check for updates"
         }
         // Stays focusable while busy: a disabled button drops focus and it jumps to the tabs.
-        CardRow(buttonLabel) {
+        CardRow(buttonLabel, if (downloaded == null) checkModifier else Modifier) {
             if (busy) return@CardRow
             val ready = downloaded
             if (ready != null) {

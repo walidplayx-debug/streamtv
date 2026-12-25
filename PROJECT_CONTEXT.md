@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 25 Dec (137) — **Settings, the owner's five** (758's sizes and light shadow worked for him, "but something is missing"): (1) **Parental control is three
+  squares** (Locked, Hidden, Sections; icon, name, count) in the middle with Change PIN under them, picture 2 of 3; OK opens that one's list in
+  their place, five tiles a row, Back returns to its square, an empty one opens nothing; the shelves of 8 Dec are gone. (2) Short pages sit in the
+  middle. (3) **Leaving Settings slides the page back behind the panel** (0.2 s), then the other tab opens (`leavingFor`); the glass under the
+  panel fades with the slide, as two sheets read as a doubled panel. (4) In Arabic, OK on a section now goes to its first option, not to "Edit"
+  (`enterPage`). (5) **One or two lines at the foot say what the focused option does** (`Modifier.explains`, his idea; picture 1 of 3), in all languages.
+  Seen on the emulator in English and Arabic; not yet on the TV: if leaving feels slow, shorten the 200 ms.
 - 25 Dec (136) — **Settings' options smaller, the panel's shadow lighter** (owner, after seeing 757 on the TV: "too large", and he asked what
   the shadow was; picture "ب"): the whole page is drawn ×0.9 (`SettingsCard`), languages and backgrounds 52 dp before that; the shadow .28 over
   22 dp instead of .6 over 40. On trial: he said "let's see, then judge"; the other picture had no shadow at all. Not yet seen on the TV.

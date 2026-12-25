@@ -618,14 +618,18 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         // the new panel then shrinks the old tab and stretches the new one, and keeps the focus on it.
         val tabMove = remember { TabMove(state.tab) }
         if (tabMove.now != state.tab) { tabMove.before = tabMove.now; tabMove.now = state.tab; tabMove.at = android.os.SystemClock.uptimeMillis() }
-        val tabs = Tabs(state.tab, tabMove, { tab ->
+        // Leaving Settings, its page first slides back behind the panel, then the tab changes (owner, 25 Dec).
+        var leavingFor by remember { mutableStateOf<String?>(null) }
+        fun openTab(tab: String) {
             if (tab != state.tab) tabMove.refocus = true
             // Changing tabs closes an open title page, and Settings' open page and Edit (back on its list).
             movieUi.details = null
             seriesUi.details = null
             if (tab != state.tab) { settingsPageOpen.value = false; playlistDetails.value = null }
             model.selectTab(tab)
-        }, tabFocus, { topBarFocused = it }, locked = arranging)
+        }
+        val tabs = Tabs(state.tab, tabMove, { tab -> if (state.tab == "Settings" && tab != "Settings") leavingFor = tab else openTab(tab) },
+            tabFocus, { topBarFocused = it }, locked = arranging)
         val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
         CompositionLocalProvider(LocalTabs provides tabs) {
         // Every page in one block as tall as five rows of tiles (owner, 7 Dec: 20 tiles, none cut),
@@ -651,7 +655,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 } else {
                     question = CardQuestion(request.subject, request.question, request.confirmLabel) { request.action(); question = null }
                 }
-            }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit, settingsPin, pinDone)
+            }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit, settingsPin, pinDone,
+                leavingFor != null) { leavingFor?.let { tab -> leavingFor = null; openTab(tab) } }
             else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, options = if (inPanel) cardOptions else null, onCloseOptions = closeOptions,
                 pin = panelPin, select = selectAsk, arranging = arranging, liftKey = liftKey, onLift = { liftKey = it; lastMoved = it },
                 onLifted = { order -> if (order != null) model.saveFavoriteOrder(order); liftKey = null },
@@ -864,6 +869,9 @@ private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVect
         // The TV guide page's buttons: a pencil and a bin.
         "Edit link" -> { line("M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z", 2f); line("M13.5 7l3.5 3.5", 2f) }
         "Remove" -> { line("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", 2f); line("M10 11v5M14 11v5", 2f) }
+        // Parental control's squares: an eye crossed out, and a list.
+        "Hidden" -> line("M2.5 12s3.6-6.2 9.5-6.2 9.5 6.2 9.5 6.2-3.6 6.2-9.5 6.2S2.5 12 2.5 12zM12 9.300a2.700 2.700 0 1 0 0 5.400a2.700 2.700 0 0 0 0-5.400zM4.5 3.800l15 16.400", 2f)
+        "Sections" -> line("M4 6h16M4 12h16M4 18h10", 2.4f)
         "Backgrounds" -> fill("M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3L14.5 12l4.5 6H5z", evenOdd = true)
         "About" -> fill("M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zM13 17h-2v-6h2zM13 9h-2V7h2z", evenOdd = true)
         else -> fill("M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 0 0 0-6.8z", evenOdd = true)
@@ -876,13 +884,13 @@ private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVect
  * same strip as "Group channels by" (his choice), only the focused one filled, in green.
  */
 @Composable
-private fun ButtonFrame(vararg buttons: Pair<String, () -> Unit>) {
+private fun ButtonFrame(vararg buttons: Pair<String, () -> Unit>, explain: (String) -> Modifier = { Modifier }) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(White.copy(alpha = .07f)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((text, onClick) in buttons) key(text) {
             var focused by remember { mutableStateOf(false) }
             val (pressed, press) = rememberPress(onClick)
             Row(
-                Modifier.weight(1f).height(SettingHeight).clip(RoundedCornerShape(14.dp))
+                explain(text).weight(1f).height(SettingHeight).clip(RoundedCornerShape(14.dp))
                     .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(Color.Transparent))
                     .onFocusChanged { focused = it.isFocused }.clickable(onClick = press).padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
@@ -3033,7 +3041,7 @@ private fun ChannelKeyHint(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, locked: Boolean = false, ring: Boolean = true, marking: Boolean = false) {
+private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark: String?, quality: String?, bigList: Boolean, onLongPress: () -> Unit, modifier: Modifier = Modifier, onFocus: () -> Unit = {}, onClick: () -> Unit, locked: Boolean = false, ring: Boolean = true, marking: Boolean = false, tips: Boolean = true) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Holding OK: the first repeat of the key opens the options, and its release must not also open the channel.
@@ -3070,7 +3078,7 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
                 if (it.isFocused) {
                     onFocus()
                     // In a long list, first the tip on getting around it quickly.
-                    if (!(bigList && Hints.offer(context, "biglist", "So many channels? CH+ / CH− jump 20 at a time, or type the channel number", HintPlace.UnderGrid)))
+                    if (tips && !(bigList && Hints.offer(context, "biglist", "So many channels? CH+ / CH− jump 20 at a time, or type the channel number", HintPlace.UnderGrid)))
                         Hints.offer(context, "channel_options", "Hold OK to add the channel to favourites, lock, hide or rename it", HintPlace.UnderGrid)
                 }
             }
@@ -3500,7 +3508,7 @@ private fun SettingsContent(
     state: TvState, model: MainViewModel, section: String, onSection: (String) -> Unit,
     onConfirm: (ConfirmRequest) -> Unit, onEditPlaylist: (String, PlaylistEntry) -> Unit, onEntry: (String) -> Unit,
     pageOpenState: MutableState<Boolean>, detailsState: MutableState<String?>, lastEdit: MutableState<String?>,
-    pin: PanelPinAsk? = null, pinDone: Boolean = false
+    pin: PanelPinAsk? = null, pinDone: Boolean = false, leaving: Boolean = false, onLeft: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -3517,6 +3525,9 @@ private fun SettingsContent(
     // Another section closes the playlist's open Edit (owner, 10 Dec: it was still open on coming back).
     if (section != "Playlist") SideEffect { detailsState.value = null }
     val pageFocus = remember { FocusRequester() }
+    // The page's first option: asked by itself, the page gave the focus to its left-most one, in Arabic the last ("Edit").
+    val firstOption = remember { FocusRequester() }
+    fun enterPage() { if (runCatching { firstOption.requestFocus() }.isFailure) runCatching { pageFocus.requestFocus() } }
     BackHandler(enabled = pageOpen) {
         pageOpen = false
         pageScope.launch { withFrameNanos { }; runCatching { rows.getValue(section).requestFocus() } }
@@ -3542,10 +3553,10 @@ private fun SettingsContent(
             hadPin = false
             // One frame: a page that moves the focus itself (the hidden channels shown) does it after this.
             withFrameNanos { }
-            runCatching { if (askedFromPage[0]) pageFocus.requestFocus() else rows.getValue(section).requestFocus() }
+            if (askedFromPage[0]) enterPage() else runCatching { rows.getValue(section).requestFocus() }
             // Once the panel has swapped back, again if the page did not get it (owner, 21 Dec: the focus went up).
             delay(360)
-            if (askedFromPage[0] && !pageOpen) runCatching { pageFocus.requestFocus() }
+            if (askedFromPage[0] && !pageOpen) enterPage()
         }
     }
     // Opened from the tabs, the page slides out from behind the panel, once (owner, 25 Dec); drawn first, then moved, so it does not stutter.
@@ -3554,6 +3565,11 @@ private fun SettingsContent(
     LaunchedEffect(Unit) {
         if (slide.value < 1f) { repeat(3) { withFrameNanos { } }; slide.animateTo(1f, tween(320, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
     }
+    // Back behind the panel the same way, a little quicker; the next page is built only after it, so nothing stutters.
+    LaunchedEffect(leaving) { if (leaving) { slide.animateTo(0f, tween(200)); onLeft() } }
+    // What the option under the remote does, at the foot of the page (owner, 25 Dec).
+    val help = remember(section) { mutableStateOf<String?>(null) }
+    fun Modifier.explains(text: String) = onFocusChanged { if (it.hasFocus) help.value = text else if (help.value == text) help.value = null }
     Row(Modifier.fillMaxSize().settingsLayer { slide.value }) {
         GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
             PanelSwap(if (pin != null) 3 else if (pinDone) 4 else 0, Modifier.weight(1f)) { face ->
@@ -3567,7 +3583,7 @@ private fun SettingsContent(
                         alert = item == "About" && UpdateNotice.available, compact = true
                     ) {
                         onSection(item)
-                        pageScope.launch { withFrameNanos { }; runCatching { pageFocus.requestFocus() } }
+                        pageScope.launch { withFrameNanos { }; enterPage() }
                     }
                 }
             }
@@ -3585,7 +3601,9 @@ private fun SettingsContent(
         if (pageScroll.maxValue > with(LocalDensity.current) { 48.dp.roundToPx() }) {
             ScrollIndicator(pageScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 6.dp))
         }
-        Column(Modifier.fillMaxSize().padding(end = 14.dp).focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll)) {
+        Column(Modifier.fillMaxSize().padding(end = 14.dp)) {
+        // A short page sits in the middle of its room (owner, 25 Dec); a longer one scrolls.
+        Column(Modifier.weight(1f).fillMaxWidth().focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll), verticalArrangement = Arrangement.Center) {
             when (section) {
                 "Playlist" -> {
                     var adding by remember { mutableStateOf(false) }
@@ -3596,9 +3614,9 @@ private fun SettingsContent(
                         LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
                         Text(t("Add a playlist"), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ActionRow("M3U", "Link", Modifier.focusRequester(first)) { if (!state.loading) { adding = false; onEntry("playlist") } }
-                            ActionRow("Xtream", "Login") { if (!state.loading) { adding = false; onEntry("xtream") } }
-                            ActionRow("File", "From USB") {
+                            ActionRow("M3U", "Link", Modifier.focusRequester(first).focusRequester(firstOption).explains("Type the playlist link your provider gave you.")) { if (!state.loading) { adding = false; onEntry("playlist") } }
+                            ActionRow("Xtream", "Login", Modifier.explains("Sign in with the server, username and password from your provider.")) { if (!state.loading) { adding = false; onEntry("xtream") } }
+                            ActionRow("File", "From USB", Modifier.explains("Open a playlist file from a USB stick.")) {
                                 adding = false
                                 try {
                                     filePicker.launch(PlaylistFileTypes)
@@ -3607,7 +3625,7 @@ private fun SettingsContent(
                                 }
                             }
                             // Sent from a phone's browser over the home network (owner, 8 Dec: his TV has no file picker).
-                            ActionRow("Phone", "Send from your phone") { if (!state.loading) { adding = false; onEntry("phone") } }
+                            ActionRow("Phone", "Send from your phone", Modifier.explains("Send a file or a link from a phone on the same Wi-Fi.")) { if (!state.loading) { adding = false; onEntry("phone") } }
                         }
                     } else {
                     val counts = remember(state.channels) { state.channels.groupingBy { it.kind() }.eachCount() }
@@ -3666,8 +3684,10 @@ private fun SettingsContent(
                                     if (it.hasFocus) { listFocus = index; if (details == null) pageScope.launch { listScroll.animateScrollTo(((index - 1).coerceAtLeast(0) * rowPx).toInt()) } }
                                     else if (listFocus == index) listFocus = -1
                                 }) {
-                                    PlaylistRow(item, active, { if (!active) model.selectPlaylist(item) }, detail, if (active) Modifier.focusRequester(activeFocus) else Modifier,
-                                        Modifier.focusRequester(editButtons.getOrPut(item.url) { FocusRequester() }),
+                                    PlaylistRow(item, active, { if (!active) model.selectPlaylist(item) }, detail, (if (active) Modifier.focusRequester(activeFocus) else Modifier).then(if (index == 0) Modifier.focusRequester(firstOption) else Modifier)
+                                            .explains(if (active) "The playlist in use now." else "Plays this playlist instead of the one in use."),
+                                        Modifier.focusRequester(editButtons.getOrPut(item.url) { FocusRequester() }).explains("Rename this playlist, change its link or remove it."),
+                                        reloadModifier = Modifier.explains("Downloads the playlist again.\nUse it when channels are missing or stop working."),
                                         // Refresh inside the playing playlist's own row (owner, 19 Dec), not in the row of buttons.
                                         onReload = if (active && item.url.startsWith("http")) { { if (!state.loading) model.loadPlaylist(refresh = true) } } else null) {
                                         details = if (details == item.url) null else item.url
@@ -3684,9 +3704,9 @@ private fun SettingsContent(
                             // Equal parts, short words. Room around them: the frame clips, and the focused one grows (owner, 10 Dec).
                             // One under the other, a short word and what it changes beside it (owner, 19 Dec).
                             Column(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ActionRow("Rename", playing.name, Modifier.then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
-                                if (playing.url.startsWith("http")) ActionRow("Change link", null, Modifier.then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
-                                ActionRow("Remove", null, colour = ActivePalette.current.error) {
+                                ActionRow("Rename", playing.name, Modifier.explains("Changes only the name shown in the app.").then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
+                                if (playing.url.startsWith("http")) ActionRow("Change link", null, Modifier.explains("Puts a new link in place of the old one.").then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
+                                ActionRow("Remove", null, Modifier.explains("Takes this playlist out of the app. You are asked first."), colour = ActivePalette.current.error) {
                                     onConfirm(ConfirmRequest("Remove this playlist?", playing.name, "Remove") { details = null; model.removePlaylist(playing) })
                                 }
                             }
@@ -3700,7 +3720,7 @@ private fun SettingsContent(
                     // Edit is a page of its own (owner, 19 Dec): only the playlist and what can be done with it, nothing under it.
                     if (detailsState.value == null) {
                     // One "+ Add a playlist" row (owner, 19 Dec: less crowded); it opens the four ways in this same card.
-                    ActionRow("Add a playlist", null, Modifier.focusRequester(addFocus), plus = true) { adding = true }
+                    ActionRow("Add a playlist", null, Modifier.focusRequester(addFocus).explains("Add channels by link, Xtream login, file or phone."), plus = true) { adding = true }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
                     // How the Live TV side list divides the channels.
                     Spacer(Modifier.height(16.dp))
@@ -3721,7 +3741,12 @@ private fun SettingsContent(
                         // All four in one strip (owner, 19 Dec), a little tighter so no name is cut; only the chosen one filled.
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(White.copy(alpha = .07f)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (choice in GroupMode.entries) {
-                                ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f), compact = true) { model.setGroupMode(choice.key) }
+                                ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f).explains(when (choice) {
+                                    GroupMode.Provider -> "Live TV keeps your provider's own groups."
+                                    GroupMode.Language -> "Live TV shows the channels in groups by language."
+                                    GroupMode.Country -> "Live TV shows the channels in groups by country."
+                                    GroupMode.Genre -> "Live TV shows the channels in groups by genre."
+                                }), compact = true) { model.setGroupMode(choice.key) }
                             }
                         }
                     }
@@ -3734,7 +3759,7 @@ private fun SettingsContent(
                         // Reached only by Down from the row right above it, never from elsewhere (owner, 7 Dec).
                         // In the middle under the four choices, small and quiet: a last resort (owner, 12 Dec).
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        WhiteButton(if (resetArmed) "Press OK again to reset" else "Reset order", Modifier
+                        WhiteButton(if (resetArmed) "Press OK again to reset" else "Reset order", Modifier.explains("Puts back the groups you moved or hid.")
                             .focusProperties { canFocus = groupFocused || resetFocused }
                             .onFocusChanged { resetFocused = it.isFocused; if (!it.isFocused) resetArmed = false }, quiet = true) {
                             if (resetArmed) { resetArmed = false; model.resetSections() } else resetArmed = true
@@ -3746,15 +3771,20 @@ private fun SettingsContent(
                     }
                 }
                 "TV guide" -> {
-                    SettingsRow("XMLTV guide URL", state.epgUrl.ifBlank { "Optional programme guide · not set" })
+                    SettingsRow("XMLTV guide URL", state.epgUrl.ifBlank { "Optional programme guide · not set" }, Modifier.explains("The link the programme names and times come from."))
+                    val explain: (String) -> Modifier = { Modifier.explains(when (it) {
+                        "Reload" -> "Downloads the programmes again.\nUse it when they are missing or out of date."
+                        "Remove" -> "Takes this guide link out of the app."
+                        else -> "Type the link of a TV guide."
+                    }) }
                     Spacer(Modifier.height(14.dp))
-                    if (state.epgUrl.isBlank()) ButtonFrame("Edit link" to { onEntry("epg") })
+                    if (state.epgUrl.isBlank()) ButtonFrame("Edit link" to { onEntry("epg") }, explain = explain)
                     // Remove: off until an address is set again; the playlist's own guide does not come back by itself.
-                    else ButtonFrame("Edit link" to { onEntry("epg") }, "Reload" to { model.loadEpg() }, "Remove" to { model.removeEpg() })
+                    else ButtonFrame("Edit link" to { onEntry("epg") }, "Reload" to { model.loadEpg() }, "Remove" to { model.removeEpg() }, explain = explain)
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp)) }
                     Text("${state.programs.size} ${t("programmes loaded")}", color = Muted, fontSize = 17.sp, modifier = Modifier.padding(top = 16.dp))
-                    CardRow("Arabic TV guide", Modifier.padding(top = 14.dp), on = state.arabicGuide) { model.setArabicGuide(!state.arabicGuide) }
-                    CardRow("Reminder sound", on = state.reminderSound) { model.setReminderSound(!state.reminderSound) }
+                    CardRow("Arabic TV guide", Modifier.padding(top = 14.dp).explains("Arab channels take their programmes from an Arabic guide."), on = state.arabicGuide) { model.setArabicGuide(!state.arabicGuide) }
+                    CardRow("Reminder sound", Modifier.explains("Plays a short sound when a programme you set a reminder for starts."), on = state.reminderSound) { model.setReminderSound(!state.reminderSound) }
                 }
                 // For tonight only: playback stops at the chosen time, with a warning a minute before.
                 "Sleep timer" -> {
@@ -3765,18 +3795,18 @@ private fun SettingsContent(
                 "Language" -> {
                     // Two to a row, so all ten are in view (owner, 10 Dec).
                     for (pair in AppLanguages.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((code, name) in pair) CardRow(name, Modifier.weight(1f), chosen = code == state.language, height = 52.dp) { model.setLanguage(code) }
+                        for ((code, name) in pair) CardRow(name, Modifier.weight(1f).then(if (code == AppLanguages.first().first) Modifier.focusRequester(firstOption) else Modifier), chosen = code == state.language, height = 52.dp) { model.setLanguage(code) }
                     }
                 }
-                // Tabs + logo tiles (owner's pick, 6 Dec): the focused tab's channels show under it at once.
-                // Down or OK enters them, Back returns to its tab.
+                // Three squares in the middle (owner, 25 Dec, picture 2; the shelves of 8 Dec are gone): what is locked, the hidden
+                // channels, the hidden groups, each with how many; OK opens that one's list in their place, Back returns to its square.
                 "Parental control" -> {
-                    // Shelves (owner's pick 2 of 4, 8 Dec): everything protected in view at once, found by logo: the PIN on
-                    // top, then a shelf each for locked channels, hidden channels (nothing of them until the PIN) and hidden sections.
                     // Which channels are hidden is itself kept behind the PIN, asked once per visit.
                     var hiddenOpen by remember { mutableStateOf(false) }
-                    val pinFocus = remember { FocusRequester() }
-                    val shelfFocus = remember { listOf("locked", "hidden", "sections").associateWith { FocusRequester() } }
+                    var list by remember { mutableStateOf<String?>(null) }
+                    // The square last under the remote: a PIN given up comes back to it.
+                    var last by remember { mutableStateOf("Locked") }
+                    val squares = remember { listOf("Locked", "Hidden", "Sections").associateWith { FocusRequester() } }
                     val locked = remember(state.channels, state.locked) { state.channels.filter { it.key in state.locked } }
                     val hiddenChannels = remember(state.hidden) { model.hiddenChannels() }
                     // Countries, languages or groups hidden from the Live TV list (held OK › Hide).
@@ -3787,71 +3817,64 @@ private fun SettingsContent(
                             tokens.map { Triple(mode, it, titles[it] ?: it.substringAfter(':')) }
                         }
                     }
-                    // A channel or section brought back leaves its shelf: the focus goes to that shelf's first, or to the PIN once it is empty.
-                    var refocus by remember { mutableStateOf<String?>(null) }
-                    LaunchedEffect(locked.size, hiddenChannels.size, hiddenSections.size) {
-                        val shelf = refocus ?: return@LaunchedEffect
-                        refocus = null
-                        withFrameNanos { }
-                        val left = when (shelf) { "locked" -> locked.size; "hidden" -> hiddenChannels.size; else -> hiddenSections.size }
-                        runCatching { if (left > 0) shelfFocus.getValue(shelf).requestFocus() else pinFocus.requestFocus() }
+                    val sizes = mapOf("Locked" to locked.size, "Hidden" to hiddenChannels.size, "Sections" to hiddenSections.size)
+                    fun close() { val from = list ?: return; list = null; pageScope.launch { withFrameNanos { }; runCatching { squares.getValue(from).requestFocus() } } }
+                    BackHandler(enabled = list != null) { close() }
+                    // The list opened, or one of it brought back: the focus goes to its first; once it is empty, back to the squares.
+                    LaunchedEffect(list, sizes[list]) {
+                        val open = list ?: return@LaunchedEffect
+                        if (sizes[open] == 0) { close(); return@LaunchedEffect }
+                        repeat(20) { withFrameNanos { }; if (runCatching { firstOption.requestFocus() }.isSuccess) return@LaunchedEffect }
                     }
-                    // The PIN given, the focus goes onto the hidden channels now shown (the PIN card closing gave it back elsewhere).
-                    LaunchedEffect(hiddenOpen) {
-                        if (!hiddenOpen) return@LaunchedEffect
-                        repeat(20) { withFrameNanos { }; if (runCatching { shelfFocus.getValue("hidden").requestFocus() }.isSuccess) return@LaunchedEffect }
-                    }
-                    @Composable
-                    fun Heading(title: String, count: Int, note: String? = null) {
-                        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(t(title), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            Text("  $count", color = ActivePalette.current.number, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            if (note != null) Text("    ${t(note)}", color = Muted, fontSize = 13.sp)
+                    val shown = list
+                    if (shown == null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            for ((name, count) in sizes) LockSquare(name, count, Modifier.weight(1f).focusRequester(squares.getValue(name))
+                                .then(if (name == last) Modifier.focusRequester(firstOption) else Modifier)
+                                .onFocusChanged { if (it.isFocused) last = name }
+                                // With nothing in it, how something gets there.
+                                .explains(when (name) {
+                                    "Locked" -> if (count > 0) "Channels that open only with the PIN." else "Hold OK on a channel to lock it."
+                                    "Hidden" -> if (count > 0) "Channels you hid from the lists. The PIN is asked first." else "Hold OK on a channel to hide it."
+                                    else -> if (count > 0) "Groups you hid from the Live TV list." else "Hold OK on a group in Live TV to hide it."
+                                })) {
+                                if (count == 0) return@LockSquare
+                                if (name == "Hidden" && !hiddenOpen) model.protect { hiddenOpen = true; list = name } else list = name
+                            }
                         }
-                    }
-                    // One row of logo tiles, the channel's name under each; OK unlocks or shows it again.
-                    @Composable
-                    fun Shelf(shelf: String, channels: List<Channel>, onPick: (Channel) -> Unit, dimmed: Boolean = false) {
-                        if (channels.isEmpty()) { Text(t("Nothing here yet"), Modifier.padding(vertical = 8.dp), color = Muted, fontSize = 14.sp); return }
-                        // A locked tile is smaller, with room around it: at its 1.17 focus growth it stays inside the row.
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
-                            itemsIndexed(channels, key = { _, channel -> channel.key }) { i, channel ->
-                                Column(Modifier.width(104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    ChannelCard(channel, channel.name, false, null, null, false, {}, Modifier.fillMaxWidth().height(65.dp)
-                                        .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), onClick = { refocus = shelf; onPick(channel) }, locked = dimmed)
-                                    Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(18.dp))
+                        CountTab("Change PIN", null, false, Modifier.align(Alignment.CenterHorizontally).width(220.dp).explains("Choose a new PIN. The old one is asked first."), {}) { model.changePin() }
+                    } else {
+                        Row(Modifier.padding(start = 12.dp, bottom = 4.dp)) {
+                            Text(t(shown), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                            Text("  ${sizes[shown]}", color = ActivePalette.current.number, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        // Three rows in view, the rest scroll; room around the tiles for the focused one's growth.
+                        LazyVerticalGrid(
+                            GridCells.Fixed(if (shown == "Sections") 3 else 5), Modifier.fillMaxWidth().heightIn(max = 284.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (shown == "Sections") items(hiddenSections.size, key = { i -> "${hiddenSections[i].first}:${hiddenSections[i].second}" }) { i ->
+                                val (mode, token, title) = hiddenSections[i]
+                                CountTab(title, null, false, Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(firstOption) else Modifier)
+                                    .explains("OK shows the group in Live TV again."), {}) { model.unhideSection(mode, token) }
+                            } else {
+                                val channels = if (shown == "Locked") locked else hiddenChannels
+                                items(channels.size, key = { i -> channels[i].key }) { i ->
+                                    val channel = channels[i]
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        ChannelCard(channel, channel.name, false, null, null, false, {}, Modifier.fillMaxWidth().height(60.dp)
+                                            .then(if (i == 0) Modifier.focusRequester(firstOption) else Modifier)
+                                            .explains(if (shown == "Locked") "OK unlocks the channel." else "OK shows the channel again."),
+                                            onClick = { if (shown == "Locked") model.toggleLock(channel) else model.unhideChannel(channel.key) }, locked = shown == "Locked", tips = false)
+                                        Text(channel.name, Modifier.padding(top = 5.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
                             }
                         }
-                    }
-                    // The PIN sits at the end of the first heading's row, so all three shelves fit the card (owner, 10 Dec).
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Heading("Locked", locked.size)
-                        Spacer(Modifier.weight(1f))
-                        CountTab("Change PIN", null, false, Modifier.width(200.dp).focusRequester(pinFocus), {}) { model.changePin() }
-                    }
-                    Shelf("locked", locked, onPick = { model.toggleLock(it) }, dimmed = true)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Heading("Hidden", hiddenChannels.size, if (hiddenOpen || hiddenChannels.isEmpty()) null else "PIN")
-                        if (hiddenOpen && hiddenChannels.size > 1) {
-                            Spacer(Modifier.weight(1f))
-                            CountTab("Restore all", hiddenChannels.size, false, Modifier.width(200.dp), {}) { refocus = "hidden"; model.restoreHidden() }
-                        }
-                    }
-                    // Before the PIN nothing of them shows, not even dim logos (owner, 8 Dec): only how many, and the way in.
-                    if (hiddenOpen || hiddenChannels.isEmpty()) Shelf("hidden", hiddenChannels, onPick = { model.unhideChannel(it.key) })
-                    else CountTab("Show list", null, false, Modifier.padding(vertical = 4.dp).width(200.dp).focusRequester(shelfFocus.getValue("hidden")), {}) {
-                        model.protect { hiddenOpen = true }
-                    }
-                    Heading("Sections", hiddenSections.size)
-                    if (hiddenSections.isEmpty()) Text(t("Nothing here yet"), Modifier.padding(vertical = 8.dp), color = Muted, fontSize = 14.sp)
-                    else LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)) {
-                        itemsIndexed(hiddenSections, key = { _, entry -> "${entry.first}:${entry.second}" }) { i, (mode, token, title) ->
-                            // OK shows the section again in the Live TV list.
-                            CountTab(title, null, false, Modifier.widthIn(min = 140.dp).then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue("sections")) else Modifier), {}) {
-                                refocus = "sections"; model.unhideSection(mode, token)
-                            }
-                        }
+                        if (shown == "Hidden" && hiddenChannels.size > 1) CountTab("Restore all", null, false,
+                            Modifier.padding(top = 6.dp).align(Alignment.CenterHorizontally).width(220.dp).explains("Shows every hidden channel again."), {}) { model.restoreHidden() }
                     }
                 }
                 // The backdrop changes on OK only (owner, 11 Dec: changing with every step over the names was tiring).
@@ -3861,7 +3884,7 @@ private fun SettingsContent(
                     Column(Modifier.fillMaxWidth()) {
                         // Two to a row, so all are in view (owner, 10 Dec).
                         for (pair in (0 until Backdrops.count).chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (i in pair) BackdropRow(i, kept == i, Modifier.weight(1f)) {
+                            for (i in pair) BackdropRow(i, kept == i, Modifier.weight(1f).then(if (i == 0) Modifier.focusRequester(firstOption) else Modifier)) {
                                 kept = i
                                 Backdrops.chosen = i
                                 context.getSharedPreferences("backdrop", android.content.Context.MODE_PRIVATE).edit().putInt("chosen", i).apply()
@@ -3869,9 +3892,14 @@ private fun SettingsContent(
                         }
                     }
                 }
-                "About" -> AppUpdateSection()
+                "About" -> AppUpdateSection(Modifier.explains("Looks for a newer version of STV."))
                 else -> SettingsRow("streamtv", "Version 1.0.0")
             }
+        }
+        // Always the same room, two lines, so nothing moves as the words change. Languages, backgrounds and the watch speak for themselves.
+        if (section !in listOf("Sleep timer", "Language", "Backgrounds")) Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
+            help.value?.let { Text(t(it), color = White.copy(alpha = .72f), fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
         }
         }
         }
@@ -3902,17 +3930,22 @@ private fun Modifier.settingsLayer(open: () -> Float): Modifier = drawBehind {
     val mirrored = layoutDirection == LayoutDirection.Rtl
     withTransform({ if (mirrored) scale(-1f, 1f) }) {
         inset(panel.left, panel.top, size.width - end, size.height - panel.bottom) {
-            drawRoundRect(PanelGlass, cornerRadius = corner)
-            drawRoundRect(PanelShine, cornerRadius = corner)
+            val line = 1.dp.toPx()
+            fun sheet(alpha: Float) {
+                drawRoundRect(PanelGlass, cornerRadius = corner, alpha = alpha)
+                drawRoundRect(PanelShine, cornerRadius = corner, alpha = alpha)
+                drawRoundRect(PanelEdge, Offset(line / 2f, line / 2f), Size(size.width - line, size.height - line), corner, alpha = alpha, style = Stroke(line))
+            }
             val over = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, panel.width, size.height, corner)) }
+            // Under the panel it comes and goes with the slide: two whole sheets one on the other read as a doubled panel (owner, 25 Dec).
+            clipPath(over) { sheet(open()) }
             clipPath(over, androidx.compose.ui.graphics.ClipOp.Difference) {
+                sheet(1f)
                 val from = panel.width - corner.x
                 val to = minOf(panel.width + 22.dp.toPx(), size.width - corner.x)
                 if (to > from) drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = .28f), Color.Transparent), from, panel.width + 22.dp.toPx()),
                     Offset(from, 0f), Size(to - from, size.height))
             }
-            val line = 1.dp.toPx()
-            drawRoundRect(PanelEdge, Offset(line / 2f, line / 2f), Size(size.width - line, size.height - line), corner, style = Stroke(line))
         }
     }
 }
@@ -4024,7 +4057,7 @@ private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, modifier: Modifier = Modifier, editModifier: Modifier = Modifier, onReload: (() -> Unit)? = null, onEdit: () -> Unit) {
+private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, modifier: Modifier = Modifier, editModifier: Modifier = Modifier, reloadModifier: Modifier = Modifier, onReload: (() -> Unit)? = null, onEdit: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     var editFocused by remember { mutableStateOf(false) }
     var reloadFocused by remember { mutableStateOf(false) }
@@ -4050,7 +4083,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
         if (onReload != null) {
             Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = .18f)))
             Box(
-                Modifier.padding(5.dp).fillMaxHeight().width(40.dp).clip(RoundedCornerShape(10.dp))
+                reloadModifier.padding(5.dp).fillMaxHeight().width(40.dp).clip(RoundedCornerShape(10.dp))
                     .background(if (reloadFocused) ActivePalette.current.lit else Color.Transparent)
                     .onFocusChanged { reloadFocused = it.isFocused }.clickable(onClick = onReload),
                 contentAlignment = Alignment.Center
@@ -4340,6 +4373,25 @@ private fun ChoiceFrame(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
+/** One of Parental control's three squares: its icon, its name and, in mint, how many are in it. */
+@Composable
+private fun LockSquare(name: String, count: Int, modifier: Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val (pressed, press) = rememberPress(onClick)
+    val ink = if (focused) OnFocus else White
+    Column(
+        modifier.height(172.dp).clip(RoundedCornerShape(18.dp))
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
+            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press).padding(horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
+    ) {
+        Image(rememberVectorPainter(remember(name) { tabIcon(if (name == "Locked") "Parental control" else name) }), contentDescription = null,
+            modifier = Modifier.size(38.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
+        Text(t(name), color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("$count", color = if (focused) OnFocus else ActivePalette.current.number, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
 /** A tab of Parental control: its name and, in mint, how many are in it; the open one a faint fill. */
 @Composable
 private fun CountTab(label: String, count: Int?, open: Boolean, modifier: Modifier = Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
@@ -4519,7 +4571,7 @@ private fun SettingItem(title: String, value: String, action: String? = null, mo
 }
 
 @Composable
-private fun SettingsRow(title: String, subtitle: String) = SettingItem(title, subtitle)
+private fun SettingsRow(title: String, subtitle: String, modifier: Modifier = Modifier) = SettingItem(title, subtitle, modifier = modifier)
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
