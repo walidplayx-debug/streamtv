@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 25 Dec (138) — **After Settings the next page slides out too** (owner, on 759: "a slight lag closing Settings and opening another tab", his idea,
+  a video in chat): channels, posters or search results come out from behind the panel in 0.24 s once they are built (`LocalArrival`, `slidesOut`),
+  and Settings goes back in 0.16 s, not 0.2. Only after Settings. Not yet seen on the TV: if the slide stutters while logos load, drop it
+  (`arrivals++`) and keep the quicker closing.
 - 25 Dec (137) — **Settings, the owner's five** (758's sizes and light shadow worked for him, "but something is missing"): (1) **Parental control is three
   squares** (Locked, Hidden, Sections; icon, name, count) in the middle with Change PIN under them, picture 2 of 3; OK opens that one's list in
   their place, five tiles a row, Back returns to its square, an empty one opens nothing; the shelves of 8 Dec are gone. (2) Short pages sit in the

@@ -47,7 +47,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   centred; the panel reaches a little past the first row's top and the last row's bottom (owner, 11 Dec). Every Settings page lies on a
   second layer of the same black glass behind the panel (`settingsLayer`, owner, 25 Dec; it replaces the separate, smaller card): as tall as the panel,
   from the panel's start to the page's end, rounded, sliding out from behind it once when Settings opens and back
-  behind it when another tab is chosen (that tab opens after it); the section's icon and name on top, a short page's options in the middle of its room, and at the foot
+  behind it when another tab is chosen (that tab's channels, posters or results then slide out the same way; between other tabs nothing slides); the section's icon and name on top, a short page's options in the middle of its room, and at the foot
   one or two quiet lines on what the option under the remote does (`explains`, owner, 25 Dec; every new option in Settings gets one, but not languages or backgrounds).
 - **Grids:** a list of 20 or fewer never moves; a longer one never scrolls past its last row.
   Movies/Series: 4 posters a row with names under them (named shelves were tried and dropped).

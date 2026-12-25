@@ -102,6 +102,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.BlendMode
@@ -620,6 +621,13 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         if (tabMove.now != state.tab) { tabMove.before = tabMove.now; tabMove.now = state.tab; tabMove.at = android.os.SystemClock.uptimeMillis() }
         // Leaving Settings, its page first slides back behind the panel, then the tab changes (owner, 25 Dec).
         var leavingFor by remember { mutableStateOf<String?>(null) }
+        // The page opened next comes out from behind the panel the same way (owner, 25 Dec: channels appearing at once after the
+        // slide read as a lag): built while nothing moves, then slid. 1 everywhere else: other tabs open at once.
+        var arrivals by remember { mutableIntStateOf(0) }
+        val arrival = remember(arrivals) { Animatable(if (arrivals == 0) 1f else 0f) }
+        LaunchedEffect(arrival) {
+            if (arrival.value < 1f) { repeat(3) { withFrameNanos { } }; arrival.animateTo(1f, tween(240, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
+        }
         fun openTab(tab: String) {
             if (tab != state.tab) tabMove.refocus = true
             // Changing tabs closes an open title page, and Settings' open page and Edit (back on its list).
@@ -631,7 +639,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         val tabs = Tabs(state.tab, tabMove, { tab -> if (state.tab == "Settings" && tab != "Settings") leavingFor = tab else openTab(tab) },
             tabFocus, { topBarFocused = it }, locked = arranging)
         val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
-        CompositionLocalProvider(LocalTabs provides tabs) {
+        CompositionLocalProvider(LocalTabs provides tabs, LocalArrival provides arrival) {
         // Every page in one block as tall as five rows of tiles (owner, 7 Dec: 20 tiles, none cut),
         // centred in the screen: 12 dp for the focus growth above, 424 dp of rows, 8 dp below.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -656,7 +664,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                     question = CardQuestion(request.subject, request.question, request.confirmLabel) { request.action(); question = null }
                 }
             }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit, settingsPin, pinDone,
-                leavingFor != null) { leavingFor?.let { tab -> leavingFor = null; openTab(tab) } }
+                leavingFor != null) { leavingFor?.let { tab -> leavingFor = null; arrivals++; openTab(tab) } }
             else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, options = if (inPanel) cardOptions else null, onCloseOptions = closeOptions,
                 pin = panelPin, select = selectAsk, arranging = arranging, liftKey = liftKey, onLift = { liftKey = it; lastMoved = it },
                 onLifted = { order -> if (order != null) model.saveFavoriteOrder(order); liftKey = null },
@@ -674,6 +682,20 @@ private class Tabs(val tab: String, val move: TabMove, val onSelect: (String) ->
     val locked: Boolean = false)
 private class TabMove(var now: String) { var before = now; var at = 0L; var refocus = false }
 private val LocalTabs = staticCompositionLocalOf<Tabs?> { null }
+/** How far the page opened after Settings has come out from behind the panel: 0 behind it, 1 in place. */
+private val LocalArrival = staticCompositionLocalOf { Animatable(1f) }
+
+/** What lies beside the panel, sliding out from its edge while [arrival] runs; read only while drawing. [mirrored]: the panel is on the right. */
+private fun Modifier.slidesOut(arrival: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, mirrored: Boolean): Modifier = drawWithContent {
+    if (arrival.value >= 1f) drawContent() else {
+        // From this content's start back to the glass's edge.
+        val gap = 38.dp.toPx()
+        val away = (1f - arrival.value) * (size.width + gap)
+        clipRect(if (mirrored) -size.width else -gap, -size.height, if (mirrored) size.width + gap else size.width * 2f, size.height * 2f) {
+            translate(if (mirrored) away else -away) { this@drawWithContent.drawContent() }
+        }
+    }
+}
 private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings")
 /** Where Down from the tabs goes on a page that names one (Movies, Series: the open section); null: the nearest below. */
 private object TabDown { var target: FocusRequester? = null }
@@ -1348,7 +1370,7 @@ private fun LiveContent(
         // The tiles grow toward the panel, into the room it leaves, from the screen's edge: the scroll bar and
         // ▲ CH ▼ there stay put (owner, 7 Dec: grown from the middle they touched the screen's edge).
         val outerEdge = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 0f else 1f
-        Column(Modifier.weight(1f).graphicsLayer {
+        Column(Modifier.weight(1f).slidesOut(LocalArrival.current, outerEdge == 0f).graphicsLayer {
             scaleX = 1.06f; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
         }.onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus }) {
             // The last favourite taken out: its options or marks are gone and no tile is left, so back to the side list.
@@ -1725,7 +1747,7 @@ private fun LibraryContent(
         Spacer(Modifier.width(22.dp))
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Box(Modifier.weight(1f).fillMaxHeight().graphicsLayer {
+        Box(Modifier.weight(1f).fillMaxHeight().slidesOut(LocalArrival.current, outerEdge == 0f).graphicsLayer {
             scaleX = if (liveMenu) 1.06f else 1f; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
         }) {
             if (shown.isEmpty()) {
@@ -3261,7 +3283,9 @@ private fun SearchContent(
         }
     }
     // Both halves ease in instead of snapping onto the screen.
-    val appear = remember { Animatable(0f) }
+    // Not after Settings, where the page slides out from behind the panel.
+    val sliding = LocalArrival.current
+    val appear = remember { Animatable(if (sliding.value < 1f) 1f else 0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(360)) }
     Row(Modifier.fillMaxSize()) {
         // The glass panel (owner, 7 Dec): tabs, the search bar, and quiet letters under it; a channel's
@@ -3337,7 +3361,7 @@ private fun SearchContent(
         Spacer(Modifier.width(18.dp))
         // The results as big as Live TV's tiles, grown from the screen's edge toward the panel (owner, 8 Dec).
         val outerEdge = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 0f else 1f
-        Column(Modifier.weight(1f).fillMaxHeight().graphicsLayer {
+        Column(Modifier.weight(1f).fillMaxHeight().slidesOut(LocalArrival.current, outerEdge == 0f).graphicsLayer {
             alpha = appear.value; translationY = (1f - appear.value) * 24f
             scaleX = 1.06f; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
         }) {
@@ -3566,7 +3590,7 @@ private fun SettingsContent(
         if (slide.value < 1f) { repeat(3) { withFrameNanos { } }; slide.animateTo(1f, tween(320, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
     }
     // Back behind the panel the same way, a little quicker; the next page is built only after it, so nothing stutters.
-    LaunchedEffect(leaving) { if (leaving) { slide.animateTo(0f, tween(200)); onLeft() } }
+    LaunchedEffect(leaving) { if (leaving) { slide.animateTo(0f, tween(160)); onLeft() } }
     // What the option under the remote does, at the foot of the page (owner, 25 Dec).
     val help = remember(section) { mutableStateOf<String?>(null) }
     fun Modifier.explains(text: String) = onFocusChanged { if (it.hasFocus) help.value = text else if (help.value == text) help.value = null }
