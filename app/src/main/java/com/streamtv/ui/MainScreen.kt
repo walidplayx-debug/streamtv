@@ -99,7 +99,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.BlendMode
@@ -880,7 +882,7 @@ private fun ButtonFrame(vararg buttons: Pair<String, () -> Unit>) {
             var focused by remember { mutableStateOf(false) }
             val (pressed, press) = rememberPress(onClick)
             Row(
-                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp))
+                Modifier.weight(1f).height(SettingHeight).clip(RoundedCornerShape(14.dp))
                     .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(Color.Transparent))
                     .onFocusChanged { focused = it.isFocused }.clickable(onClick = press).padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
@@ -3546,7 +3548,13 @@ private fun SettingsContent(
             if (askedFromPage[0] && !pageOpen) runCatching { pageFocus.requestFocus() }
         }
     }
-    Row(Modifier.fillMaxSize()) {
+    // Opened from the tabs, the page slides out from behind the panel, once (owner, 25 Dec); drawn first, then moved, so it does not stutter.
+    val tabs = LocalTabs.current
+    val slide = remember { Animatable(if (tabs != null && android.os.SystemClock.uptimeMillis() - tabs.move.at < 700) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (slide.value < 1f) { repeat(3) { withFrameNanos { } }; slide.animateTo(1f, tween(320, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
+    }
+    Row(Modifier.fillMaxSize().settingsLayer { slide.value }) {
         GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
             PanelSwap(if (pin != null) 3 else if (pinDone) 4 else 0, Modifier.weight(1f)) { face ->
             if (face == 3) keptPin[0]?.let { PanelPin(it) } else if (face == 4) PinChanged() else
@@ -3565,9 +3573,8 @@ private fun SettingsContent(
             }
             }
         }
-        Spacer(Modifier.width(2.dp))
-        // Every page is one glass card (owner, 9 Dec, Gemini's mockups): close to the panel, as tall as it, its icon and name on top.
-        SettingsCard(section, Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageOpen = it.hasFocus }) {
+        // Every page lies on the layer behind the panel (owner, 25 Dec), its icon and name on top.
+        SettingsCard(section, { slide.value }, Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageOpen = it.hasFocus }) {
         val pageScroll = remember(section) { ScrollState(0) }
         // Every page takes the room of the card (Language was a narrow wheel; it is a list of rows now).
         // Up or Down never leave a page (owner, 19 Dec: Up on its first row jumped to the tabs); sideways goes to the sections.
@@ -3639,10 +3646,10 @@ private fun SettingsContent(
                         // middle of the three in view and "2 / 24" says where the remote is.
                         val ordered = state.playlists.sortedByDescending { it.url == state.playlistUrl }
                         val listScroll = rememberScrollState()
-                        val rowPx = with(LocalDensity.current) { 50.dp.toPx() }
+                        val rowPx = with(LocalDensity.current) { (SettingHeight + 6.dp).toPx() }
                         var listFocus by remember { mutableIntStateOf(-1) }
                         Column(Modifier.fillMaxWidth().animateContentSize(tween(220))) {
-                        Column(Modifier.heightIn(max = 150.dp).verticalScroll(listScroll)) {
+                        Column(Modifier.heightIn(max = (SettingHeight + 6.dp) * 3).verticalScroll(listScroll)) {
                         // A file being imported (from the phone, say) shows by its own name until it joins the list
                         // (owner, 8 Dec: "Loading…" showed on the playlist already playing).
                         state.importing?.let { Text("$it  ·  ${t("Loading…")}" + if (state.imported > 0) "  ·  ${state.imported}" else "", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -3735,7 +3742,7 @@ private fun SettingsContent(
                         }
                     }
                     }
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(8.dp))
                     }
                 }
                 "TV guide" -> {
@@ -3758,7 +3765,7 @@ private fun SettingsContent(
                 "Language" -> {
                     // Two to a row, so all ten are in view (owner, 10 Dec).
                     for (pair in AppLanguages.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((code, name) in pair) CardRow(name, Modifier.weight(1f), chosen = code == state.language) { model.setLanguage(code) }
+                        for ((code, name) in pair) CardRow(name, Modifier.weight(1f), chosen = code == state.language, height = 64.dp) { model.setLanguage(code) }
                     }
                 }
                 // Tabs + logo tiles (owner's pick, 6 Dec): the focused tab's channels show under it at once.
@@ -3809,8 +3816,8 @@ private fun SettingsContent(
                         // A locked tile is smaller, with room around it: at its 1.17 focus growth it stays inside the row.
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
                             itemsIndexed(channels, key = { _, channel -> channel.key }) { i, channel ->
-                                Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    ChannelCard(channel, channel.name, false, null, null, false, {}, Modifier.fillMaxWidth().height(60.dp)
+                                Column(Modifier.width(104.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    ChannelCard(channel, channel.name, false, null, null, false, {}, Modifier.fillMaxWidth().height(65.dp)
                                         .then(if (i == 0) Modifier.focusRequester(shelfFocus.getValue(shelf)) else Modifier), onClick = { refocus = shelf; onPick(channel) }, locked = dimmed)
                                     Text(channel.name, Modifier.padding(top = 6.dp), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
@@ -3872,20 +3879,63 @@ private fun SettingsContent(
 }
 
 /**
- * A Settings page's glass card (owner, 9 Dec): the same glass as the side panel, level with it top and bottom (the panel is
- * drawn at 0.88 of 1.2 pages tall, 21 dp less), the section's icon and name on top, a faint line, then the page.
+ * Where [GlassPanel]'s glass is drawn on a page [height] tall, in pixels from the page's start and top (its own numbers: 330 dp
+ * and 13.2 more, 1.2 pages tall, ×0.924 from .21 of its width, 12 and 8 dp of its 1.1 density left free above and below).
+ */
+private fun Density.panelGlass(height: Float): androidx.compose.ui.geometry.Rect {
+    val wide = 343.2.dp.toPx()
+    val left = -13.2.dp.toPx() + wide * .21f * .076f
+    val reach = height * 1.2f * .924f / 2f
+    return androidx.compose.ui.geometry.Rect(left, height / 2f - reach + 12.2.dp.toPx(), left + wide * .924f, height / 2f + reach - 8.1.dp.toPx())
+}
+
+/**
+ * Settings' second layer (owner, 25 Dec): the panel's own black glass, whole and rounded, from the panel's start to the page's
+ * end, lying behind the panel, whose soft shadow falls on it. [open] 0 is all of it behind the panel, 1 all the way out; read
+ * only while drawing. The shadow is a plain gradient, no blur.
+ */
+private fun Modifier.settingsLayer(open: () -> Float): Modifier = drawBehind {
+    val panel = panelGlass(size.height)
+    val end = panel.right + (size.width - panel.right) * open()
+    val corner = androidx.compose.ui.geometry.CornerRadius(14.2.dp.toPx())
+    // Mirrored in Arabic, where the panel is on the right.
+    val mirrored = layoutDirection == LayoutDirection.Rtl
+    withTransform({ if (mirrored) scale(-1f, 1f) }) {
+        inset(panel.left, panel.top, size.width - end, size.height - panel.bottom) {
+            drawRoundRect(PanelGlass, cornerRadius = corner)
+            drawRoundRect(PanelShine, cornerRadius = corner)
+            val over = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, panel.width, size.height, corner)) }
+            clipPath(over, androidx.compose.ui.graphics.ClipOp.Difference) {
+                val from = panel.width - corner.x
+                val to = minOf(panel.width + 40.dp.toPx(), size.width - corner.x)
+                if (to > from) drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = .6f), Color.Transparent), from, panel.width + 40.dp.toPx()),
+                    Offset(from, 0f), Size(to - from, size.height))
+            }
+            val line = 1.dp.toPx()
+            drawRoundRect(PanelEdge, Offset(line / 2f, line / 2f), Size(size.width - line, size.height - line), corner, style = Stroke(line))
+        }
+    }
+}
+
+/**
+ * A Settings page on [settingsLayer]: from the panel's edge to the layer's end, as tall as the panel (owner, 25 Dec); the
+ * section's icon and name on top, a faint line, then the page. While the layer slides out ([open]) the page rides on it.
  */
 @Composable
-private fun SettingsCard(section: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+private fun SettingsCard(section: String, open: () -> Float, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Column(
         modifier.layout { measurable, constraints ->
-            val h = (constraints.maxHeight * 1.056f - 21.dp.toPx()).toInt()
-            val card = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
-            layout(card.width, constraints.maxHeight) { card.place(0, (constraints.maxHeight - h) / 2 + 1.dp.roundToPx()) }
+            val glass = panelGlass(constraints.maxHeight.toFloat())
+            // From the glass's own edge: the panel's room is a little wider than what is drawn.
+            val more = (330.dp.toPx() - glass.right).toInt()
+            val card = measurable.measure(Constraints.fixed(constraints.maxWidth + more, glass.height.toInt()))
+            layout(constraints.maxWidth, constraints.maxHeight) { card.placeRelative(-more, glass.top.toInt()) }
         }
-            // 10% smaller from every side, like a zoom out, from its middle (owner, 10 Dec).
-            .graphicsLayer { scaleX = .9f; scaleY = .9f }.clip(shape).background(PanelGlass).background(PanelShine).border(1.dp, PanelEdge, shape).padding(horizontal = 18.dp, vertical = 14.dp)
+            .graphicsLayer { clip = open() < 1f }
+            .graphicsLayer { translationX = (open() - 1f) * size.width * (if (rtl) -1f else 1f) }
+            // The page keeps 14 dp more free at its end, for a scroll bar.
+            .padding(start = 30.dp, end = 16.dp, top = 18.dp, bottom = 16.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (section == "Language") Globe(White, Modifier.size(24.dp))
@@ -3894,11 +3944,14 @@ private fun SettingsCard(section: String, modifier: Modifier = Modifier, content
             Spacer(Modifier.width(12.dp))
             Text(t(section), color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
-        Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(1.dp)
+        Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp, end = 14.dp).height(1.dp)
             .background(Brush.horizontalGradient(listOf(Color.Transparent, White.copy(alpha = .14f), Color.Transparent))))
         content()
     }
 }
+
+/** How tall a row or button of a Settings page is (owner, 25 Dec: larger, to suit the page as tall as the panel). */
+private val SettingHeight = 48.dp
 
 /**
  * One row of a Settings card in Gemini's spirit (owner, 9 Dec): full width, soft rounded corners, a light fill, the name on
@@ -3907,12 +3960,12 @@ private fun SettingsCard(section: String, modifier: Modifier = Modifier, content
  * No growing on focus (rows that change size while the page scrolls stutter). Without [onClick] the row only takes focus.
  */
 @Composable
-internal fun CardRow(title: String, modifier: Modifier = Modifier, value: String = "", chosen: Boolean? = null, on: Boolean? = null, onClick: (() -> Unit)? = null) {
+internal fun CardRow(title: String, modifier: Modifier = Modifier, value: String = "", chosen: Boolean? = null, on: Boolean? = null, height: Dp = SettingHeight, onClick: (() -> Unit)? = null) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress { onClick?.invoke() }
     val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier.fillMaxWidth().padding(vertical = 3.dp).height(44.dp).clip(shape)
+        modifier.fillMaxWidth().padding(vertical = 3.dp).height(height).clip(shape)
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
             .onFocusChanged { focused = it.isFocused }
             .then(if (onClick != null) Modifier.clickable(onClick = press) else Modifier.focusable())
@@ -3951,14 +4004,14 @@ private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.fillMaxWidth().padding(vertical = 3.dp).height(48.dp).clip(RoundedCornerShape(14.dp))
+        modifier.fillMaxWidth().padding(vertical = 3.dp).height(56.dp).clip(RoundedCornerShape(14.dp))
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
-            .padding(start = 8.dp, end = 16.dp),
+            .padding(start = 10.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val swatch = RoundedCornerShape(14.dp)
-        Box(Modifier.size(width = 46.dp, height = 28.dp).clip(swatch).drawBehind { Backdrops.draw(this, which) }.border(1.dp, White.copy(alpha = .2f), swatch))
+        Box(Modifier.size(width = 58.dp, height = 36.dp).clip(swatch).drawBehind { Backdrops.draw(this, which) }.border(1.dp, White.copy(alpha = .2f), swatch))
         Spacer(Modifier.width(12.dp))
         Text(t(Backdrops.names[which]), Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 17.sp,
             fontWeight = if (kept) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -3973,7 +4026,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
     var reloadFocused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onOpen)
     // Edit sits inside the playlist's own row, a small button at its end (owner, 12 Dec: outside it, it read as stray text).
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(44.dp).clip(RoundedCornerShape(14.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(SettingHeight).clip(RoundedCornerShape(14.dp))
         .background(White.copy(alpha = if (active) .12f else .07f)), verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
@@ -4069,7 +4122,7 @@ private fun ActionRow(label: String, hint: String?, modifier: Modifier = Modifie
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp))
+        modifier.fillMaxWidth().height(SettingHeight).clip(RoundedCornerShape(14.dp))
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = 16.dp),
@@ -4172,8 +4225,7 @@ private fun SleepWatchFace(sleepAt: Long, modifier: Modifier, onDone: () -> Unit
         }
     }
 
-    // The page keeps 14 dp free at its end for a scroll bar: the same at the start, so the watch is in the card's middle.
-    Box(modifier.fillMaxWidth().padding(start = if (small) 0.dp else 14.dp)) {
+    Box(modifier.fillMaxWidth()) {
         Box(
             // A touch above the middle (owner, 22 Dec: exactly in it, it felt low).
             Modifier.align(Alignment.Center).offset(y = (-10).dp).fillMaxWidth().height(184.dp)
@@ -4308,7 +4360,7 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
-        modifier.height(44.dp).clip(RoundedCornerShape(14.dp))
+        modifier.height(SettingHeight).clip(RoundedCornerShape(14.dp))
             // A soft rounded block (owner, 9 Dec, Gemini's look); the ring says which one is chosen.
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else if (compact) 0f else .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)

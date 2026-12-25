@@ -44,8 +44,9 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **The glass panel and its tab squares stay as they are**; error and option cards keep their
   style. When asked to change these, change size or spacing, not the style.
 - **One block for every page (owner, 7 Dec):** as tall as 5 rows of tiles (20 in view, none cut),
-  centred; the panel reaches a little past the first row's top and the last row's bottom (owner, 11 Dec). Every Settings page is one glass card
-  (`SettingsCard`, owner, 9 Dec, Gemini's look): close to the panel, then 10% smaller from every side (owner, 10 Dec), the section's icon and name on top.
+  centred; the panel reaches a little past the first row's top and the last row's bottom (owner, 11 Dec). Every Settings page lies on a
+  second layer of the same black glass behind the panel (`settingsLayer`, owner, 25 Dec; it replaces the separate, smaller card): as tall as the panel,
+  from the panel's start to the page's end, rounded, sliding out from behind it once when Settings opens; the section's icon and name on top.
 - **Grids:** a list of 20 or fewer never moves; a longer one never scrolls past its last row.
   Movies/Series: 4 posters a row with names under them (named shelves were tried and dropped).
 - **Tips never cover content:** above the player's channel bar, under the channel grid.

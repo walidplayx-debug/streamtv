@@ -116,6 +116,13 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 25 Dec (135) — **Settings on a layer behind the panel** (owner, his own idea; nine pictures and a video in chat, he picked "ب"): the page is
+  no longer a separate smaller card but the panel's black glass, whole and rounded, lying behind the panel and as tall as it, the panel's
+  shadow on it (a gradient, no blur). It slides out from behind the panel in a third of a second when the Settings tab is opened, not
+  between sections (`settingsLayer`, `SettingsCard`; the numbers of where the panel is drawn are in `panelGlass`: change them with
+  `GlassPanel`). Options are larger to suit it: rows 48 dp (`SettingHeight`), languages 64, backgrounds 56, Parental control's tiles 104×65.
+  Seen on the emulator (English and Arabic), not yet on the TV: if the slide stutters there, start `slide` at 1f.
+  The owner said the same day that (129) channels opening faster, (132) the switch, (133) the guide's buttons and (134) Move work well on the TV.
 - 24 Dec (134) — **Move in Favourites takes the channel in hand at once** (owner: it wiggled, but the arrows only walked past it until a
   second OK): options › Move, the arrows carry it, OK puts it down; then OK lifts another, as before. Not yet seen on the TV.
   **Clean-up in the same push**, nothing changes on the screen: the series folders by origin (`TitleOrigins`), the other focus colours,
