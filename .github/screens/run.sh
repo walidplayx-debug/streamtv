@@ -26,6 +26,9 @@ for step in "${STEPS[@]}"; do
   name="${step%%:*}"; keys="${step#*:}"
   # "restart" opens the app afresh (on Live TV), to start the next walk from a known place.
   if [ "$name" = restart ]; then adb shell am force-stop $APP; adb shell am start -W -n $APP/com.streamtv.MainActivity; sleep 15; continue; fi
+  if [ "$name" = record ]; then
+    adb shell screenrecord --time-limit 12 /sdcard/r.mp4 & sleep 3; for q in $keys; do adb shell input keyevent $q; sleep 1.6; done; wait; adb pull /sdcard/r.mp4 shots/record.mp4; continue
+  fi
   key $keys
   shot "$name"
 done
