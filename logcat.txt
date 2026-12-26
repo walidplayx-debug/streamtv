@@ -1,0 +1,505 @@
+--------- beginning of main
+12-26 18:05:08.530  1016  4945 I ExperimentPackageManage: Package android.companion name not found! Using module version.
+12-26 18:05:08.530  1016  4945 I ExperimentPackageManage: Package com.google.android.ondevicepersonalization name not found! Using module version.
+12-26 18:05:08.530  1016  4945 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-26 18:05:08.531  1016  4945 I ExperimentPackageManage: Package com.google.android.aicore name not found! Using module version.
+12-26 18:05:08.531  1016  4945 I ExperimentPackageManage: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-26 18:05:08.531  1016  4945 I ExperimentPackageManage: Package com.google.android.audioproxy name not found! Using module version.
+12-26 18:05:08.531  1016  4945 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-26 18:05:08.531  1016  4945 I ExperimentPackageManage: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-26 18:05:08.532  1016  4945 I ExperimentPackageManage: Package com.google.android.apps.safetycore name not found! Using module version.
+12-26 18:05:08.532  1016  4945 I ExperimentPackageManage: Package com.google.android.crashrecovery name not found! Using module version.
+12-26 18:05:08.533  1016  4945 I ExperimentPackageManage: Package com.google.android.profiling name not found! Using module version.
+12-26 18:05:08.533  1016  4945 I ExperimentPackageManage: Package com.google.android.bt name not found! Using module version.
+12-26 18:05:08.533  1016  4945 I ExperimentPackageManage: Package com.google.android.nfcservices name not found! Using module version.
+12-26 18:05:08.533  1016  4945 I ExperimentPackageManage: Package com.google.android.webapp name not found! Using module version.
+12-26 18:05:08.533  1016  4945 I ExperimentPackageManage: Package com.google.android.telephonycore name not found! Using module version.
+12-26 18:05:08.533  1016  4945 I ExperimentPackageManage: Package com.google.android.uprobestats name not found! Using module version.
+12-26 18:05:08.533  1016  4945 I ExperimentPackageManage: Package com.google.android.uwb name not found! Using module version.
+12-26 18:05:08.533  1016  4945 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-26 18:05:08.533  1016  4945 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-26 18:05:08.534  1016  4945 I ExperimentPackageManage: Package com.google.android.appsearch name not found! Using module version.
+12-26 18:05:08.534  1016  4945 I ExperimentPackageManage: Package com.google.android.scheduling name not found! Using module version.
+12-26 18:05:08.534  1016  4945 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: Update for unknown DeviceConfig package com.google.android.gms.games [CONTEXT service_id=204 ]
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: akyf: No package exists for config package: com.google.android.gms.games
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@223616104@22.36.16 (180706-476895098):7)
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@223616104@22.36.16 (180706-476895098):6)
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@223616104@22.36.16 (180706-476895098):2)
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at lvp.onHandleIntent(:com.google.android.gms@223616104@22.36.16 (180706-476895098):4)
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at duq.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):3)
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at dup.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):11)
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at bcuy.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):2)
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-26 18:05:08.535  1016  4945 W PhenotypeConfigurationU: 	at java.lang.Thread.run(Thread.java:923)
+12-26 18:05:08.540  1016  4666 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-26 18:05:08.540  1016  4666 I ExperimentPackageManage: Package com.android.refreshratecontrol name not found! Using module version.
+12-26 18:05:08.540  1016  4666 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-26 18:05:08.540  1016  4666 I ExperimentPackageManage: Package com.google.android.apps.nexuslauncher name not found! Using module version.
+12-26 18:05:08.542  1016  4666 I ExperimentPackageManage: Package com.google.oslo name not found! Using module version.
+12-26 18:05:08.542  1016  4666 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-26 18:05:08.542  1016  4666 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-26 18:05:08.542  1016  4666 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-26 18:05:08.543  1016  4666 I ExperimentPackageManage: Package com.android.media.swcodec name not found! Using module version.
+12-26 18:05:08.544  1016  4666 I ExperimentPackageManage: Package com.google.android.appsearch name not found! Using module version.
+12-26 18:05:08.544  1016  4666 I ExperimentPackageManage: Package com.android.neuralnetworks name not found! Using module version.
+12-26 18:05:08.544  1016  4666 I ExperimentPackageManage: Package com.google.android.odad name not found! Using module version.
+12-26 18:05:08.544  1016  4666 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package com.google.android.adservices name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package com.google.android.as.oss name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package 1 name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package com.google.android.sdksandbox name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package rkpd name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package com.google.android.devicelockcontroller name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package android.companion name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package com.google.android.ondevicepersonalization name not found! Using module version.
+12-26 18:05:08.545  1016  4666 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-26 18:05:08.546  1016  4666 I ExperimentPackageManage: Package com.google.android.aicore name not found! Using module version.
+12-26 18:05:08.546  1016  4666 I ExperimentPackageManage: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-26 18:05:08.547  1016  4666 I ExperimentPackageManage: Package com.google.android.audioproxy name not found! Using module version.
+12-26 18:05:08.547  1016  4666 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-26 18:05:08.547  1016  4666 I ExperimentPackageManage: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-26 18:05:08.548  1016  4666 I ExperimentPackageManage: Package com.google.android.apps.safetycore name not found! Using module version.
+12-26 18:05:08.548  1016  4666 I ExperimentPackageManage: Package com.google.android.crashrecovery name not found! Using module version.
+12-26 18:05:08.548  1016  4666 I ExperimentPackageManage: Package com.google.android.profiling name not found! Using module version.
+12-26 18:05:08.548  1016  4666 I ExperimentPackageManage: Package com.google.android.bt name not found! Using module version.
+12-26 18:05:08.549  1016  4666 I ExperimentPackageManage: Package com.google.android.nfcservices name not found! Using module version.
+12-26 18:05:08.549  1016  4666 I ExperimentPackageManage: Package com.google.android.webapp name not found! Using module version.
+12-26 18:05:08.549  1016  4666 I ExperimentPackageManage: Package com.google.android.telephonycore name not found! Using module version.
+12-26 18:05:08.549  1016  4666 I ExperimentPackageManage: Package com.google.android.uprobestats name not found! Using module version.
+12-26 18:05:08.549  1016  4666 I ExperimentPackageManage: Package com.google.android.uwb name not found! Using module version.
+12-26 18:05:08.549  1016  4666 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-26 18:05:08.549  1016  4666 I ExperimentPackageManage: Package com.google.android.cellbroadcast name not found! Using module version.
+12-26 18:05:08.550  1016  4666 I ExperimentPackageManage: Package com.google.android.appsearch name not found! Using module version.
+12-26 18:05:08.550  1016  4666 I ExperimentPackageManage: Package com.google.android.scheduling name not found! Using module version.
+12-26 18:05:08.550  1016  4666 I ExperimentPackageManage: Package com.google.android.art name not found! Using module version.
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: Update for unknown DeviceConfig package com.google.android.gms.phenotype [CONTEXT service_id=204 ]
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: akyf: No package exists for config package: com.google.android.gms.phenotype
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@223616104@22.36.16 (180706-476895098):7)
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@223616104@22.36.16 (180706-476895098):6)
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@223616104@22.36.16 (180706-476895098):2)
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at lvp.onHandleIntent(:com.google.android.gms@223616104@22.36.16 (180706-476895098):4)
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at duq.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):3)
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at dup.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):11)
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at bcuy.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):2)
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-26 18:05:08.551  1016  4666 W PhenotypeConfigurationU: 	at java.lang.Thread.run(Thread.java:923)
+12-26 18:05:08.919   282   324 D goldfish-address-space: claimShared: Ask to claim region [0x3faf76000 0x3fb75f000]
+12-26 18:05:08.931   159   159 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-26 18:05:08.933  4970  4970 I Gralloc4: mapper 4.x is not supported
+12-26 18:05:08.938  4970  4970 D HostConnection: createUnique: call
+12-26 18:05:08.938  4970  4970 D HostConnection: HostConnection::get() New Host Connection established 0xe7f41580, tid 4970
+12-26 18:05:08.938  4970  4970 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-26 18:05:08.939  4970  4970 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f7ffe000 size 0x2000
+12-26 18:05:08.947  4970  4970 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+--------- beginning of system
+12-26 18:05:09.150   475   901 D CompatibilityChangeReporter: Compat change id reported: 149924527; UID 2000; state: ENABLED
+12-26 18:05:09.150   475   901 D CompatibilityChangeReporter: Compat change id reported: 132649864; UID 2000; state: DISABLED
+12-26 18:05:09.160  4972  4972 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-26 18:05:09.165  4972  4977 I OMXClient: IOmx service obtained
+12-26 18:05:09.168   394   792 I OMXMaster: makeComponentInstance(OMX.google.h264.encoder) in android.hardwar process
+12-26 18:05:09.174  4972  4977 W OMXUtils: do not know color format 0x7f000789 = 2130708361
+12-26 18:05:09.175  4972  4977 I ACodec  : setupAVCEncoderParameters with [profile: Baseline] [level: Level41]
+12-26 18:05:09.175  4972  4977 I ACodec  : [OMX.google.h264.encoder] cannot encode color aspects. Ignoring.
+12-26 18:05:09.175  4972  4977 I ACodec  : [OMX.google.h264.encoder] cannot encode HDR static metadata. Ignoring.
+12-26 18:05:09.175  4972  4977 I ACodec  : setupVideoEncoder succeeded
+12-26 18:05:09.175  4972  4977 W OMXUtils: do not know color format 0x7f000789 = 2130708361
+12-26 18:05:09.175   394   792 E OMXNodeInstance: getConfig(0xea6805c0:google.h264.encoder, ConfigLatency(0x6f800005)) ERROR: Undefined(0x80001001)
+12-26 18:05:09.175   394   792 E OMXNodeInstance: getConfig(0xea6805c0:google.h264.encoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: Undefined(0x80001001)
+12-26 18:05:09.176  3657  3736 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.auth.cryptauth.cryptauthservice.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-26 18:05:09.186  1016  1570 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 536)
+12-26 18:05:09.186  1016  1570 W GmsClient: IGmsServiceBroker.getService failed
+12-26 18:05:09.186  1016  1570 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at nut.fj(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at nsz.s(:com.google.android.gms@223616104@22.36.16 (180706-476895098):13)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at ncr.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at zla.hP(:com.google.android.gms@223616104@22.36.16 (180706-476895098):0)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at zla.dispatchMessage(:com.google.android.gms@223616104@22.36.16 (180706-476895098):11)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-26 18:05:09.186  1016  1570 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 18:05:09.187   394   792 D GraphicBufferSource: setting dataspace: 0x104, acquired=0
+12-26 18:05:09.187   394   792 D GraphicBufferSource: requesting color aspects (R:2(Limited), P:1(BT709_5), M:1(BT709_5), T:3(SMPTE170M))
+12-26 18:05:09.193   389  2542 W ResourceManagerService: Ignoring request to add new resource entry with value <= 0
+12-26 18:05:09.193   394  4979 D SoftAVCEnc: Params width 1920 height 1080 level 41 colorFormat 0
+12-26 18:05:09.193   322   345 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=2000 => granted (203 us)
+12-26 18:05:09.229   159   159 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-26 18:05:09.229   394   394 I Gralloc4: mapper 4.x is not supported
+12-26 18:05:09.232  1181  4925 I MediaProvider: Deleted 1 items on external_primary due to com.android.shell
+12-26 18:05:09.238  4972  4972 D MPEG4Writer: PreAllocation disabled. fallocate : Operation not supported on transport endpoint, 95
+12-26 18:05:09.238   394   394 D HostConnection: createUnique: call
+12-26 18:05:09.239   394   394 D HostConnection: HostConnection::get() New Host Connection established 0xea681040, tid 394
+12-26 18:05:09.239   394   394 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-26 18:05:09.239   394   394 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f7ffe000 size 0x2000
+12-26 18:05:09.243   159   159 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.allocator@4.0::IAllocator/default in either framework or device manifest.
+12-26 18:05:09.243   394   394 W Gralloc4: allocator 3.x is not supported
+12-26 18:05:09.243   282   324 D goldfish-address-space: claimShared: Ask to claim region [0x3faf76000 0x3fb75f000]
+12-26 18:05:09.249   394   394 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-26 18:05:09.255   394   792 D GraphicBufferSource: got buffer with new dataSpace #104
+12-26 18:05:09.255   159   159 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-26 18:05:09.255  4972  4978 I Gralloc4: mapper 4.x is not supported
+12-26 18:05:09.258  4972  4978 D HostConnection: createUnique: call
+12-26 18:05:09.259  4972  4978 D HostConnection: HostConnection::get() New Host Connection established 0xeff80860, tid 4978
+12-26 18:05:09.259  4972  4978 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-26 18:05:09.259  4972  4978 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f7ffe000 size 0x2000
+12-26 18:05:09.269  1016  1016 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.telemetry.service.START dat=chimera-action:com.google.android.gms.common.telemetry.service.START cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-26 18:05:09.270  4972  4978 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-26 18:05:09.272  4972  4977 D ACodec  : dataspace changed to 0x10c10000 (R:2(Limited), P:1(BT709_5), M:1(BT709_5), T:3(SMPTE170M)) (R:2(Limited), S:1(BT709), T:3(SMPTE_170M))
+12-26 18:05:09.272  4972  4972 D MPEG4Writer: fpathconf _PC_FILESIZEBITS:64
+12-26 18:05:09.272  4972  4972 D MPEG4Writer: File size limit set to 4503599627370495 bytes implicitly
+12-26 18:05:09.273  4972  4972 D MPEG4Writer: MP4WtrCtrlHlpLooper Started
+12-26 18:05:09.273  4972  4972 I MPEG4Writer: limits: 4503599627370495/0 bytes/us, bit rate: -1 bps and the estimated moov size 3192 bytes
+12-26 18:05:09.273  4972  4982 D MPEG4Writer: kWhatNoIOErrorSoFar
+12-26 18:05:09.335  4972  4983 I MPEG4Writer: setStartTimestampUs: 143751254
+12-26 18:05:09.335  4972  4983 I MPEG4Writer: Earliest track starting time: 143751254
+12-26 18:05:09.620  1016  4678 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.icing.indexapi.OneoffRebuildIndexService started execution. cause:4 exec_start_elapsed_seconds: 144 [CONTEXT service_id=218 ]
+12-26 18:05:09.624  1016  4105 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.icing.indexapi.OneoffRebuildIndexService finished executing. cause:4 result: 1 elapsed_millis: 8 uptime_millis: 8 exec_start_elapsed_seconds: 144 [CONTEXT service_id=218 ]
+12-26 18:05:09.662  1016  1016 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.apperrors.service.START_APP_ERROR dat=chimera-action:com.google.android.gms.apperrors.service.START_APP_ERROR cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-26 18:05:09.840  4728  4989 W GoogleApiManager: adha could not execute call because it requires feature (get_storage_info_api, 1).
+12-26 18:05:12.077  3657  3738 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.languageprofile.service.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-26 18:05:12.087  2050  2103 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 556)
+12-26 18:05:12.087  2050  2103 W GmsClient: IGmsServiceBroker.getService failed
+12-26 18:05:12.087  2050  2103 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-26 18:05:12.087  2050  2103 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-26 18:05:12.087  2050  2103 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-26 18:05:12.087  2050  2103 W GmsClient: 	at qjo.v(PG:14)
+12-26 18:05:12.087  2050  2103 W GmsClient: 	at qhf.run(PG:5)
+12-26 18:05:12.087  2050  2103 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-26 18:05:12.087  2050  2103 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 18:05:12.087  2050  2103 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-26 18:05:12.087  2050  2103 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 18:05:12.166  4991  4991 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 18:05:12.167  4991  4991 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-26 18:05:12.167  4991  4991 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-26 18:05:12.167  4991  4991 I AndroidRuntime: Using default boot image
+12-26 18:05:12.167  4991  4991 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-26 18:05:12.167  4991  4991 I AndroidRuntime: Leaving lock profiling enabled
+12-26 18:05:12.167  4991  4991 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-26 18:05:12.164  4991  4991 W app_process: type=1400 audit(0.0:147): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=266 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-26 18:05:12.164  4991  4991 I chatty  : uid=2000(shell) app_process identical 2 lines
+12-26 18:05:12.164  4991  4991 W app_process: type=1400 audit(0.0:150): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=266 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-26 18:05:12.204  4991  4991 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-26 18:05:12.204  4991  4991 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-26 18:05:12.206  4991  4991 W app_process: Unexpected CPU variant for X86 using defaults: x86
+12-26 18:05:12.207  4991  4991 I app_process: The ClassLoaderContext is a special shared library.
+12-26 18:05:12.214  4991  4991 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-26 18:05:12.216  4991  4991 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-26 18:05:12.219  4991  4991 D AndroidRuntime: Shutting down VM
+12-26 18:05:12.479  4630  4776 W Finsky  : [354] For unauth, use getDfeApiNonAuthenticated() instead!
+12-26 18:05:12.479  4630  4705 I Finsky  : [318] CronetEngine is not present. Falling back to the OkHttp networking stack.
+12-26 18:05:12.588  4630  4691 I Finsky  : [306] registerListener
+12-26 18:05:12.590  4630  4828 I Finsky  : [375] Triggered update for experiment package com.google.android.finsky.stable_new.
+12-26 18:05:12.590  4630  4691 I Finsky  : [306] DFS: Listener added for njq@e00c408
+12-26 18:05:12.590  4630  4691 I Finsky  : [306] registerListener
+12-26 18:05:12.607  4630  4703 I Finsky  : [316] Cannot disable service: abjf
+12-26 18:05:12.607  4630  4703 I Finsky  : [316] Cannot disable service: abja
+12-26 18:05:12.614  2426  2495 I chromium: [2426:2495:INFO:structure_info_from_trusted_devices.cc(311)] Getting trusted devices from HDS, num_in_flight_requests = 1
+12-26 18:05:12.615  2426  2426 W chromium: [2426:2426:WARNING:client_auth_signer.cc(168)] No private key, hence empty signature.
+12-26 18:05:12.615  2426  2426 I chromium: [2426:2426:INFO:application_identification_settings.cc(1437)] CreateJwt completed; running all done signing callbacks.
+12-26 18:05:12.615  2426  2426 I chromium: [2426:2426:INFO:application_identification_settings.cc(1442)] Missing signature, return empty JWT
+12-26 18:05:12.615  2426  2426 E chromium: [2426:2426:ERROR:ccs_transport_https.cc(1198)] CreateAndSignJwtAsync() returned invalid JWT. Not attaching to headers.
+12-26 18:05:12.615  2426  2426 E chromium: [2426:2426:ERROR:cast_auth_headers.cc(169)] Unable to update signature header
+12-26 18:05:12.615  2426  2426 I chromium: [2426:2426:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out
+12-26 18:05:12.620  4630  4699 I Finsky  : [314] Skipping RPC call to retrieve flag name to ID mapping.
+12-26 18:05:12.620  4630  4828 I Finsky  : [375] Successfully applied new configurations for package com.google.android.finsky.stable_new.
+12-26 18:05:12.621  4630  4828 I Finsky  : [375] [EExp] Exporting experiments for package com.google.android.finsky.stable_new.
+12-26 18:05:12.621  4630  4828 I Finsky  : [375] [EExp] Exporting experiments for namespace com.google.android.finsky.stable_new.
+12-26 18:05:12.621  4630  4828 I Finsky  : [375] [EExp] Invalid namespace for exporting experiments: com.google.android.finsky.stable_new.
+12-26 18:05:12.621  4630  4828 I Finsky  : [375] [EExp] Successfully exported experiments for package com.google.android.finsky.stable_new.
+12-26 18:05:12.621  4630  4750 I Finsky  : [344] Triggered update for experiment package com.google.android.finsky.stable.
+12-26 18:05:12.644  4630  4750 I Finsky  : [344] Writing flags config, size 1.
+12-26 18:05:12.644  4630  4750 I Finsky  : [344] Started writing experiment flags into file [8uKij9Tp4PZyjSvh8NyLyFvuCv94NONrKvkkdzEKIoQ].
+12-26 18:05:12.647  2426  2426 E chromium: [2426:2426:ERROR:ccs_transport_https.cc(1846)] Received response code 401 for message_id = 2c0af9f6-deeb-4be6-8849-253ab46e828d - 
+12-26 18:05:12.647  2426  2426 I chromium: [2426:2426:INFO:metrics_recorder.cc(188)] cast event: Cloud.Transport.Https.GetTrustedDevices.Out.Error
+12-26 18:05:12.647  2426  2495 E chromium: [2426:2495:ERROR:structure_info_from_trusted_devices.cc(379)] Failed to get trusted devices from HDS.
+12-26 18:05:12.660  4630  4750 I Finsky  : [344] Finished writing experiment flags into file [8uKij9Tp4PZyjSvh8NyLyFvuCv94NONrKvkkdzEKIoQ], numFlags=2912.
+12-26 18:05:12.668  4630  4750 I Finsky  : [344] Successfully applied new configurations for package com.google.android.finsky.stable.
+12-26 18:05:12.668  4630  4750 I Finsky  : [344] [EExp] Exporting experiments for package com.google.android.finsky.stable.
+12-26 18:05:12.668  4630  4750 I Finsky  : [344] [EExp] Exporting experiments for namespace com.google.android.finsky.stable.
+12-26 18:05:12.670  4630  4776 W GooglePlayServicesUtil: Google Play services out of date for com.android.vending.  Requires 223900000 but found 223616104
+12-26 18:05:12.670  4630  4750 I Finsky  : [344] [EExp] Successfully exported experiments for package com.google.android.finsky.stable.
+12-26 18:05:12.670  4630  4750 I Finsky  : [344] Triggered update for experiment package com.google.android.finsky.regular.
+12-26 18:05:12.679  4630  4750 I Finsky  : [344] Regular flags synced
+12-26 18:05:12.679  4630  4750 I Finsky  : [344] Writing flags config, size 1.
+12-26 18:05:12.679  4630  4750 I Finsky  : [344] Started writing experiment flags into file [4dEVOh7DlClE42ly_19Hs7FqnnFOj9O0dm-zzWqGxeo].
+12-26 18:05:12.681  4630  4750 I Finsky  : [344] Finished writing experiment flags into file [4dEVOh7DlClE42ly_19Hs7FqnnFOj9O0dm-zzWqGxeo], numFlags=2192.
+12-26 18:05:12.681  4630  4750 I Finsky  : [344] Successfully applied new configurations for package com.google.android.finsky.regular.
+12-26 18:05:12.681  4630  4750 I Finsky  : [344] [EExp] Exporting experiments for package com.google.android.finsky.regular.
+12-26 18:05:12.681  4630  4750 I Finsky  : [344] [EExp] Exporting experiments for namespace com.google.android.finsky.regular.
+12-26 18:05:12.686  4630  4778 W GooglePlayServicesUtil: Google Play services out of date for com.android.vending.  Requires 223900000 but found 223616104
+12-26 18:05:12.686  4630  4750 I Finsky  : [344] [EExp] Successfully exported experiments for package com.google.android.finsky.regular.
+12-26 18:05:12.912  4630  4630 I Finsky  : [2] setup::RES: shouldRecoverRestoredPackages: versionCodeSystem 82971808
+12-26 18:05:12.913  4630  4707 I Finsky  : [320] setup::RES: finished restore packages not recovered yet
+12-26 18:05:12.913  4630  4703 I Finsky  : [316] setup::RES: get 0 installStatuses for restore recover
+12-26 18:05:12.913  4630  4703 I Finsky  : [316] setup::RES: recover restores for packages:  
+12-26 18:05:12.915  4630  4709 I Finsky  : [322] setup::RES: set recovered restored packages VS done
+12-26 18:05:12.915  4630  4690 I Finsky  : [305] setup::logging: Checking pre-archiving conditions on startup.
+12-26 18:05:12.915  4630  4630 I Finsky  : [2] Detected restoreservicev2://recovery not needed, will not run
+12-26 18:05:12.991  4630  4720 I Finsky  : [333] registerListener
+12-26 18:05:12.991  4630  4720 I Finsky  : [333] DSC: queryDownloads()
+12-26 18:05:12.992  4728  4780 I Finsky:background: [325] DS: queryDownloads()
+12-26 18:05:12.993  4630  4750 I Finsky  : [344] Successfully collected the device disk space info.
+12-26 18:05:12.994  4630  4720 I Finsky  : [333] Initialized AssetModuleDownloader.
+12-26 18:05:12.995  4630  4778 I Finsky  : [356] Successfully collected the device disk space info.
+12-26 18:05:12.996  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:13.636  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:14.191  3657  3738 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.auth.cryptauth.cryptauthservice.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-26 18:05:14.201  1016  1570 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 536)
+12-26 18:05:14.201  1016  1570 W GmsClient: IGmsServiceBroker.getService failed
+12-26 18:05:14.201  1016  1570 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at nut.fj(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at nsz.s(:com.google.android.gms@223616104@22.36.16 (180706-476895098):13)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at ncr.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at zla.hP(:com.google.android.gms@223616104@22.36.16 (180706-476895098):0)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at zla.dispatchMessage(:com.google.android.gms@223616104@22.36.16 (180706-476895098):11)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-26 18:05:14.201  1016  1570 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 18:05:14.242  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:14.282  5019  5019 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 18:05:14.283  5019  5019 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-26 18:05:14.283  5019  5019 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-26 18:05:14.283  5019  5019 I AndroidRuntime: Using default boot image
+12-26 18:05:14.283  5019  5019 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-26 18:05:14.283  5019  5019 I AndroidRuntime: Leaving lock profiling enabled
+12-26 18:05:14.283  5019  5019 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-26 18:05:14.280  5019  5019 W app_process: type=1400 audit(0.0:151): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=266 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-26 18:05:14.280  5019  5019 I chatty  : uid=2000(shell) app_process identical 2 lines
+12-26 18:05:14.280  5019  5019 W app_process: type=1400 audit(0.0:154): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=266 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-26 18:05:14.318  5019  5019 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-26 18:05:14.318  5019  5019 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-26 18:05:14.321  5019  5019 W app_process: Unexpected CPU variant for X86 using defaults: x86
+12-26 18:05:14.321  5019  5019 I app_process: The ClassLoaderContext is a special shared library.
+12-26 18:05:14.328  5019  5019 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-26 18:05:14.331  5019  5019 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-26 18:05:14.334  5019  5019 D AndroidRuntime: Shutting down VM
+12-26 18:05:15.985  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:16.198  4630  4776 I chatty  : uid=10056(com.android.vending) BlockingExecuto identical 2 lines
+12-26 18:05:16.227  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:16.251  3657  3657 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.measurement.START pkg=com.google.android.gms }
+12-26 18:05:16.310  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:16.395  5032  5032 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 18:05:16.397  5032  5032 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-26 18:05:16.397  5032  5032 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-26 18:05:16.397  5032  5032 I AndroidRuntime: Using default boot image
+12-26 18:05:16.397  5032  5032 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-26 18:05:16.397  5032  5032 I AndroidRuntime: Leaving lock profiling enabled
+12-26 18:05:16.397  5032  5032 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-26 18:05:16.396  5032  5032 W app_process: type=1400 audit(0.0:155): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=266 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-26 18:05:16.396  5032  5032 I chatty  : uid=2000(shell) app_process identical 2 lines
+12-26 18:05:16.396  5032  5032 W app_process: type=1400 audit(0.0:158): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=266 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-26 18:05:16.438  5032  5032 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-26 18:05:16.438  5032  5032 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-26 18:05:16.440  5032  5032 W app_process: Unexpected CPU variant for X86 using defaults: x86
+12-26 18:05:16.441  5032  5032 I app_process: The ClassLoaderContext is a special shared library.
+12-26 18:05:16.447  5032  5032 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-26 18:05:16.450  5032  5032 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-26 18:05:16.453  5032  5032 D AndroidRuntime: Shutting down VM
+12-26 18:05:16.562  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:16.875  4630  4692 I Finsky  : [307] Successfully collected the device disk space info.
+12-26 18:05:16.876  4630  4778 I Finsky  : [356] Successfully collected the device disk space info.
+12-26 18:05:16.876  4630  4750 I Finsky  : [344] Successfully collected the device disk space info.
+12-26 18:05:16.876  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:16.975  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:16.975  4630  4750 I Finsky  : [344] Successfully collected the device disk space info.
+12-26 18:05:17.003  4630  4750 I Finsky  : [344] Successfully collected the device disk space info.
+12-26 18:05:17.094  4630  4776 I Finsky  : [354] Successfully collected the device disk space info.
+12-26 18:05:17.094  4630  4750 I Finsky  : [344] Successfully collected the device disk space info.
+12-26 18:05:17.113  3657  3692 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.languageprofile.service.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-26 18:05:17.123  2050  2103 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 556)
+12-26 18:05:17.123  2050  2103 W GmsClient: IGmsServiceBroker.getService failed
+12-26 18:05:17.123  2050  2103 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-26 18:05:17.123  2050  2103 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-26 18:05:17.123  2050  2103 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-26 18:05:17.123  2050  2103 W GmsClient: 	at qjo.v(PG:14)
+12-26 18:05:17.123  2050  2103 W GmsClient: 	at qhf.run(PG:5)
+12-26 18:05:17.123  2050  2103 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-26 18:05:17.123  2050  2103 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 18:05:17.123  2050  2103 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-26 18:05:17.123  2050  2103 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 18:05:17.767  4630  4630 I Finsky  : [2] SCH: job service start with id 9310.
+12-26 18:05:17.770  4630  4718 I Finsky  : [331] SCH: Satisfied jobs for 9310 are: 12-1
+12-26 18:05:17.770  4630  4805 I Finsky  : [367] SCH: Job 12-1 starting
+12-26 18:05:17.770  4630  4630 I Finsky  : [2] WM::SCH: Logging work start for 12-1
+12-26 18:05:17.770  4630  4630 I Finsky  : [2] [ContentSync] job started
+12-26 18:05:17.871  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.adbd' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.871  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.resolv' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.876  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.conscrypt' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.876  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.media' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.878  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.tzdata2' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.881  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.permission' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.882  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.neuralnetworks' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.886  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.ipsec' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.892  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.sdkext' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.898  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.wifi' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.901  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.tethering' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.902  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.extservices' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.909  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.os.statsd' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.913  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.media.swcodec' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.924  4630  4630 W Finsky  : [2] STU: Failed to get storage stats for package 'com.google.android.mediaprovider' (1601: Error getting stats: android.content.pm.PackageManager.NameNotFoundException)
+12-26 18:05:17.927  4630  4630 E Finsky  : [2] [Counters] attempted to use a non-positive increment for: 9200
+12-26 18:05:17.927  4630  4630 I Finsky  : [2] App states replicator found 3 unowned apps
+12-26 18:05:17.935  4630  4703 I Finsky  : [316] Completed 0 account content syncs with 0 successful.
+12-26 18:05:17.935  4630  4630 I Finsky  : [2] [ContentSync] Installation state replication succeeded.
+12-26 18:05:17.935  4630  4630 I Finsky  : [2] SCH: jobFinished: 12-1. TimeElapsed: 165ms.
+12-26 18:05:17.935  4630  4630 I Finsky  : [2] WM::SCH: Logging work end for 12-1
+12-26 18:05:17.939  4630  4707 I Finsky  : [320] SCH: Scheduling phonesky job Id: 1-1337, CT: 1798308304007, Constraints: [{ L: 14399997, D: 44434697, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-26 18:05:17.941  4630  4707 I Finsky  : [320] SCH: Scheduling phonesky job Id: 10-4, CT: 1798308303909, Constraints: [{ L: 1200000, D: 86400000, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-26 18:05:17.941  4630  4707 I Finsky  : [320] SCH: Scheduling phonesky job Id: 10-11, CT: 1798308303910, Constraints: [{ L: 600000, D: 86400000, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-26 18:05:17.941  4630  4707 I Finsky  : [320] SCH: Scheduling phonesky job Id: 10-26, CT: 1798308303910, Constraints: [{ L: 600000, D: 86400000, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-26 18:05:17.941  4630  4707 I Finsky  : [320] SCH: Scheduling phonesky job Id: 10-93, CT: 1798308303911, Constraints: [{ L: 300000, D: 86400000, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-26 18:05:17.941  4630  4707 I Finsky  : [320] SCH: Scheduling phonesky job Id: 10-101, CT: 1798308303911, Constraints: [{ L: 60000, D: 86400000, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-26 18:05:17.941  4630  4707 I Finsky  : [320] SCH: Scheduling phonesky job Id: 10-123, CT: 1798308303911, Constraints: [{ L: 600000, D: 86400000, C: CHARGING_NONE, I: IDLE_NONE, N: NET_ANY, B: BATTERY_ANY }]
+12-26 18:05:17.943  4630  4705 I Finsky  : [318] SCH: Scheduling 1 system job(s)
+12-26 18:05:17.943  4630  4705 I Finsky  : [318] SCH: Scheduling system job Id: 9319, L: 45968, D: 44420761, C: false, I: false, N: 1
+12-26 18:05:17.946  4630  4805 I Finsky  : [367] SCH: job service finished with id 9310.
+12-26 18:05:18.512  5047  5047 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 18:05:18.514  5047  5047 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-26 18:05:18.514  5047  5047 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-26 18:05:18.514  5047  5047 I AndroidRuntime: Using default boot image
+12-26 18:05:18.514  5047  5047 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-26 18:05:18.514  5047  5047 I AndroidRuntime: Leaving lock profiling enabled
+12-26 18:05:18.514  5047  5047 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-26 18:05:18.515  5047  5047 W app_process: Could not reserve sentinel fault page
+12-26 18:05:18.512  5047  5047 W app_process: type=1400 audit(0.0:159): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=266 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-26 18:05:18.512  5047  5047 I chatty  : uid=2000(shell) app_process identical 2 lines
+12-26 18:05:18.512  5047  5047 W app_process: type=1400 audit(0.0:162): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=266 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-26 18:05:18.549  5047  5047 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-26 18:05:18.549  5047  5047 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-26 18:05:18.551  5047  5047 W app_process: Unexpected CPU variant for X86 using defaults: x86
+12-26 18:05:18.552  5047  5047 I app_process: The ClassLoaderContext is a special shared library.
+12-26 18:05:18.559  5047  5047 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-26 18:05:18.561  5047  5047 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-26 18:05:18.565  5047  5047 D AndroidRuntime: Shutting down VM
+12-26 18:05:19.208  3657  3692 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.auth.cryptauth.cryptauthservice.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-26 18:05:19.218  1016  1570 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 536)
+12-26 18:05:19.218  1016  1570 W GmsClient: IGmsServiceBroker.getService failed
+12-26 18:05:19.218  1016  1570 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at nut.fj(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at nsz.s(:com.google.android.gms@223616104@22.36.16 (180706-476895098):13)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at ncr.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at zla.hP(:com.google.android.gms@223616104@22.36.16 (180706-476895098):0)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at zla.dispatchMessage(:com.google.android.gms@223616104@22.36.16 (180706-476895098):11)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-26 18:05:19.218  1016  1570 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 18:05:20.408  2050  2050 I katniss_search_KatnissIpcConnection: Will disconnect service connection. .LatencyLoggerService
+12-26 18:05:21.349  4972  4984 I MPEG4Writer: setStartTimestampUs: 143751254
+12-26 18:05:21.351  4972  4972 D MPEG4Writer: reset()
+12-26 18:05:21.351  4972  4972 D MPEG4Writer: Video track stopping. Stop source
+12-26 18:05:21.351  4972  4972 D MPEG4Writer: Video track source stopping
+12-26 18:05:21.351  4972  4972 D MPEG4Writer: Video track source stopped
+12-26 18:05:21.351  4972  4983 V MediaWriter: Track event err/info msg:101, trackId:1, type:1000,val:-1011
+12-26 18:05:21.351  4972  4983 W MPEG4Writer: 0-duration samples found: 1
+12-26 18:05:21.351  4972  4983 I MPEG4Writer: Received total/0-length (1/0) buffers and encoded 1 frames. - Video
+12-26 18:05:21.352  4972  4972 D MPEG4Writer: Video track stopped. Status:0. Stop source
+12-26 18:05:21.352  4972  4972 D MPEG4Writer: Metadata track stopping. Stop source
+12-26 18:05:21.352  4972  4972 D MPEG4Writer: Metadata track source stopping
+12-26 18:05:21.352  4972  4972 D MPEG4Writer: Metadata track source stopped
+12-26 18:05:21.352  4972  4984 V MediaWriter: Track event err/info msg:101, trackId:2, type:1000,val:-1011
+12-26 18:05:21.352  4972  4984 W MPEG4Writer: 0-duration samples found: 1
+12-26 18:05:21.352  4972  4984 I MPEG4Writer: Received total/0-length (1/0) buffers and encoded 1 frames. - Metadata
+12-26 18:05:21.352  4972  4972 D MPEG4Writer: Metadata track stopped. Status:0. Stop source
+12-26 18:05:21.352  4972  4972 D MPEG4Writer: Duration from tracks range is [0, 0] us
+12-26 18:05:21.352  4972  4981 D MPEG4Writer: 0 chunks are written in the last batch
+12-26 18:05:21.352  4972  4972 D MPEG4Writer: WriterThread stopped. Status:0
+12-26 18:05:21.352  4972  4972 I MPEG4Writer: Adjust the moov start time from 143751254 us -> 143751254 us
+12-26 18:05:21.352  4972  4972 I MPEG4Writer: MOOV atom was written to the file
+12-26 18:05:21.352  4972  4972 D MPEG4Writer: release()
+12-26 18:05:21.354  4972  4972 D MPEG4Writer: MP4WtrCtrlHlpLooper stopped
+12-26 18:05:21.354  4972  4972 D MPEG4Writer: Top 5 write durations(microseconds): #1:1 #2:3 #3:14 #4:32 #5:101
+12-26 18:05:21.380  1181  1778 I MediaProvider: Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///sdcard/r.mp4 flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService }
+12-26 18:05:21.380  1181  1181 W com.google.android.providers.media.module: type=1400 audit(0.0:163): avc: denied { read } for comm=4173796E635461736B202331 name="primary" dev="tmpfs" ino=23796 scontext=u:r:mediaprovider_app:s0:c73,c256,c512,c768 tcontext=u:object_r:mnt_pass_through_file:s0 tclass=lnk_file permissive=0 app=com.google.android.providers.media.module
+12-26 18:05:21.390  4972  4972 D ScreenRecord: success
+12-26 18:05:21.390  4972  4972 I BpBinder: onLastStrongRef automatically unlinking death recipients: <uncached descriptor>
+12-26 18:05:21.390  4972  4972 I BpBinder: onLastStrongRef automatically unlinking death recipients: <uncached descriptor>
+12-26 18:05:21.391  4972  4972 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-26 18:05:21.395  1181  1778 W ModernMediaScanner: Failed to visit /sdcard/r.mp4: java.nio.file.AccessDeniedException: /sdcard/r.mp4
+12-26 18:05:21.397  1181  1778 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 6ms, 0 inserts 0 updates 0 deletes
+12-26 18:05:21.399  1181  1778 I MediaProvider: End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///sdcard/r.mp4 flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaService }
+12-26 18:05:21.380  1181  1181 W com.google.android.providers.media.module: type=1400 audit(0.0:164): avc: denied { read } for comm=4173796E635461736B202331 name="primary" dev="tmpfs" ino=23796 scontext=u:r:mediaprovider_app:s0:c73,c256,c512,c768 tcontext=u:object_r:mnt_pass_through_file:s0 tclass=lnk_file permissive=0 app=com.google.android.providers.media.module
+12-26 18:05:21.388  1181  1181 I chatty  : uid=10073(com.google.android.providers.media.module) identical 3 lines
+12-26 18:05:21.388  1181  1181 W com.google.android.providers.media.module: type=1400 audit(0.0:168): avc: denied { read } for comm=4173796E635461736B202331 name="primary" dev="tmpfs" ino=23796 scontext=u:r:mediaprovider_app:s0:c73,c256,c512,c768 tcontext=u:object_r:mnt_pass_through_file:s0 tclass=lnk_file permissive=0 app=com.google.android.providers.media.module
+12-26 18:05:21.513  5067  5067 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 18:05:21.515  5067  5067 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-26 18:05:21.512  5067  5067 W app_process: type=1400 audit(0.0:169): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=266 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+12-26 18:05:21.528  5067  5067 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-26 18:05:21.528  5067  5067 I AndroidRuntime: Using default boot image
+12-26 18:05:21.528  5067  5067 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-26 18:05:21.528  5067  5067 I AndroidRuntime: Leaving lock profiling enabled
+12-26 18:05:21.528  5067  5067 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-26 18:05:21.529  5067  5067 W app_process: Could not reserve sentinel fault page
+12-26 18:05:21.565  5067  5067 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-26 18:05:21.565  5067  5067 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-26 18:05:21.568  5067  5067 W app_process: Unexpected CPU variant for X86 using defaults: x86
+12-26 18:05:21.568  5067  5067 I app_process: The ClassLoaderContext is a special shared library.
+12-26 18:05:21.576  5067  5067 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-26 18:05:21.578  5067  5067 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-26 18:05:21.581  5067  5067 D AndroidRuntime: Shutting down VM
+12-26 18:05:22.097  2426  2426 I chromium: [2426:2426:INFO:metrics_stat_logger.cc(55)] Metrics stat for the past 60 secs : total=6
+12-26 18:05:22.097  2426  2426 I chromium: [metrics_stat_logger] Cloud.Transport.Https.GetTrustedDevices.Out=1
+12-26 18:05:22.097  2426  2426 I chromium: [metrics_stat_logger] Cloud.Transport.Https.GetTrustedDevices.Out.Error=1
+12-26 18:05:22.097  2426  2426 I chromium: [metrics_stat_logger] Cloud.Transport.Https.Register.Out=1
+12-26 18:05:22.097  2426  2426 I chromium: [metrics_stat_logger] Cloud.Transport.Https.Register.Out.Error=1
+12-26 18:05:22.097  2426  2426 I chromium: [metrics_stat_logger] Setup.eureka_info.Local=2
+12-26 18:05:22.097  2426  2426 I chromium: [metrics_stat_logger] Setup.eureka_info.Local.200=2
+12-26 18:05:22.125  2426  2494 I chromium: [2426:2494:INFO:wifi_proximity.cc(177)] Request scan.
+12-26 18:05:22.147  3657  3692 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.languageprofile.service.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-26 18:05:22.157  2050  2103 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 556)
+12-26 18:05:22.157  2050  2103 W GmsClient: IGmsServiceBroker.getService failed
+12-26 18:05:22.157  2050  2103 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-26 18:05:22.157  2050  2103 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-26 18:05:22.157  2050  2103 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-26 18:05:22.157  2050  2103 W GmsClient: 	at qjo.v(PG:14)
+12-26 18:05:22.157  2050  2103 W GmsClient: 	at qhf.run(PG:5)
+12-26 18:05:22.157  2050  2103 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-26 18:05:22.157  2050  2103 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 18:05:22.157  2050  2103 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-26 18:05:22.157  2050  2103 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 18:05:23.247   279   307 I WVCdm   : [cdm_engine.cpp(114):OpenSession] Opening session
+12-26 18:05:23.247   279   307 D WVCdm   : [crypto_session.cpp(714):Open] Opening crypto session: requested_security_level = Default
+12-26 18:05:23.249   279   307 I WVCdm   : [cdm_engine.cpp(148):OpenSession] New session ID: sid4
+12-26 18:05:23.249   279   307 I WVCdm   : [cdm_engine.cpp(871):QueryOemCryptoSessionId] Querying OEMCrypto Session ID: session_id = sid4
+12-26 18:05:23.249   279   307 I WVCdm   : [cdm_engine.cpp(194):CloseSession] Closing session: session_id = sid4
+12-26 18:05:23.250  2426  2515 I cr_ClientAuthCredsWidevine: ensureProvisioned: already provisioned, nothing more to do.
+12-26 18:05:23.250   279   307 I WVCdm   : [cdm_engine.cpp(911):GetProvisioningRequest] Getting provisioning request
+12-26 18:05:23.250   279   307 D WVCdm   : [crypto_session.cpp(714):Open] Opening crypto session: requested_security_level = Default
+12-26 18:05:23.285  2426  2515 D cr_ClientAuthCredsWidevine: [ClientAuthCredsWidevine.java:276] PostRequest:https://www.googleapis.com/certificateprovisioning/v1/devicecertificates/create?key=AIzaSyB-5OLKTx2iU5mko18DfdwK5611JIjbUhE&signedRequest=CugYEgSpa--mGhMIARIPY2FzdC5nb29nbGUuY29tKqgYCgx3aWRldmluZS5jb20SEFFDT-KkTHY7zCyCai1u-aca8BU7je-lL8MlzStxsgepJrrucLheyBZGbY6MsOOom8b0pm3ijjWIlTa01cYo5JCJzGIztzUXPqyuDrL4_SbpNCerN8pmw-xX3o075I5VbjCjeGTRCIataNJrJqCoYDwfi7WOe4lRGyio0zd8lh-w1QjWi2UGM_3t0R-Ted404fN1o2WSrn8RJ1W7s4NCQr96bfnprKW7Oai8FO2Kz14AMT3CZG-Och1-p5VW_x5mUQXZaTc3y0ljGO8qdxesJLqp_HCgCgYvqjmP6HhdI-HCw8eo9l_lX2UUx7LsrlvbOKV2MlhXYhbapAQM_IsxXACMfKb9cKzk94x3qO-fUYG7_-1IVYa5ul8Nz4H75Hhyx-RrSg58tq4xWh7kv9H9p-2YxP7_hE1UA7khdWTqh41Sf6ndvvfUDU2Ezr9LCXqrQsDqFtZNmiDVm5-QoB3U9nVFzcF2WGlwHk8P9gwrWPeDEwJ36efPyTCnqxia-a3hSZpFP_13TTUeknpUJ5Amy2ALGRPWTKHquykLeF1-NA9l319ccBcz1PWLikL83T1V-Q2gTN18_ZtqwOdoa7Vn_Uw8gx5D-DfdzoN4ppU-LbxGxTAAuFuUvMhgU0hpSjldV4l3GdCt1OS3yYyinCJPpZkWiXh__PB_zEl8jmFUgySqsZ0859XjGMWe02mPD576AKXdsn59iYAaViyl9lBx4ILSYTmcsOXmbuZN6ZF1lGOCEPa9BWqpaji1jGCSc2aP0n5k4TsF4TMOyDqIcI1oBLlyFkAhWuAEhIrTsvZ4UR5p-j5uFj2y30W4cDugUrMa5QFd5vn56OiU77bHAt95ufWvy-0B4mAP3gpAvFbPLHwfOIColEk-OdTtoq9par9DUud2l9rYmZBPdqr1FxhYSRxqYg3n17PUJDe6tSzF1QOTb_tz_NngtpgiY4qM8760-xXdviIC-heBwzosEf1UHXjE4NmlDT0NOGBnBLKQkBwiOCpdSsAfLLTiiUr-Hw_t02em3tHq6XSkandQw8EM-qIuIE675iP3K_oWYQsOMpRM7erd9CMGPhfaNagI69-OPnMQSoFdO4aCRdKIQInVeYyETN9yvRG2b-kRnvomplirrKBoT7CNHehYkdngNwaY7XYJLoibJ5ps5jNXd9yrm9nmuDBhfyFxvQjn2Ns3coXYNkS2CJe_lH8m4-xXQ4Qz6bCk0NP3G6ml2EhBZaLGi5bapy6lT775kjffE_IVJhgTqMQ5t_-_08JLf9x1Xcivp-wdA4DNEMEfkf4KlPfJv2iuiuIsO07ndNbLhxub-SFjAPWzDNkBrwQ5xwGJbSoTjkB9hrAMGm_JSZjVqzAWxKFEW0soEj8QWzd_F8HTEeoSFX6SxS8mCxQh4Am4CajonuE4bIIi-uqmgsjLLQd0HXds30KYFo8e2Ks0W0NtdMFB0KDq-3af7G0q13NZqQIcMVbXBXSEP0UUhGkWBi_BfD9QtHdFlrlnaVcJLujD7LEvKY0kJijm6GwJkcPtevD7fB0DQkhX3bIeEJST5bxid2mU42cSeLVAkiIkRL_7OVnPNVr5C07AUPXMyOKQIJq8mSzqSzji7iCuW5hixuuGVki4oWYVjxLl4EIB-fKaGZrsFjHs3wyhPmPNFGaRBfT8xQdoDHJkSxkSOdyn_NUplBijw_SNT8darI24ra9qjBPxBxINTCpQaPqlS9lO6cDu7bNR3mDVCpm8fjWQ1AGnf81K185TAY_80p63OC5qC0GCo-YzXc5BhQCSgo5VG4sWgm5R6w5vrwhANMgLFjK-wAA9cpuazjI8iC1ytnUGef31Z9LDt6EIkmEyDhQkjW9LUvyaZwbSs8drwldU2slUienBdbcK5Fa2xloFZp2JFoKblPbEUZTqy8mo8YQkgXucBQ1r6Zs9-Kx6e4EPBZNSQXVGdgFx-_twrSrrVYA_5MiS1QSjFxfOXoOqJr62AOrvGweJMkh3gWBp4xvrmCHWUw4QCHECZGj0m4QCYfQIre71iB-pk5rMj3YNpStZ5gtcN8vyGWRJrKrHYYCMY81Czr-x20g6235w4UZi1lP4NAQ0PkRtCPK-9gckUxZccV-XnlN8ZzzXzP1y17DfqLcjHakcKDgrQpi73kgd292SACuivYwXYvWyg8BZ2_A7Ln4szlYRV2lvQrqrQ-fgz7Spx4x95kjqlmLTVFyuK4fswzLD_EN8MDE2HvwiDDmymWZ8BHrENEdO_GhmE6ZgktHa5aXx0Fpix3WikUkEPcEsB7-JB36Rgto2RVGYXhAZqU6902AOHqyKi3juApth3ig8cWLbJwIzgO4dnQxBDFBj2iQ8xyBLztnx7kTcWg-t5DhUmsgaqpYkXDQRUIZ8HXPFjzZMHa0MPgg_-NOtl1mJkBuQTsJPe-HCDVFhAQd2RFM1xy8gpgfUoNLnZvk-vaLnZmmUruF2PiJq_f_RciJuVG1XLzxcIzRoYS69qLHprFYNXi3BQB1j5-qZ9LH74l_8hScsseb8MTkDIfotE3xF1s_1tMF-FZ04VQ757vMEBpCsu5mIreh_mZnK8jrQofjdSQlz5RCzEhY_4IQrAVAKKxniBRluwt2JIIDnB4ScP55eCc578feLsNUQiiqVUbNmp7SYFHj4to3pBe0McFvTQzLcG1J5t4ta6ulgN88FQ92e3E-3Km6mwGRtMY5F81DqCAk--yaXAs9Q3759oqInDCsOg4ysXd-7D8VHiRCT86P55eObcHXdDX3qPZUsD0Pw0QRBcGmOIP6iTIn7FOCPEzG2COgzYDvLknDJTgFEn1BT-YiYBkm76Db8Adqo3o4T4KIFnG3Vud0VqdWfEbLtYUp5NUGw7nTFbTq-K6iU_LGhlETI48knLDukR8g613u2WBWhpCwsI2eMqbmwuzHn7liWVnkH16FABUX4MaWAB7PU3Ph0QDIznHNgBxsTFeSDga88sXjTn4q_WCOkclTU25jplC9TV6GUpPO4RfEZlUDeMbetmGvceOL8C38Me0DsA85lhq_0lLflkoqoBfMihaA38WET9lCt2cIxMqduHcAAvL3a_UPwGjLCBlgM53BvkIb4fmQh_3cZUuuLxw5-OeUk9xR5mSovhv3WzdxboAv9dIg3Y2Gg18oaVxYt6pbKaGGBNmO9A9ayxlqpWC2yoWVf4o4oXl9KBXM-iHNove9dF_vLa2jxXC32Bv9uE9ic3qeRmnTKAW7UuxHGZ9KYUmWMbc3N2hgDOiccp9oPDsbrxXuZz5lXDsEJU4Yp6tEx6eIIH_YqtdGrwd0Ng7Q_voTCfoe0hGX-krpZGpHyTIc5_5LB4JBG8717LPHmchVySAcm68Y8BwpG36HmNDaQUtj9wId9oJk7mZ-KQbjshGsa6fHuU3SwK9wpy0Wo89YCDsWXs7rpaYJHzUjCX6mNth88YUxja5RxGIXqthNYM7GnoVLl1O8YUo2BEKSxC73f84QBQ1k96m77DSXF3Bd2skAQ7BR4zk9gXqlrXROiVACpxonE5rpdLS9rL2qU8gY-v8PMs4SDcZ-yBq8tbHI3tZdGa9Ycmrq8c7d4HYUzOdiCEYwFs6HAL3jGUk3mAzqBAAYpx72K7kCADHnd1lQVjDjZ1Voaq-1fyUTaMON_1_w4USsY5dXcqowU6Q_NAeqDhvkjs1YxYGMoTpg9cLDgC8rIeKqpGLoSe6JedQPDsCmiG0upGPhXXBy8OhSRG_c2hFbTHv1aOPVGc3ZwF7woaxgyzhstIhDMJPDOvl4mQe1n20N5FSaiKoACJ9
+12-26 18:05:23.348  2426  2515 E cr_ClientAuthCredsWidevine: Server returned HTTP error code 401
+12-26 18:05:23.348  2426  2515 E cr_ClientAuthCredsWidevine: attemptCredsProvisioning. Received null response.
+12-26 18:05:23.348  2426  2515 I cr_ClientAuthCredsProvisioning: ClientAuthCredsProvisioning. Next attempt(secs): 60
+12-26 18:05:24.239  3657  3692 I ChimeraSrvcProxy: NullBinder for com.google.android.gms.auth.cryptauth.cryptauthservice.START triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-26 18:05:24.249  1016  1570 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 536)
+12-26 18:05:24.249  1016  1570 W GmsClient: IGmsServiceBroker.getService failed
+12-26 18:05:24.249  1016  1570 W GmsClient: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at android.os.BinderProxy.transactNative(Native Method)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at nut.fj(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at nsz.s(:com.google.android.gms@223616104@22.36.16 (180706-476895098):13)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at ncr.run(:com.google.android.gms@223616104@22.36.16 (180706-476895098):5)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at android.os.Handler.handleCallback(Handler.java:938)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at zla.hP(:com.google.android.gms@223616104@22.36.16 (180706-476895098):0)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at zla.dispatchMessage(:com.google.android.gms@223616104@22.36.16 (180706-476895098):11)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at android.os.Looper.loop(Looper.java:223)
+12-26 18:05:24.249  1016  1570 W GmsClient: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 18:05:25.240   282   324 D goldfish-address-space: claimShared: Ask to claim region [0x3fb75f000 0x3fbf48000]
+12-26 18:05:25.249   159   159 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device manifest.
+12-26 18:05:25.249  5083  5083 I Gralloc4: mapper 4.x is not supported
+12-26 18:05:25.255  5083  5083 D HostConnection: createUnique: call
+12-26 18:05:25.255  5083  5083 D HostConnection: HostConnection::get() New Host Connection established 0xefb00860, tid 5083
+12-26 18:05:25.256  5083  5083 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-26 18:05:25.256  5083  5083 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f7ffe000 size 0x2000
+12-26 18:05:25.267  5083  5083 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
