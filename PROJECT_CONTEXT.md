@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 26 Dec (142) — (1) **Reload on the TV guide page turns and ends on a tick** like the playlists' Refresh (owner: "why not here?"; `rememberReload`,
+  `ReloadMark` for both; `TvState.epgLoading` says a guide is downloading; an error from before is cleared when Reload is pressed). (2) **Edit's icon** is
+  a pencil over a square, on playlists and on the guide's Edit link (his pick 2 of 4: the outline pencil of 141 was not nice). (3) **Reset order asks for the
+  PIN** once one is set (it brings hidden groups back); with none, a second OK as before. Not yet seen on the TV.
 - 26 Dec (141) — (1) M3U / Xtream / guide address pages: **Save & load is green only under the remote** (owner: two green things at once), still wider
   than Clear and Cancel (his choice: saving matters most). (2) **Refresh says it is working:** its arrows turn (one whole turn at least) until the list is
   in, then a tick for a second and a half; on a failure they just stop, the reason in red below. (3) **Edit is a pencil the size of Refresh**, not a word

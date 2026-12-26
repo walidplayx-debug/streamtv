@@ -888,13 +888,15 @@ private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVect
         "TV guide" -> fill("M3 4h18v3H3zM3 9h8v11H3zM13 9h8v11h-8z")
         "Sleep timer" -> fill("M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zM12 20a8 8 0 1 1 0-16a8 8 0 0 1 0 16zM12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z", evenOdd = true)
         "Parental control" -> fill("M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9zM12 17a2 2 0 1 1 0-4a2 2 0 0 1 0 4z", evenOdd = true)
-        // The TV guide page's buttons: a pencil and a bin.
-        "Edit link" -> { line("M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z", 2f); line("M13.5 7l3.5 3.5", 2f) }
+        // Edit, on a playlist and on the TV guide page: a pencil over a square (owner's pick 2 of 4, 26 Dec); and a bin.
+        "Edit", "Edit link" -> {
+            line("M12.5 4.5H7a3 3 0 0 0-3 3V17a3 3 0 0 0 3 3h9.5a3 3 0 0 0 3-3v-5.5", 2f)
+            fill("M9 15.2l0.7-3.4L17.9 3.6a1.5 1.5 0 0 1 2.1 0l0.6 0.6a1.5 1.5 0 0 1 0 2.1L12.4 14.5z")
+        }
         "Remove" -> { line("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", 2f); line("M10 11v5M14 11v5", 2f) }
         // Parental control's squares: an eye crossed out, and a list.
         "Hidden" -> line("M2.5 12s3.6-6.2 9.5-6.2 9.5 6.2 9.5 6.2-3.6 6.2-9.5 6.2S2.5 12 2.5 12zM12 9.300a2.700 2.700 0 1 0 0 5.400a2.700 2.700 0 0 0 0-5.400zM4.5 3.800l15 16.400", 2f)
         "Sections" -> line("M4 6h16M4 12h16M4 18h10", 2.4f)
-        "Edit" -> line("M4.5 19.5l1 -4.3L16.2 4.5a1.8 1.8 0 0 1 2.6 0l0.7 0.7a1.8 1.8 0 0 1 0 2.6L8.8 18.5zM14 6.7l3.3 3.3", 2.1f)
         "Backgrounds" -> fill("M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3L14.5 12l4.5 6H5z", evenOdd = true)
         "About" -> fill("M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zM13 17h-2v-6h2zM13 9h-2V7h2z", evenOdd = true)
         else -> fill("M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 0 0 0-6.8z", evenOdd = true)
@@ -907,11 +909,11 @@ private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVect
  * same strip as "Group channels by" (his choice), only the focused one filled, in green.
  */
 @Composable
-private fun ButtonFrame(vararg buttons: Pair<String, () -> Unit>, explain: (String) -> Modifier = { Modifier }) {
+private fun ButtonFrame(vararg buttons: Pair<String, () -> Unit>, reload: Reload? = null, explain: (String) -> Modifier = { Modifier }) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(White.copy(alpha = .07f)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((text, onClick) in buttons) key(text) {
             var focused by remember { mutableStateOf(false) }
-            val (pressed, press) = rememberPress(onClick)
+            val (pressed, press) = rememberPress { if (text != "Reload" || reload == null || reload.start()) onClick() }
             Row(
                 explain(text).weight(1f).height(SettingHeight).clip(RoundedCornerShape(14.dp))
                     .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(Color.Transparent))
@@ -919,7 +921,7 @@ private fun ButtonFrame(vararg buttons: Pair<String, () -> Unit>, explain: (Stri
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
             ) {
                 val ink = if (focused) OnFocus else White.copy(alpha = .7f)
-                if (text == "Reload") SyncMark(ink)
+                if (text == "Reload" && reload != null) ReloadMark(reload, ink)
                 else Image(rememberVectorPainter(remember(text) { tabIcon(text) }), contentDescription = null, modifier = Modifier.size(18.dp),
                     colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(ink))
                 Spacer(Modifier.width(8.dp))
@@ -3790,7 +3792,9 @@ private fun SettingsContent(
                         WhiteButton(if (resetArmed) "Press OK again to reset" else "Reset order", Modifier.explains("Puts back the groups you moved or hid.")
                             .focusProperties { canFocus = groupFocused || resetFocused }
                             .onFocusChanged { resetFocused = it.isFocused; if (!it.isFocused) resetArmed = false }, quiet = true) {
-                            if (resetArmed) { resetArmed = false; model.resetSections() } else resetArmed = true
+                            // It also brings back hidden groups, so once a PIN is set it asks for it (owner, 26 Dec).
+                            if (state.pinSet) model.protect { model.resetSections() }
+                            else if (resetArmed) { resetArmed = false; model.resetSections() } else resetArmed = true
                         }
                         }
                     }
@@ -3808,7 +3812,8 @@ private fun SettingsContent(
                     Spacer(Modifier.height(14.dp))
                     if (state.epgUrl.isBlank()) ButtonFrame("Edit link" to { onEntry("epg") }, explain = explain)
                     // Remove: off until an address is set again; the playlist's own guide does not come back by itself.
-                    else ButtonFrame("Edit link" to { onEntry("epg") }, "Reload" to { model.loadEpg() }, "Remove" to { model.removeEpg() }, explain = explain)
+                    else ButtonFrame("Edit link" to { onEntry("epg") }, "Reload" to { model.loadEpg() }, "Remove" to { model.removeEpg() },
+                        reload = rememberReload(state.epgLoading, state.error != null), explain = explain)
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 16.sp, modifier = Modifier.padding(top = 14.dp)) }
                     Text("${state.programs.size} ${t("programmes loaded")}", color = Muted, fontSize = 17.sp, modifier = Modifier.padding(top = 16.dp))
                     CardRow("Arabic TV guide", Modifier.padding(top = 14.dp).explains("Arab channels take their programmes from an Arabic guide."), on = state.arabicGuide) { model.setArabicGuide(!state.arabicGuide) }
@@ -4090,29 +4095,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
     var editFocused by remember { mutableStateOf(false) }
     var reloadFocused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onOpen)
-    // Refresh pressed (owner, 26 Dec: nothing said it had worked): the arrows turn, one whole turn at least, until the list is
-    // in, then a tick for a moment; if it failed, the arrows only stop (the reason shows under the lists).
-    var asked by remember { mutableIntStateOf(0) }
-    var turning by remember { mutableStateOf(false) }
-    var ticked by remember { mutableStateOf(false) }
-    val turn = remember { Animatable(0f) }
-    val tick = remember { Animatable(0f) }
-    val stillReloading by rememberUpdatedState(reloading)
-    val hasFailed by rememberUpdatedState(failed)
-    LaunchedEffect(asked) {
-        if (asked == 0) return@LaunchedEffect
-        ticked = false
-        turning = true
-        do { turn.snapTo(0f); turn.animateTo(360f, tween(800, easing = LinearEasing)) } while (stillReloading)
-        turn.snapTo(0f)
-        turning = false
-        if (hasFailed) return@LaunchedEffect
-        tick.snapTo(0f)
-        ticked = true
-        tick.animateTo(1f, tween(250))
-        delay(1500)
-        ticked = false
-    }
+    val reload = rememberReload(reloading, failed)
     // Edit sits inside the playlist's own row, a small button at its end (owner, 12 Dec: outside it, it read as stray text).
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(SettingHeight).clip(RoundedCornerShape(14.dp))
         .background(White.copy(alpha = if (active) .12f else .07f)), verticalAlignment = Alignment.CenterVertically) {
@@ -4136,16 +4119,10 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             Box(
                 reloadModifier.padding(5.dp).fillMaxHeight().width(40.dp).clip(RoundedCornerShape(10.dp))
                     .background(if (reloadFocused) ActivePalette.current.lit else Color.Transparent)
-                    .onFocusChanged { reloadFocused = it.isFocused }.clickable { if (!turning && !reloading) { asked++; onReload() } },
+                    .onFocusChanged { reloadFocused = it.isFocused }.clickable { if (reload.start()) onReload() },
                 contentAlignment = Alignment.Center
             ) {
-                val ink = if (reloadFocused) OnFocus else White
-                if (ticked) Canvas(Modifier.size(20.dp)) {
-                    clipRect(right = size.width * tick.value) {
-                        drawPath(Path().apply { moveTo(size.width * .16f, size.height * .54f); lineTo(size.width * .4f, size.height * .78f); lineTo(size.width * .86f, size.height * .26f) },
-                            ink, style = Stroke(size.width * .13f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                    }
-                } else Box(Modifier.graphicsLayer { rotationZ = turn.value }) { SyncMark(ink) }
+                ReloadMark(reload, if (reloadFocused) OnFocus else White)
             }
         }
         Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = .18f)))
@@ -4187,6 +4164,53 @@ private fun PinChanged() {
         Spacer(Modifier.height(16.dp))
         Text(t("PIN changed"), color = White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
     }
+}
+
+/** A refresh button at work, see [rememberReload]. */
+private class Reload {
+    var asked by mutableIntStateOf(0)
+    var busy by mutableStateOf(false)
+    var ticked by mutableStateOf(false)
+    val turn = Animatable(0f)
+    val tick = Animatable(0f)
+    /** Pressed: true when it may start, false while one is still running. */
+    fun start(): Boolean { if (busy) return false; busy = true; asked++; return true }
+}
+
+/**
+ * Refresh pressed (owner, 26 Dec: nothing said it had worked): its arrows turn, one whole turn at least, for as long as it is
+ * [running], then a tick for a moment; if it [failed] they only stop (the page gives the reason in red). Playlists, TV guide.
+ */
+@Composable
+private fun rememberReload(running: Boolean, failed: Boolean): Reload {
+    val reload = remember { Reload() }
+    val stillRunning by rememberUpdatedState(running)
+    val hasFailed by rememberUpdatedState(failed)
+    LaunchedEffect(reload.asked) {
+        if (reload.asked == 0) return@LaunchedEffect
+        reload.ticked = false
+        do { reload.turn.snapTo(0f); reload.turn.animateTo(360f, tween(800, easing = LinearEasing)) } while (stillRunning)
+        reload.turn.snapTo(0f)
+        reload.busy = false
+        if (hasFailed) return@LaunchedEffect
+        reload.tick.snapTo(0f)
+        reload.ticked = true
+        reload.tick.animateTo(1f, tween(250))
+        delay(1500)
+        reload.ticked = false
+    }
+    return reload
+}
+
+/** [rememberReload]'s mark: the round arrows, turning while it works, then the tick. */
+@Composable
+private fun ReloadMark(reload: Reload, ink: Color) {
+    if (reload.ticked) Canvas(Modifier.size(20.dp)) {
+        clipRect(right = size.width * reload.tick.value) {
+            drawPath(Path().apply { moveTo(size.width * .16f, size.height * .54f); lineTo(size.width * .4f, size.height * .78f); lineTo(size.width * .86f, size.height * .26f) },
+                ink, style = Stroke(size.width * .13f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+    } else Box(Modifier.graphicsLayer { rotationZ = reload.turn.value }) { SyncMark(ink) }
 }
 
 /** Refresh: two round arrows chasing each other (owner, 19 Dec). */

@@ -73,6 +73,8 @@ data class TvState(
     val selected: Channel? = null, val loading: Boolean = false, val error: String? = null,
     /** The name of a playlist file being imported, shown with "Loading…" until it is in the list. */
     val importing: String? = null,
+    /** The TV guide is being downloaded. */
+    val epgLoading: Boolean = false,
     /** Channels of that file already imported, so the list can show the count while it loads. */
     val imported: Int = 0,
     /** At start, while the films and series of the cached playlist are still being read after its live channels. */
@@ -839,7 +841,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadEpg(silent: Boolean = false, arabicOnly: Boolean = false) {
         val url = _state.value.epgUrl
         epgJob?.cancel()
-        epgJob = viewModelScope.launch {
+        // An error from before would read as this one failing.
+        _state.update { it.copy(epgLoading = true, error = if (silent) it.error else null) }
+        val job = viewModelScope.launch {
             // Only programmes of this playlist's channels (matched by id or by name, as the player does).
             val channels = _state.value.channels
             val ids = HashSet<String>(channels.size * 2)
@@ -869,6 +873,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (!silent) _state.value = _state.value.copy(error = e.message ?: "Unable to load EPG")
             }
         }
+        epgJob = job
+        // Finished, failed or stopped alike; not when a newer download has taken its place.
+        job.invokeOnCompletion { if (epgJob === job) _state.update { it.copy(epgLoading = false) } }
     }
     private suspend fun showGuides(channels: List<Channel>) {
         val own = ownPrograms
