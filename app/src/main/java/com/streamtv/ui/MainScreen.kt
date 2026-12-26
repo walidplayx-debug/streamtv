@@ -4033,7 +4033,7 @@ internal fun CardRow(title: String, modifier: Modifier = Modifier, value: String
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (chosen != null) { RadioMark(chosen, ink = if (focused) OnFocus else null); Spacer(Modifier.width(12.dp)) }
+        if (chosen != null) { ChoiceMark(chosen, focused); Spacer(Modifier.width(12.dp)) }
         Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 17.sp,
             fontWeight = if (chosen == true) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (value.isNotBlank()) {
@@ -4076,7 +4076,7 @@ private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier
         Spacer(Modifier.width(12.dp))
         Text(t(Backdrops.names[which]), Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 17.sp,
             fontWeight = if (kept) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        RadioMark(kept, ink = if (focused) OnFocus else null, size = 14.dp)
+        ChoiceMark(kept, focused, size = 22.dp)
     }
 }
 
@@ -4097,7 +4097,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             verticalAlignment = Alignment.CenterVertically
         ) {
             // The playing list: the same chosen ring as every other choice in the app; the others an empty ring (owner, 19 Dec).
-            RadioMark(active, Modifier.padding(end = 10.dp), ink = if (focused) OnFocus else null)
+            ChoiceMark(active, focused, Modifier.padding(end = 12.dp))
             // As much of the name as there is room for, then "…" (owner, 19 Dec); the counts keep their place.
             Text(entry.name, Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // The playing list's channel counts, at the far end of the row.
@@ -4198,7 +4198,44 @@ private fun ActionRow(label: String, hint: String?, modifier: Modifier = Modifie
 }
 
 /**
- * The mark of a choice, everywhere one of several is picked: a ring, filled with a dot when chosen
+ * Settings' mark of a choice (owner, 26 Dec, from a checkbox animation he sent, made round): an empty ring; chosen, a green
+ * disc with a white tick, on the green focus a white disc with a green tick. When the choice changes the ring closes in while
+ * the disc grows from its middle, the disc opens out, and the tick runs in from both its ends; let go, the same backwards.
+ */
+@Composable
+private fun ChoiceMark(chosen: Boolean, focused: Boolean, modifier: Modifier = Modifier, size: Dp = 24.dp) {
+    val on = animateFloatAsState(if (chosen) 1f else 0f, tween(330, easing = LinearEasing), label = "choice")
+    val disc = if (focused) OnFocus else ActivePalette.current.number
+    val ink = if (focused) ActivePalette.current.lit else Color.White
+    val ring = (if (focused) OnFocus else White).copy(alpha = .7f)
+    val part = remember { Path() }
+    val measure = remember { androidx.compose.ui.graphics.PathMeasure() }
+    Canvas(modifier.size(size)) {
+        fun step(from: Float, to: Float) = ((on.value - from) / (to - from)).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+        val close = step(0f, .36f)
+        val open = step(.36f, .62f)
+        val tick = step(.62f, 1f)
+        val radius = this.size.minDimension / 2f
+        val line = radius * .16f
+        if (close < 1f) drawCircle(ring, (radius - line / 2f) * (1f - .33f * close), style = Stroke(line))
+        if (close > 0f) drawCircle(disc, radius * (.66f * close + .34f * open))
+        if (tick > 0f) {
+            val whole = Path().apply {
+                moveTo(center.x - radius * .44f, center.y + radius * .04f)
+                lineTo(center.x - radius * .14f, center.y + radius * .34f)
+                lineTo(center.x + radius * .46f, center.y - radius * .31f)
+            }
+            measure.setPath(whole, false)
+            part.reset()
+            measure.getSegment(0f, measure.length * tick / 2f, part, true)
+            measure.getSegment(measure.length * (1f - tick / 2f), measure.length, part, true)
+            drawPath(if (tick < 1f) part else whole, ink, style = Stroke(radius * .22f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+    }
+}
+
+/**
+ * The mark of a choice in the player's and the cards' menus: a ring, filled with a dot when chosen
  * (in the focus colour), empty otherwise. [ink] replaces the colours on a focused row.
  */
 @Composable
@@ -4447,7 +4484,7 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
             .padding(horizontal = if (compact) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioMark(chosen, ink = if (focused) OnFocus else null, size = 16.dp)
+        ChoiceMark(chosen, focused, size = if (compact) 20.dp else 24.dp)
         Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
         Text(label, Modifier.weight(1f), color = if (focused) OnFocus else if (chosen) White else White.copy(alpha = .7f), fontSize = if (compact) 15.sp else 17.sp,
             fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,

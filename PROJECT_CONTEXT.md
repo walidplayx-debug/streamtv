@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 26 Dec (139) — **Settings' mark of a choice is a round tick** (owner, after nine pictures and videos; from a checkbox GIF he sent, "the last one, but
+  round"): languages, backgrounds, playlists and Group channels by use `ChoiceMark` (empty ring; green disc with a white tick, white with a green
+  tick under the focus; a third of a second when the choice changes). The player's and cards' menus keep `RadioMark`. Not yet seen on the TV.
+  760's slide after Settings: no complaint so far.
 - 25 Dec (138) — **After Settings the next page slides out too** (owner, on 759: "a slight lag closing Settings and opening another tab", his idea,
   a video in chat): channels, posters or search results come out from behind the panel in 0.24 s once they are built (`LocalArrival`, `slidesOut`),
   and Settings goes back in 0.16 s, not 0.2. Only after Settings. Not yet seen on the TV: if the slide stutters while logos load, drop it
