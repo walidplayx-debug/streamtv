@@ -591,7 +591,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
 
     if (state.ready && state.playlistUrl.isBlank() && state.channels.isEmpty()) {
         WelcomeScreen(
-            loading = state.loading, error = state.error,
+            loading = state.loading, name = state.importing, error = state.error,
             onAdd = { entry = "playlist" },
             onXtream = { entry = "xtream" },
             onImport = model::importPlaylist,
@@ -2437,7 +2437,7 @@ private fun PosterCard(
 /** First screen of a fresh install: the wordmark and the three ways to add a playlist. */
 @Composable
 private fun WelcomeScreen(
-    loading: Boolean, error: String?, onAdd: () -> Unit, onXtream: () -> Unit,
+    loading: Boolean, name: String?, error: String?, onAdd: () -> Unit, onXtream: () -> Unit,
     onImport: (Uri) -> Unit, onError: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -2446,17 +2446,26 @@ private fun WelcomeScreen(
         if (uri != null) onImport(uri)
     }
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        repeat(20) {
+    // Again when a playlist failed and the cards are back.
+    LaunchedEffect(loading) {
+        if (!loading) repeat(20) {
             if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect
             withFrameNanos { }
         }
     }
-    Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ActivePalette.current.welcomeTop, Ink))),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.fillMaxSize().drawBehind { Backdrops.drawOpening(this) }, contentAlignment = Alignment.Center) {
+        // While the first playlist loads, the opening's look with its name (owner, 26 Dec): the cards stayed there, dead, over a small "Loading…".
+        if (loading) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val fill = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { fill.animateTo(.9f, tween(12000, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
+            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(66.dp))
+            Spacer(Modifier.height(24.dp))
+            LoadingLine(fill)
+            Spacer(Modifier.height(24.dp))
+            if (name != null) Text(name, Modifier.padding(horizontal = 48.dp), color = White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(6.dp))
+            Text(t("Loading…"), color = Muted, fontSize = 15.sp)
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(66.dp))
             Spacer(Modifier.height(26.dp))
             Text(t("Welcome"), color = White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
@@ -2465,26 +2474,19 @@ private fun WelcomeScreen(
                 color = Muted, fontSize = 17.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(30.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                WelcomeCard("M3U link", "Paste the address of an M3U or M3U8 playlist", Modifier.focusRequester(first)) { if (!loading) onAdd() }
-                WelcomeCard("Xtream login", "Sign in with a server, username and password") { if (!loading) onXtream() }
+                WelcomeCard("M3U link", "Paste the address of an M3U or M3U8 playlist", Modifier.focusRequester(first)) { onAdd() }
+                WelcomeCard("Xtream login", "Sign in with a server, username and password") { onXtream() }
                 WelcomeCard("Import file", "Pick an M3U file stored on this TV") {
-                    if (!loading) {
-                        try {
-                            filePicker.launch(PlaylistFileTypes)
-                        } catch (_: ActivityNotFoundException) {
-                            onError("No file picker is available on this TV. Use M3U link or Xtream login instead.")
-                        }
+                    try {
+                        filePicker.launch(PlaylistFileTypes)
+                    } catch (_: ActivityNotFoundException) {
+                        onError("No file picker is available on this TV. Use M3U link or Xtream login instead.")
                     }
                 }
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                when {
-                    loading -> t("Loading…")
-                    error != null -> t(error)
-                    else -> " "
-                },
-                color = if (loading) Muted else Color(0xFFFF8B7B), fontSize = 16.sp, textAlign = TextAlign.Center, maxLines = 2
+                if (error != null) t(error) else " ", color = Color(0xFFFF8B7B), fontSize = 16.sp, textAlign = TextAlign.Center, maxLines = 2
             )
         }
     }
@@ -4016,7 +4018,7 @@ private val SettingHeight = 48.dp
 
 /**
  * One row of a Settings card in Gemini's spirit (owner, 9 Dec): full width, soft rounded corners, a light fill, the name on
- * the start side and its value on the end side; with [chosen] set, a ring before the name says which of several is kept;
+ * the start side and its value on the end side; with [chosen] set, a mark at the end says which of several is kept (owner, 26 Dec: before the name it left the end empty);
  * with [on] set, a switch at the end says whether it is on (owner, 24 Dec: the ring is only for one of several).
  * No growing on focus (rows that change size while the page scrolls stutter). Without [onClick] the row only takes focus.
  */
@@ -4033,13 +4035,13 @@ internal fun CardRow(title: String, modifier: Modifier = Modifier, value: String
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (chosen != null) { ChoiceMark(chosen, focused); Spacer(Modifier.width(12.dp)) }
         Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 17.sp,
             fontWeight = if (chosen == true) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (value.isNotBlank()) {
             Spacer(Modifier.width(12.dp))
             Text(value, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (chosen != null) { Spacer(Modifier.width(12.dp)); ChoiceMark(chosen, focused) }
         if (on != null) { Spacer(Modifier.width(12.dp)); SwitchMark(on, focused) }
     }
 }
@@ -4771,6 +4773,20 @@ private fun WhiteButton(text: String, modifier: Modifier = Modifier, bright: Boo
 }
 
 
+/** The thin mint line that fills under the wordmark while something loads. */
+@Composable
+private fun LoadingLine(fill: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>) {
+    val ink = ActivePalette.current.number
+    // Read in the draw phase only, so nothing else is rebuilt while it fills; it starts where reading starts.
+    Canvas(Modifier.width(136.dp).height(3.dp)) {
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        val y = size.height / 2f
+        val reach = size.width * fill.value
+        drawLine(Color.White.copy(alpha = .12f), Offset(0f, y), Offset(size.width, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
+        if (reach > 0f) drawLine(ink, Offset(if (rtl) size.width else 0f, y), Offset(if (rtl) size.width - reach else reach, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}
+
 /**
  * Covers the first moments after the app opens with the wordmark, until the saved list is back:
  * no empty "no channels" page flashing by. Gone for good once it fades out.
@@ -4791,20 +4807,12 @@ fun StartCover(state: TvState) {
     }
     Hints.paused = !done
     AnimatedVisibility(visible = !done, enter = fadeIn(tween(0)), exit = fadeOut(tween(420))) {
-        // Always the darker grey (owner, 8 Dec): the backdrop chosen for the pages does not reach the opening.
+        // Always near black (owner, 26 Dec: the grey was ugly): the backdrop chosen for the pages does not reach the opening.
         Box(Modifier.fillMaxSize().drawBehind { Backdrops.drawOpening(this) }, contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(66.dp))
                 Spacer(Modifier.height(24.dp))
-                val ink = ActivePalette.current.number
-                // Read in the draw phase only, so nothing else is rebuilt while it fills; it starts where reading starts.
-                Canvas(Modifier.width(136.dp).height(3.dp)) {
-                    val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
-                    val y = size.height / 2f
-                    val reach = size.width * fill.value
-                    drawLine(Color.White.copy(alpha = .12f), Offset(0f, y), Offset(size.width, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
-                    if (reach > 0f) drawLine(ink, Offset(if (rtl) size.width else 0f, y), Offset(if (rtl) size.width - reach else reach, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
-                }
+                LoadingLine(fill)
             }
         }
     }

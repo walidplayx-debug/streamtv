@@ -141,7 +141,7 @@ object Backdrops {
     ))
 
     /** The opening screen's own backdrop: always the grey, darker (owner, 8 Dec), whatever is chosen for the pages. */
-    fun drawOpening(scope: DrawScope) = with(scope) { lit(Color(0xFF3A3A3D), Color(0xFF262629), Color(0xFF141416)) }
+    fun drawOpening(scope: DrawScope) = with(scope) { drawRect(Brush.verticalGradient(listOf(ActivePalette.current.welcomeTop, ActivePalette.current.ink))) }
 
     fun draw(scope: DrawScope, which: Int) = with(scope) {
         when (which) {

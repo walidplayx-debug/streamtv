@@ -1167,7 +1167,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadPlaylist(urlOverride: String? = null, openLive: Boolean = false, quiet: Boolean = false, adding: PlaylistEntry? = null, refresh: Boolean = false, liveOnly: Boolean = false) {
         val url = (urlOverride ?: _state.value.playlistUrl).trim()
         startPlaylistJob {
-            if (!quiet) _state.value = _state.value.copy(loading = true, error = null)
+            // A playlist being added shows by its own name while it loads, as an imported file does.
+            if (!quiet) _state.value = _state.value.copy(loading = true, error = null, importing = adding?.name, imported = 0)
             // An imported file is read again from the app's copy (it is the active playlist after a restart too).
             runCatching { readChannels(url).also { require(adding == null || it.isNotEmpty()) } }.onSuccess { first ->
                 if (adding != null) {
@@ -1192,7 +1193,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     val moved = if (again) linksMoved(channels) else emptyMap()
                     _state.value = _state.value.following(channels, moved)
-                    _state.value = _state.value.copy(loading = false, selected = if (keep) _state.value.selected else channels.firstOrNull())
+                    _state.value = _state.value.copy(loading = false, importing = null, selected = if (keep) _state.value.selected else channels.firstOrNull())
                     keepMoved(moved)
                     if (openLive) _state.value = _state.value.copy(tab = "Live TV", searchQuery = "")
                 }
@@ -1216,7 +1217,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 val message = if (adding != null) "This playlist does not work, so it was not added" else e.message ?: "Unable to load playlist"
-                if (!quiet) _state.value = _state.value.copy(loading = false, error = message)
+                if (!quiet) _state.value = _state.value.copy(loading = false, importing = null, error = message)
             }
         }
     }

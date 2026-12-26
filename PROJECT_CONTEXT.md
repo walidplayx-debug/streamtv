@@ -38,7 +38,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
 - **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
 - **Background (7 Dec):** grey lit from the middle by default; Settings › Backgrounds (kept, 8 Dec) offers 8 drawn backdrops (no photos), `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
 - **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, as tall as the tiles since 8 Dec (14); side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, in its `TabColours` colour (green, blue, pink, white, grey) only while the focus is on the tabs; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
-- **Opening screen (`StartCover`):** the still wordmark with 3 mint dots lighting one after another while loading. No decorative movement (animations stuttered on the TV).
+- **Opening screen (`StartCover`):** the still wordmark on near black, a thin mint line filling under it while loading (`LoadingLine`). No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
 - **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); The colour is `FocusGreen` in `Palette.kt`. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
 - **Do not change:** the glass panel and tab squares (above), the channel tiles' colour (it lets the logo show), the corner wordmark, error and option cards' style. Size or spacing may change.
@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 26 Dec (140) — (1) Languages: the round tick is at the row's far end, as in Backgrounds (owner: before the name it left the end empty); playlists and
+  Group channels by stay. (2) **First playlist on a fresh install:** while it loads, the wordmark, the filling line, its name and "Loading…" take the
+  cards' place (picture 1 of 3); if it fails the cards come back with the reason. A link or Xtream added later in Settings also shows by its own name
+  (`importing` is set by `loadPlaylist` too). (3) **Loading backdrop:** the welcome page's near black fading to black, on first load and on every opening
+  (`Backdrops.drawOpening`), instead of the grey of 8 Dec he found ugly; twelve others drawn. Not yet seen on a TV. 761's tick works well for him.
 - 26 Dec (139) — **Settings' mark of a choice is a round tick** (owner, after nine pictures and videos; from a checkbox GIF he sent, "the last one, but
   round"): languages, backgrounds, playlists and Group channels by use `ChoiceMark` (empty ring; green disc with a white tick, white with a green
   tick under the focus; a third of a second when the choice changes). The player's and cards' menus keep `RadioMark`. Not yet seen on the TV.
