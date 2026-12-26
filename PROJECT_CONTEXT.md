@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 26 Dec (141) — (1) M3U / Xtream / guide address pages: **Save & load is green only under the remote** (owner: two green things at once), still wider
+  than Clear and Cancel (his choice: saving matters most). (2) **Refresh says it is working:** its arrows turn (one whole turn at least) until the list is
+  in, then a tick for a second and a half; on a failure they just stop, the reason in red below. (3) **Edit is a pencil the size of Refresh**, not a word
+  (a long word in German made them unequal). Not yet seen on the TV. Still to be seen by anyone: the first-playlist loading page of (140).
 - 26 Dec (140) — (1) Languages: the round tick is at the row's far end, as in Backgrounds (owner: before the name it left the end empty); playlists and
   Group channels by stay. (2) **First playlist on a fresh install:** while it loads, the wordmark, the filling line, its name and "Loading…" take the
   cards' place (picture 1 of 3); if it fails the cards come back with the reason. A link or Xtream added later in Settings also shows by its own name

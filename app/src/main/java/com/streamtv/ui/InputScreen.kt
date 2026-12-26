@@ -555,7 +555,7 @@ private fun EntryButton(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     small: Boolean = false,
-    /** The M3U / Xtream look: 44 dp, soft corners, no frame; the main one green, a white ring when focused. */
+    /** The M3U / Xtream look: 44 dp, soft corners, no frame; green only under the remote, the main one too (owner, 26 Dec), which is just wider. */
     soft: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -565,11 +565,8 @@ private fun EntryButton(
     Box(
         (if (soft) modifier.height(44.dp) else modifier).scale(scale).clip(shape)
             // Focused: the viewer's focus colour, as everywhere else in the app.
-            .background(if (focused || (soft && primary)) ActivePalette.current.lit else if (soft) EntryWhite.copy(alpha = .07f) else EntryGlass)
-            .then(
-                if (!soft) Modifier.border(1.dp, EntryWhite.copy(alpha = if (primary) .7f else .12f), shape)
-                else if (focused && primary) Modifier.border(2.dp, EntryWhite.copy(alpha = .85f), shape) else Modifier
-            )
+            .background(if (focused) ActivePalette.current.lit else if (soft) EntryWhite.copy(alpha = .07f) else EntryGlass)
+            .then(if (!soft) Modifier.border(1.dp, EntryWhite.copy(alpha = if (primary) .7f else .12f), shape) else Modifier)
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(horizontal = if (small) 16.dp else if (soft) 12.dp else 24.dp, vertical = if (small) 8.dp else if (soft) 0.dp else 12.dp),
@@ -577,7 +574,7 @@ private fun EntryButton(
     ) {
         Text(
             t(text),
-            color = if (focused || (soft && primary)) ActivePalette.current.onLit else EntryWhite,
+            color = if (focused) ActivePalette.current.onLit else EntryWhite,
             fontSize = if (small) 14.sp else if (soft) 16.sp else 17.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

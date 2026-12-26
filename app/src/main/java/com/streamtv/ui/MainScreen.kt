@@ -894,6 +894,7 @@ private fun tabIcon(item: String): androidx.compose.ui.graphics.vector.ImageVect
         // Parental control's squares: an eye crossed out, and a list.
         "Hidden" -> line("M2.5 12s3.6-6.2 9.5-6.2 9.5 6.2 9.5 6.2-3.6 6.2-9.5 6.2S2.5 12 2.5 12zM12 9.300a2.700 2.700 0 1 0 0 5.400a2.700 2.700 0 0 0 0-5.400zM4.5 3.800l15 16.400", 2f)
         "Sections" -> line("M4 6h16M4 12h16M4 18h10", 2.4f)
+        "Edit" -> line("M4.5 19.5l1 -4.3L16.2 4.5a1.8 1.8 0 0 1 2.6 0l0.7 0.7a1.8 1.8 0 0 1 0 2.6L8.8 18.5zM14 6.7l3.3 3.3", 2.1f)
         "Backgrounds" -> fill("M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3L14.5 12l4.5 6H5z", evenOdd = true)
         "About" -> fill("M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20zM13 17h-2v-6h2zM13 9h-2V7h2z", evenOdd = true)
         else -> fill("M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 0 0 0-6.8z", evenOdd = true)
@@ -3715,6 +3716,7 @@ private fun SettingsContent(
                                         Modifier.focusRequester(editButtons.getOrPut(item.url) { FocusRequester() }).explains("Rename this playlist, change its link or remove it."),
                                         reloadModifier = Modifier.explains("Downloads the playlist again.\nUse it when channels are missing or stop working."),
                                         // Refresh inside the playing playlist's own row (owner, 19 Dec), not in the row of buttons.
+                                        reloading = active && state.loading && state.importing == null, failed = state.error != null,
                                         onReload = if (active && item.url.startsWith("http")) { { if (!state.loading) model.loadPlaylist(refresh = true) } } else null) {
                                         details = if (details == item.url) null else item.url
                                     }
@@ -4083,11 +4085,34 @@ private fun BackdropRow(which: Int, kept: Boolean, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, modifier: Modifier = Modifier, editModifier: Modifier = Modifier, reloadModifier: Modifier = Modifier, onReload: (() -> Unit)? = null, onEdit: () -> Unit) {
+private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Unit, detail: String? = null, modifier: Modifier = Modifier, editModifier: Modifier = Modifier, reloadModifier: Modifier = Modifier, reloading: Boolean = false, failed: Boolean = false, onReload: (() -> Unit)? = null, onEdit: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     var editFocused by remember { mutableStateOf(false) }
     var reloadFocused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onOpen)
+    // Refresh pressed (owner, 26 Dec: nothing said it had worked): the arrows turn, one whole turn at least, until the list is
+    // in, then a tick for a moment; if it failed, the arrows only stop (the reason shows under the lists).
+    var asked by remember { mutableIntStateOf(0) }
+    var turning by remember { mutableStateOf(false) }
+    var ticked by remember { mutableStateOf(false) }
+    val turn = remember { Animatable(0f) }
+    val tick = remember { Animatable(0f) }
+    val stillReloading by rememberUpdatedState(reloading)
+    val hasFailed by rememberUpdatedState(failed)
+    LaunchedEffect(asked) {
+        if (asked == 0) return@LaunchedEffect
+        ticked = false
+        turning = true
+        do { turn.snapTo(0f); turn.animateTo(360f, tween(800, easing = LinearEasing)) } while (stillReloading)
+        turn.snapTo(0f)
+        turning = false
+        if (hasFailed) return@LaunchedEffect
+        tick.snapTo(0f)
+        ticked = true
+        tick.animateTo(1f, tween(250))
+        delay(1500)
+        ticked = false
+    }
     // Edit sits inside the playlist's own row, a small button at its end (owner, 12 Dec: outside it, it read as stray text).
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(SettingHeight).clip(RoundedCornerShape(14.dp))
         .background(White.copy(alpha = if (active) .12f else .07f)), verticalAlignment = Alignment.CenterVertically) {
@@ -4105,26 +4130,34 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             // The playing list's channel counts, at the far end of the row.
             detail?.let { Text(it, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        // Refresh (two round arrows) and Edit, each after a thin line, lit only under the remote (owner, 19 Dec).
+        // Refresh (two round arrows) and Edit (a pencil), each after a thin line, lit only under the remote (owner, 19 Dec).
         if (onReload != null) {
             Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = .18f)))
             Box(
                 reloadModifier.padding(5.dp).fillMaxHeight().width(40.dp).clip(RoundedCornerShape(10.dp))
                     .background(if (reloadFocused) ActivePalette.current.lit else Color.Transparent)
-                    .onFocusChanged { reloadFocused = it.isFocused }.clickable(onClick = onReload),
+                    .onFocusChanged { reloadFocused = it.isFocused }.clickable { if (!turning && !reloading) { asked++; onReload() } },
                 contentAlignment = Alignment.Center
-            ) { SyncMark(if (reloadFocused) OnFocus else White) }
+            ) {
+                val ink = if (reloadFocused) OnFocus else White
+                if (ticked) Canvas(Modifier.size(20.dp)) {
+                    clipRect(right = size.width * tick.value) {
+                        drawPath(Path().apply { moveTo(size.width * .16f, size.height * .54f); lineTo(size.width * .4f, size.height * .78f); lineTo(size.width * .86f, size.height * .26f) },
+                            ink, style = Stroke(size.width * .13f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    }
+                } else Box(Modifier.graphicsLayer { rotationZ = turn.value }) { SyncMark(ink) }
+            }
         }
         Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = .18f)))
-        // Edit: rename, change the link or remove this playlist.
+        // Edit: rename, change the link or remove this playlist. A pencil as large as Refresh (owner, 26 Dec: a word made them unequal).
         Box(
-            editModifier.padding(5.dp).fillMaxHeight().clip(RoundedCornerShape(10.dp))
+            editModifier.padding(5.dp).fillMaxHeight().width(40.dp).clip(RoundedCornerShape(10.dp))
                 .background(if (editFocused) ActivePalette.current.lit else Color.Transparent)
-                .onFocusChanged { editFocused = it.isFocused }.clickable(onClick = onEdit)
-                .padding(horizontal = 14.dp),
+                .onFocusChanged { editFocused = it.isFocused }.clickable(onClick = onEdit),
             contentAlignment = Alignment.Center
         ) {
-            Text(t("Edit"), color = if (editFocused) OnFocus else White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Image(rememberVectorPainter(remember { tabIcon("Edit") }), contentDescription = t("Edit"), modifier = Modifier.size(20.dp),
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(if (editFocused) OnFocus else White))
         }
     }
 }
