@@ -4130,23 +4130,24 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             // The playing list's channel counts, at the far end of the row.
             detail?.let { Text(it, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        // Refresh (two round arrows) and Edit (a pencil), each after a thin line, lit only under the remote (owner, 19 Dec).
+        // Refresh (two round arrows) and Edit (a pencil), each after a thin line, lit only under the remote (owner, 19 Dec),
+        // as tall as the row and the same green as the name (owner, 27 Dec: the focus shrank on them); no line beside the focus.
         if (onReload != null) {
-            Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = .18f)))
+            Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = if (focused || reloadFocused) 0f else .18f)))
             Box(
-                reloadModifier.padding(5.dp).fillMaxHeight().width(40.dp).clip(RoundedCornerShape(10.dp))
-                    .background(if (reloadFocused) ActivePalette.current.lit else Color.Transparent)
+                reloadModifier.fillMaxHeight().width(56.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (reloadFocused) FocusBrush else SolidColor(Color.Transparent))
                     .onFocusChanged { reloadFocused = it.isFocused }.clickable { if (reload.start()) onReload() },
                 contentAlignment = Alignment.Center
             ) {
                 ReloadMark(reload, if (reloadFocused) OnFocus else White)
             }
         }
-        Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = .18f)))
+        Box(Modifier.width(1.dp).height(24.dp).background(White.copy(alpha = if (editFocused || reloadFocused || (focused && onReload == null)) 0f else .18f)))
         // Edit: rename, change the link or remove this playlist. A pencil as large as Refresh (owner, 26 Dec: a word made them unequal).
         Box(
-            editModifier.padding(5.dp).fillMaxHeight().width(40.dp).clip(RoundedCornerShape(10.dp))
-                .background(if (editFocused) ActivePalette.current.lit else Color.Transparent)
+            editModifier.fillMaxHeight().width(56.dp).clip(RoundedCornerShape(14.dp))
+                .background(if (editFocused) FocusBrush else SolidColor(Color.Transparent))
                 .onFocusChanged { editFocused = it.isFocused }.clickable(onClick = onEdit),
             contentAlignment = Alignment.Center
         ) {
