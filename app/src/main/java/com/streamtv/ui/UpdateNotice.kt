@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,6 +25,9 @@ import java.net.URL
  */
 object UpdateNotice {
     var available by mutableStateOf(false)
+        private set
+    /** The newest version's number, 0 until it is known. */
+    var latest by mutableLongStateOf(0L)
         private set
 
     /** Looks once; any failure (no network, rate limit) leaves the mark as it was. */
@@ -49,7 +53,7 @@ object UpdateNotice {
                 }
             }.getOrNull()
         }
-        if (remote != null) available = remote > BuildConfig.VERSION_CODE.toLong()
+        if (remote != null) { latest = remote; available = remote > BuildConfig.VERSION_CODE.toLong() }
     }
 }
 

@@ -166,7 +166,7 @@ private val GlassEdge = Brush.linearGradient(listOf(Color(0x5CFFFFFF), Color(0x0
 
 /** A short "pressed" pulse so an OK press is felt even when nothing else changes on screen. */
 @Composable
-private fun rememberPress(onClick: () -> Unit): Pair<Boolean, () -> Unit> {
+internal fun rememberPress(onClick: () -> Unit): Pair<Boolean, () -> Unit> {
     var pulses by remember { mutableIntStateOf(0) }
     var pressed by remember { mutableStateOf(false) }
     LaunchedEffect(pulses) {
@@ -4281,7 +4281,7 @@ private fun ActionRow(label: String, hint: String?, modifier: Modifier = Modifie
  * in from both its ends; let go, the same backwards.
  */
 @Composable
-private fun ChoiceMark(chosen: Boolean, focused: Boolean, modifier: Modifier = Modifier, size: Dp = 24.dp) {
+internal fun ChoiceMark(chosen: Boolean, focused: Boolean, modifier: Modifier = Modifier, size: Dp = 24.dp) {
     val on = animateFloatAsState(if (chosen) 1f else 0f, tween(330, easing = LinearEasing), label = "choice")
     val disc = if (focused) OnFocus else ActivePalette.current.number
     val ink = if (focused) ActivePalette.current.lit else Color.White

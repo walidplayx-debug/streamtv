@@ -4,9 +4,18 @@ import androidx.core.net.toUri
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,8 +23,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -43,14 +60,20 @@ fun AppUpdateSection(checkModifier: Modifier = Modifier) {
     var downloaded by remember { mutableStateOf<DownloadedUpdate?>(null) }
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    // Rounded rows like the rest of Settings (owner, 9 Dec, Gemini's look); the button is the last row.
-    Column(Modifier.fillMaxWidth()) {
-        CardRow("streamtv", value = "Version ${BuildConfig.VERSION_NAME} · ${BuildConfig.VERSION_CODE}")
-        if (downloaded != null) {
-            CardRow("Available version", value = "${downloaded!!.versionName} (${downloaded!!.versionCode})")
-        }
-        if (status.isNotBlank()) {
-            Text(status, Modifier.padding(horizontal = 4.dp, vertical = 8.dp), color = ActivePalette.current.accent, fontSize = 16.sp)
+    var upToDate by remember { mutableStateOf(false) }
+    // The wordmark, the build's number and one button in the middle (owner, 27 Dec, his pick 1 of 3: two rows left the page empty).
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(82.dp))
+        Text("${t("Version")} ${BuildConfig.VERSION_CODE}", Modifier.padding(top = 20.dp), color = Color.White.copy(alpha = .8f), fontSize = 19.sp)
+        // One line of news, its room kept so the button stays where it is.
+        Row(Modifier.padding(top = 8.dp, bottom = 22.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+            val newest = downloaded?.versionCode ?: UpdateNotice.latest
+            if (status.isNotBlank()) Text(status, color = ActivePalette.current.accent, fontSize = 16.sp, textAlign = TextAlign.Center)
+            else if (newest > BuildConfig.VERSION_CODE && !upToDate) Text("${t("Available version")} $newest", color = ActivePalette.current.accent, fontSize = 17.sp)
+            else if (newest > 0 || upToDate) {
+                ChoiceMark(chosen = true, focused = false, size = 22.dp)
+                Text(t("You're up to date"), Modifier.padding(start = 10.dp), color = Color.White.copy(alpha = .8f), fontSize = 17.sp)
+            }
         }
         val buttonLabel = when {
             busy -> "Checking for updates…"
@@ -58,8 +81,9 @@ fun AppUpdateSection(checkModifier: Modifier = Modifier) {
             else -> "Check for updates"
         }
         // Stays focusable while busy: a disabled button drops focus and it jumps to the tabs.
-        CardRow(buttonLabel, if (downloaded == null) checkModifier else Modifier) {
-            if (busy) return@CardRow
+        var focused by remember { mutableStateOf(false) }
+        val (pressed, press) = rememberPress press@{
+            if (busy) return@press
             val ready = downloaded
             if (ready != null) {
                 try {
@@ -102,10 +126,9 @@ fun AppUpdateSection(checkModifier: Modifier = Modifier) {
                             checkAndDownloadUpdate(context)
                         }
                         downloaded = result
-                        status = translate(language, 
-                            if (result == null) "You're up to date"
-                            else "Update downloaded. Choose Install update to continue."
-                        )
+                        // Nothing newer: the line with the tick says so.
+                        if (result == null) upToDate = true
+                        status = if (result == null) "" else translate(language, "Update downloaded. Choose Install update to continue.")
                     } catch (error: IncompatibleUpdateException) {
                         status = translate(language, "This update is not compatible with this app.")
                     } catch (_: Exception) {
@@ -118,6 +141,13 @@ fun AppUpdateSection(checkModifier: Modifier = Modifier) {
                 }
             }
         }
+        val palette = ActivePalette.current
+        Box(
+            (if (downloaded == null) checkModifier else Modifier).widthIn(min = 300.dp).height(48.dp).clip(RoundedCornerShape(14.dp))
+                .background(if (pressed) palette.pressBrush else if (focused) palette.focusBrush else SolidColor(Color.White.copy(alpha = .07f)))
+                .onFocusChanged { focused = it.isFocused }.clickable(onClick = press).padding(horizontal = 24.dp),
+            contentAlignment = Alignment.Center
+        ) { Text(t(buttonLabel), color = if (focused) palette.onLit else Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
     }
 }
 
