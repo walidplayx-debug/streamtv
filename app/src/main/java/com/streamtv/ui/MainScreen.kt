@@ -539,6 +539,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     // Text entry is a screen of its own: a floating TV keyboard would cover an inline form.
     var entry by remember { mutableStateOf("") }
     var settingsSection by remember { mutableStateOf("Playlist") }
+    // The entry page opened from Settings: leaving it without adding comes back one step, onto the option it was opened from (owner, 27 Dec).
+    val lastEntry = remember { mutableStateOf<String?>(null) }
     when (entry) {
         "playlist" -> {
             TextEntryScreen(
@@ -546,6 +548,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 exampleUrl = null, showName = true, saveLabel = "Save & load",
                 onSave = { name, url ->
                     model.addPlaylist(name, url)
+                    lastEntry.value = null
                     entry = ""
                 },
                 onCancel = { entry = "" }
@@ -556,6 +559,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             XtreamEntryScreen(
                 onSave = { name, url ->
                     model.addPlaylist(name.ifBlank { "Xtream" }, url)
+                    lastEntry.value = null
                     entry = ""
                 },
                 onCancel = { entry = "" }
@@ -564,10 +568,11 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         }
         "phone" -> {
             PhoneSendScreen(
-                onFile = { file, name -> model.importPlaylist(android.net.Uri.fromFile(file), name); entry = "" },
+                onFile = { file, name -> model.importPlaylist(android.net.Uri.fromFile(file), name); lastEntry.value = null; entry = "" },
                 // An M3U link or an Xtream login typed on the phone: added like one typed here.
                 onLink = { name, url ->
                     model.addPlaylist(name, url)
+                    lastEntry.value = null
                     entry = ""
                 },
                 onCancel = { entry = "" }
@@ -663,7 +668,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
                 } else {
                     question = CardQuestion(request.subject, request.question, request.confirmLabel) { request.action(); question = null }
                 }
-            }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit, settingsPin, pinDone,
+            }, { kind, target -> lastPlaylistEdit.value = kind; playlistEdit = kind to target }, { lastEntry.value = it; entry = it }, settingsPageOpen, playlistDetails, lastPlaylistEdit, lastEntry, settingsPin, pinDone,
                 leavingFor != null) { leavingFor?.let { tab -> leavingFor = null; arrivals++; openTab(tab) } }
             else -> LiveContent(state, model, returnKey, { returnKey = null }, openOptions, options = if (inPanel) cardOptions else null, onCloseOptions = closeOptions,
                 pin = panelPin, select = selectAsk, arranging = arranging, liftKey = liftKey, onLift = { liftKey = it; lastMoved = it },
@@ -3536,14 +3541,10 @@ private fun Globe(tint: Color, modifier: Modifier) {
 private fun SettingsContent(
     state: TvState, model: MainViewModel, section: String, onSection: (String) -> Unit,
     onConfirm: (ConfirmRequest) -> Unit, onEditPlaylist: (String, PlaylistEntry) -> Unit, onEntry: (String) -> Unit,
-    pageOpenState: MutableState<Boolean>, detailsState: MutableState<String?>, lastEdit: MutableState<String?>,
+    pageOpenState: MutableState<Boolean>, detailsState: MutableState<String?>, lastEdit: MutableState<String?>, lastEntry: MutableState<String?>,
     pin: PanelPinAsk? = null, pinDone: Boolean = false, leaving: Boolean = false, onLeft: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        // Read by the view model, off the main thread: a large file froze the screen here.
-        if (uri != null) model.importPlaylist(uri)
-    }
     // The sections as a list in the middle. Moving over them opens nothing: a section opens its
     // own page only when OK is pressed on it, and Back brings the list back on that section.
     val sections = listOf("Playlist", "TV guide", "Sleep timer", "Language", "Parental control", "Backgrounds", "About")
@@ -3635,26 +3636,36 @@ private fun SettingsContent(
         Column(Modifier.weight(1f).fillMaxWidth().focusRequester(pageFocus).focusGroup().verticalScroll(pageScroll), verticalArrangement = Arrangement.Center) {
             when (section) {
                 "Playlist" -> {
-                    var adding by remember { mutableStateOf(false) }
+                    // Back from an entry page: the four ways again, on the one it was opened from.
+                    var way by remember { mutableStateOf(lastEntry.value) }
+                    var adding by remember { mutableStateOf(way != null) }
+                    LaunchedEffect(Unit) { lastEntry.value = null }
                     val addFocus = remember { FocusRequester() }
-                    BackHandler(enabled = adding) { adding = false; pageScope.launch { withFrameNanos { }; runCatching { addFocus.requestFocus() } } }
+                    fun closeWays() { adding = false; pageScope.launch { withFrameNanos { }; runCatching { addFocus.requestFocus() } } }
+                    BackHandler(enabled = adding) { closeWays() }
+                    // The four ways stay open behind the picker: left without a file, the remote is still on File.
+                    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                        // Read by the view model, off the main thread: a large file froze the screen here.
+                        if (uri != null) { adding = false; model.importPlaylist(uri) }
+                    }
                     if (adding) {
                         val first = remember { FocusRequester() }
                         LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
+                        fun start(name: String) = if (name == (way ?: "playlist")) Modifier.focusRequester(first) else Modifier
                         Text(t("Add a playlist"), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ActionRow("M3U", "Link", Modifier.focusRequester(first).focusRequester(firstOption).explains("Type the playlist link your provider gave you.")) { if (!state.loading) { adding = false; onEntry("playlist") } }
-                            ActionRow("Xtream", "Login", Modifier.explains("Sign in with the server, username and password from your provider.")) { if (!state.loading) { adding = false; onEntry("xtream") } }
+                            ActionRow("M3U", "Link", start("playlist").focusRequester(firstOption).explains("Type the playlist link your provider gave you.")) { if (!state.loading) { adding = false; onEntry("playlist") } }
+                            ActionRow("Xtream", "Login", start("xtream").explains("Sign in with the server, username and password from your provider.")) { if (!state.loading) { adding = false; onEntry("xtream") } }
                             ActionRow("File", "From USB", Modifier.explains("Open a playlist file from a USB stick.")) {
-                                adding = false
                                 try {
                                     filePicker.launch(PlaylistFileTypes)
                                 } catch (_: ActivityNotFoundException) {
+                                    closeWays()
                                     model.setError("No file picker is available on this TV. Use M3U link or Xtream login instead.")
                                 }
                             }
                             // Sent from a phone's browser over the home network (owner, 8 Dec: his TV has no file picker).
-                            ActionRow("Phone", "Send from your phone", Modifier.explains("Send a file or a link from a phone on the same Wi-Fi.")) { if (!state.loading) { adding = false; onEntry("phone") } }
+                            ActionRow("Phone", "Send from your phone", start("phone").explains("Send a file or a link from a phone on the same Wi-Fi.")) { if (!state.loading) { adding = false; onEntry("phone") } }
                         }
                     } else {
                     val counts = remember(state.channels) { state.channels.groupingBy { it.kind() }.eachCount() }
@@ -3750,7 +3761,7 @@ private fun SettingsContent(
                     // Edit is a page of its own (owner, 19 Dec): only the playlist and what can be done with it, nothing under it.
                     if (detailsState.value == null) {
                     // One "+ Add a playlist" row (owner, 19 Dec: less crowded); it opens the four ways in this same card.
-                    ActionRow("Add a playlist", null, Modifier.focusRequester(addFocus).explains("Add channels by link, Xtream login, file or phone."), plus = true) { adding = true }
+                    ActionRow("Add a playlist", null, Modifier.focusRequester(addFocus).explains("Add channels by link, Xtream login, file or phone."), plus = true) { way = null; adding = true }
                     state.error?.let { Text(t(it), color = ActivePalette.current.error, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
                     // How the Live TV side list divides the channels.
                     Spacer(Modifier.height(16.dp))
@@ -3804,7 +3815,13 @@ private fun SettingsContent(
                 }
                 "TV guide" -> {
                     SettingsRow("XMLTV guide URL", state.epgUrl.ifBlank { "Optional programme guide · not set" }, Modifier.explains("The link the programme names and times come from."))
-                    val explain: (String) -> Modifier = { Modifier.explains(when (it) {
+                    // Back from the address page: on Edit link again.
+                    val editLink = remember { FocusRequester() }
+                    LaunchedEffect(Unit) {
+                        if (lastEntry.value != null) { withFrameNanos { }; runCatching { editLink.requestFocus() } }
+                        lastEntry.value = null
+                    }
+                    val explain: (String) -> Modifier = { (if (it == "Edit link") Modifier.focusRequester(editLink) else Modifier).explains(when (it) {
                         "Reload" -> "Downloads the programmes again.\nUse it when they are missing or out of date."
                         "Remove" -> "Takes this guide link out of the app."
                         else -> "Type the link of a TV guide."
