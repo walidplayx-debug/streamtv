@@ -190,11 +190,12 @@ val PanelShine = Brush.linearGradient(
 )
 val PanelEdge = Brush.verticalGradient(listOf(Color.White.copy(alpha = .24f), Color.White.copy(alpha = .08f)))
 
-/** The sleep timer's watch in the panel's glass (owner, 27 Dec): strap, thin rim (then in focus, lighter), face. */
-val WatchStrap = Color(0x17FFFFFF)
-val WatchRim = Color(0x33FFFFFF)
-val WatchRimFocused = Color(0x80FFFFFF)
-val WatchFace = Color(0xFF171B21)
+/** The sleep timer's watch, the colours of the picture the owner chose (22 Dec): strap, rim (then in focus, a little lighter), bezel, face. */
+val WatchStrap = listOf(Color(0xFF3D4350), Color(0xFF2B303A), Color(0xFF1B1E25))
+val WatchRim = listOf(Color(0xFF737A88), Color(0xFF2C303A))
+val WatchRimFocused = listOf(Color(0xFF9AA2B2), Color(0xFF4A505D))
+val WatchBezel = Color(0xFF1B1E25)
+val WatchFace = Color(0xFF08090B)
 
 /** Each tab's own colour when it is open (owner, 15 Dec: cool, one after the other): Live TV green, Movies teal, Series blue, Search indigo, Settings grey. */
 val TabColours = mapOf(
