@@ -4343,7 +4343,8 @@ internal fun sleepStep(left: Int): Int = SleepSteps.indexOfFirst { it >= left }.
 /**
  * The sleep timer as a wristwatch (owner, 22 Dec, his own idea, picture "هـ"): the minutes left in the watch, the other
  * choices on its strap. Left / Right slide the strap, and the next number comes into the watch; the time it stops at is
- * under it. The chosen number is green, "Off" white; the grey rim lights up while the remote is on it. A choice counts at
+ * under it. The chosen number is green, "Off" white; the thin rim lights up while the remote is on it. Flat, in the
+ * panel's own glass since 27 Dec (owner: the metal and the blue strap looked like a stranger among the pages). A choice counts at
  * once; OK presses the watch in a little, then goes back to the list ([onDone]), as Back does. [small]: on the channel's
  * options card, over the video.
  */
@@ -4445,8 +4446,7 @@ private fun SleepWatchFace(sleepAt: Long, modifier: Modifier, onDone: () -> Unit
                     cubicTo(flat * .65f, cy + near, flat * .35f, cy + near + 4.dp.toPx(), 0f, cy + far)
                     close()
                 }
-                drawPath(strap, Brush.verticalGradient(WatchStrap, cy - far, cy + far))
-                drawPath(strap, Color.White.copy(alpha = .16f), style = Stroke(1.dp.toPx()))
+                drawPath(strap, WatchStrap)
                 // The first number beside the watch, the ones after it closer together.
                 fun place(d: Float): Float {
                     val a = kotlin.math.abs(d)
@@ -4464,7 +4464,7 @@ private fun SleepWatchFace(sleepAt: Long, modifier: Modifier, onDone: () -> Unit
                 for (i in 0 until SleepSteps.lastIndex) {
                     val d = i + .5f - at.value
                     if (kotlin.math.abs(d) < 1f || kotlin.math.abs(d) > 2.4f) continue
-                    drawLine(Color.White.copy(alpha = .16f), Offset(place(d), cy - 9.dp.toPx()), Offset(place(d), cy + 9.dp.toPx()),
+                    drawLine(Color.White.copy(alpha = .11f), Offset(place(d), cy - 9.dp.toPx()), Offset(place(d), cy + 9.dp.toPx()),
                         3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
                 }
                 drawRect(Brush.horizontalGradient(0f to Color.Transparent, .24f to Color.Black, .76f to Color.Black, 1f to Color.Transparent),
@@ -4474,9 +4474,9 @@ private fun SleepWatchFace(sleepAt: Long, modifier: Modifier, onDone: () -> Unit
             Canvas(Modifier.align(Alignment.Center).size(180.dp).graphicsLayer { scaleX = press.value; scaleY = press.value }) {
                 fun block(inset: Dp, corner: Dp, brush: Brush) = drawRoundRect(brush, Offset(inset.toPx(), inset.toPx()),
                     Size(size.width - 2 * inset.toPx(), size.height - 2 * inset.toPx()), androidx.compose.ui.geometry.CornerRadius(corner.toPx()))
-                block(0.dp, 49.dp, Brush.verticalGradient(if (focused) WatchRimFocused else WatchRim))
-                block(3.dp, 46.dp, SolidColor(WatchBezel))
-                block(8.dp, 41.dp, SolidColor(WatchFace))
+                block(0.dp, 49.dp, SolidColor(WatchFace))
+                block(0.dp, 49.dp, SolidColor(if (focused) WatchRimFocused else WatchRim))
+                block(1.5.dp, 47.5.dp, SolidColor(WatchFace))
                 clipRect(12.dp.toPx(), 0f, size.width - 12.dp.toPx(), size.height) {
                     faceWords.forEachIndexed { i, text ->
                         val d = i - at.value
@@ -4665,8 +4665,7 @@ private fun SleepWarning(until: Long, onMore: () -> Unit, onDismiss: () -> Unit)
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(50.dp).background(Brush.verticalGradient(WatchRimFocused), RoundedCornerShape(14.dp)).padding(1.5.dp)
-                        .background(WatchFace, RoundedCornerShape(12.5.dp)),
+                    Modifier.size(50.dp).background(WatchFace, RoundedCornerShape(14.dp)).border(1.dp, WatchRimFocused, RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) { Text("$seconds", color = ActivePalette.current.number, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
