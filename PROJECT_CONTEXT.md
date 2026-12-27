@@ -116,6 +116,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 27 Dec (145) — Owner's batch of five: (1) **the watch is flat, in the panel's glass** (no metal rim, no blue strap; same shape, size and movement; over the
+  video and in the last-minute bar too). A ring with the stop time beside it was drawn, tried and dropped by him: do not propose another shape.
+  (2)(3) **Playlists:** the tick on the playing one only, no empty circles, no lighter fill on its row. (4) **About:** wordmark, "Version" and the build's number, "You're
+  up to date" with the tick, one button (his pick 1 of 3). (5) **Sideways from the Settings tab enters the open page** (`TabSide`), Settings only; the
+  way back stays the side list. Backdrops drawn for him but left for later: black, plain navy, violet waves, violet light. Not yet seen on the TV.
 - 27 Dec (144) — (1) **Back (or Cancel) from a page that adds a playlist comes back one step**, to the four ways, on the one it was opened from (owner: the
   focus jumped to the Settings tab; the entry page replaces the whole screen, so Settings is rebuilt: `lastEntry` remembers). The guide's Edit link the
   same; File keeps the four ways open behind the picker. (2) **Group channels by:** no fill behind the chosen one, the tick is enough (owner: it read as
