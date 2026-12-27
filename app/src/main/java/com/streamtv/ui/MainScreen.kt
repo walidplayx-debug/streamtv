@@ -3779,7 +3779,7 @@ private fun SettingsContent(
                         exit = { direction -> if ((direction == FocusDirection.Left || direction == FocusDirection.Right) && direction != towardList) FocusRequester.Cancel else FocusRequester.Default }
                     }.focusGroup().onFocusChanged { groupFocused = it.hasFocus }) {
                     ChoiceFrame {
-                        // All four in one strip (owner, 19 Dec), a little tighter so no name is cut; only the chosen one filled.
+                        // All four in one strip (owner, 19 Dec), a little tighter so no name is cut; the tick alone marks the chosen one (owner, 27 Dec: its fill read as beige).
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(White.copy(alpha = .07f)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (choice in GroupMode.entries) {
                                 ChoiceBox(t(choice.label), state.groupMode == choice.key, Modifier.weight(1f).explains(when (choice) {
@@ -4556,7 +4556,7 @@ private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modif
     Row(
         modifier.height(SettingHeight).clip(RoundedCornerShape(14.dp))
             // A soft rounded block (owner, 9 Dec, Gemini's look); the tick says which one is chosen.
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else if (compact) 0f else .07f)))
+            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (compact) 0f else .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = if (compact) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
