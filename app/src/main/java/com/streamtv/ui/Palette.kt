@@ -30,8 +30,6 @@ data class StvPalette(
     val focus: List<Color>,
     /** The short pulse when OK is pressed. */
     val press: List<Color>,
-    /** See-through glass panels, top to bottom. */
-    val glassFill: List<Color>,
     /** Channel and title tiles: focused, then resting. */
     val tileFocused: List<Color>,
     val tile: List<Color>,
@@ -77,7 +75,6 @@ data class StvPalette(
 ) {
     val focusBrush: Brush get() = Brush.verticalGradient(focus)
     val pressBrush: Brush get() = Brush.verticalGradient(press)
-    val glassFillBrush: Brush get() = Brush.verticalGradient(glassFill)
 }
 
 private val FocusGreen = Color(0xFF178A62)
@@ -90,7 +87,6 @@ object Palettes {
         // vanish for a moment).
         focus = listOf(FocusGreen, FocusGreen), listFocus = listOf(FocusGreen, FocusGreen), press = listOf(FocusGreen, FocusGreen),
         lit = FocusGreen, onLit = Color.White,
-        glassFill = listOf(Color(0xB3262931), Color(0xB3131519)),
         tileFocused = listOf(Color(0xFF465064), Color(0xFF2B3240)),
         tile = listOf(Color(0xFF252A33), Color(0xFF171B22)),
         welcomeTop = Color(0xFF16161A)

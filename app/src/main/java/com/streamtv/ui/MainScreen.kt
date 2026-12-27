@@ -41,7 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -135,7 +134,6 @@ import com.streamtv.data.kind
 import com.streamtv.data.hasFavorite
 import com.streamtv.data.inFavoriteOrder
 import com.streamtv.data.withMoved
-import com.streamtv.data.EpgProgram
 import com.streamtv.data.Episode
 import com.streamtv.data.Season
 import com.streamtv.data.Shows
@@ -160,9 +158,6 @@ private val FocusBrush get() = ActivePalette.current.focusBrush
 /** Text on the focus colour: dark on white, white on blue. */
 private val OnFocus get() = ActivePalette.current.onLit
 private val PressBrush get() = ActivePalette.current.pressBrush
-/** Dark glass: see-through black with a lit edge, brighter where the light falls (top left). */
-private val GlassFill get() = ActivePalette.current.glassFillBrush
-private val GlassEdge = Brush.linearGradient(listOf(Color(0x5CFFFFFF), Color(0x0FFFFFFF), Color(0x14FFFFFF), Color(0x38FFFFFF)))
 
 /** A short "pressed" pulse so an OK press is felt even when nothing else changes on screen. */
 @Composable
@@ -652,13 +647,8 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         Box(Modifier.fillMaxWidth().height(444.dp)) {
         when (state.tab) {
             // Movies and Series use the Live TV style of list for their menus.
-            "Movies" -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { LibraryContent(ChannelKind.Movie, state, model, movieUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle, liveMenu = true) }
-            "Series" -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { LibraryContent(ChannelKind.Series, state, model, seriesUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle, liveMenu = true) }
-            "Favorites" -> {
-                ScreenHeading("Favorites", "${state.channels.count { state.favorites.hasFavorite(it) }} ${t("saved channels")}")
-                Spacer(Modifier.height(20.dp))
-                ChannelGrid(state.channels.filter { state.favorites.hasFavorite(it) }, "Favorites", state.programs, state.favorites, model, returnKey, { returnKey = null }, openOptions)
-            }
+            "Movies" -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { LibraryContent(ChannelKind.Movie, state, model, movieUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle) }
+            "Series" -> CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { LibraryContent(ChannelKind.Series, state, model, seriesUi, returnKey, { returnKey = null }, { returnKey = it }, playTitle) }
             "Search" -> SearchContent(state, model, returnKey, { returnKey = null }, openOptions, historyOrder, if (inPanel) cardOptions else null, closeOptions, panelPin) { title ->
                 // A series opens on its page under Series (as before); a film on its page under Movies.
                 if (title.isShow()) model.select(title) else { movieUi.search = ""; movieUi.details = title; model.selectTab("Movies") }
@@ -1389,26 +1379,26 @@ private fun LiveContent(
         // ▲ CH ▼ there stay put (owner, 7 Dec: grown from the middle they touched the screen's edge).
         val outerEdge = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 0f else 1f
         Column(Modifier.weight(1f).slidesOut(LocalArrival.current, outerEdge == 0f).graphicsLayer {
-            scaleX = 1.06f; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
+        scaleX = 1.06f; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
         }.onFocusChanged { if (it.hasFocus && !inTiles[0]) backToChosen(focus = false); inTiles[0] = it.hasFocus }) {
-            // The last favourite taken out: its options or marks are gone and no tile is left, so back to the side list.
-            val fromPanel = remember { booleanArrayOf(false) }
-            if (options != null || select != null) SideEffect { fromPanel[0] = true }
-            else if (filtered.isNotEmpty()) SideEffect { if (inTiles[0]) fromPanel[0] = false }
-            if (query == "__favorites" && filtered.isEmpty() && options == null && select == null) LaunchedEffect(Unit) {
-                if (fromPanel[0]) { fromPanel[0] = false; delay(400); backToChosen() }
-            }
-            if (query == "__favorites" && filtered.isEmpty()) Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-                // Back from the page's button: to Favourites in the list.
-                if (event.key == Key.Back) { if (event.type == KeyEventType.KeyUp) backToChosen(); true } else false
-            }) {
-                // An empty Favourites explains how to add one, and so the held OK that opens a channel's options.
-                EmptyState("Favorites", t("No favourites yet"), "Hold OK on any channel to open its options, then choose Add to favorites.",
-                    "All channels", { model.setSearchQuery("__all") }, picture = { RemoteRing(Modifier.size(96.dp), middleLit = true, held = true) })
-            }
-            else ChannelGrid(filtered, heading, state.programs, state.favorites, model, restoreKey, onRestored, onOptions, onBack = ::backToChosen,
-                arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone,
-                selected = select?.keys, onToggleSelect = { select?.onToggle?.invoke(it) }, onSelectDone = { select?.onDone?.invoke() })
+        // The last favourite taken out: its options or marks are gone and no tile is left, so back to the side list.
+        val fromPanel = remember { booleanArrayOf(false) }
+        if (options != null || select != null) SideEffect { fromPanel[0] = true }
+        else if (filtered.isNotEmpty()) SideEffect { if (inTiles[0]) fromPanel[0] = false }
+        if (query == "__favorites" && filtered.isEmpty() && options == null && select == null) LaunchedEffect(Unit) {
+            if (fromPanel[0]) { fromPanel[0] = false; delay(400); backToChosen() }
+        }
+        if (query == "__favorites" && filtered.isEmpty()) Box(Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+            // Back from the page's button: to Favourites in the list.
+            if (event.key == Key.Back) { if (event.type == KeyEventType.KeyUp) backToChosen(); true } else false
+        }) {
+            // An empty Favourites explains how to add one, and so the held OK that opens a channel's options.
+            EmptyState("Favorites", t("No favourites yet"), "Hold OK on any channel to open its options, then choose Add to favorites.",
+                "All channels", { model.setSearchQuery("__all") }, picture = { RemoteRing(Modifier.size(96.dp), middleLit = true, held = true) })
+        }
+        else ChannelGrid(filtered, heading, state.favorites, model, restoreKey, onRestored, onOptions, onBack = ::backToChosen,
+            arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone,
+            selected = select?.keys, onToggleSelect = { select?.onToggle?.invoke(it) }, onSelectDone = { select?.onDone?.invoke() })
         }
     }
 }
@@ -1444,13 +1434,13 @@ private fun libraryOf(kind: ChannelKind, channels: List<Channel>, language: Stri
         fun folder(group: String) = langOf[group]!!.takeIf { it in top } ?: ""
         val byFolder = genres.entries.groupBy { folder(it.key) }
         if (byFolder.size < 2) emptyList() else (top + "").mapNotNull { code ->
-            val lists = byFolder[code] ?: return@mapNotNull null
-            val name = if (code.isEmpty()) "Other" else languageName(code, shownIn)
-            // A list named in two languages shows the app's half (owner, 9 Dec: "Lebanese لبنان" reads "لبنان" in Arabic).
-            val names = sectionHalves(lists.map { tidyName(it.key, language).ifBlank { it.key } }, language)
-            Shelf("o:${code.ifEmpty { "zz" }}", name, lists.flatMap { it.value }, if (lists.size < 2) emptyList() else lists.mapIndexed { i, (group, inIt) ->
-                Shelf("o:${code.ifEmpty { "zz" }}/$group", sectionCase(names[i]), inIt)
-            })
+        val lists = byFolder[code] ?: return@mapNotNull null
+        val name = if (code.isEmpty()) "Other" else languageName(code, shownIn)
+        // A list named in two languages shows the app's half (owner, 9 Dec: "Lebanese لبنان" reads "لبنان" in Arabic).
+        val names = sectionHalves(lists.map { tidyName(it.key, language).ifBlank { it.key } }, language)
+        Shelf("o:${code.ifEmpty { "zz" }}", name, lists.flatMap { it.value }, if (lists.size < 2) emptyList() else lists.mapIndexed { i, (group, inIt) ->
+            Shelf("o:${code.ifEmpty { "zz" }}/$group", sectionCase(names[i]), inIt)
+        })
         }
     }
     // The provider's own ratings: its 100 best rated titles, when it rates them.
@@ -1465,9 +1455,7 @@ private fun libraryOf(kind: ChannelKind, channels: List<Channel>, language: Stri
 @Composable
 private fun LibraryContent(
     kind: ChannelKind, state: TvState, model: MainViewModel, ui: LibraryUi,
-    restoreKey: String?, onRestored: () -> Unit, onReturn: (String) -> Unit, onPlay: (Channel, Long, List<Channel>) -> Unit,
-    /** The menu looks like the Live TV list (plain rows, no glass card). */
-    liveMenu: Boolean = false
+    restoreKey: String?, onRestored: () -> Unit, onReturn: (String) -> Unit, onPlay: (Channel, Long, List<Channel>) -> Unit
 ) {
     // Titles, genres, folders and the best rated, worked out away from the screen's thread (owner, 8 Dec: a playlist
     // of 267 000 episodes froze the TV on the Series tab until it closed the app). Kept per page, so going back and
@@ -1486,28 +1474,28 @@ private fun LibraryContent(
     val lib = library?.takeUnless { it.titles.isEmpty() && state.restLoading } ?: run {
         // Meanwhile the panel and its tabs stay, with a word where the posters will be.
         CompositionLocalProvider(LocalLayoutDirection provides if (language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Row(Modifier.fillMaxSize()) {
-                GlassPanel(Modifier.width(300.dp).fillMaxHeight()) { }
-                Spacer(Modifier.width(18.dp))
-                // In the middle of the posters' room, a thin line filling under the word as on the opening (owner, 9 Dec):
-                // quickly at first, then slower, never quite full (the work has no known end).
-                val fill = remember { androidx.compose.animation.core.Animatable(0f) }
-                LaunchedEffect(Unit) { fill.animateTo(.9f, tween(12000, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(t("Loading…"), color = Muted, fontSize = 16.sp)
-                        Spacer(Modifier.height(14.dp))
-                        val ink = ActivePalette.current.number
-                        Canvas(Modifier.width(136.dp).height(3.dp)) {
-                            val rtl = layoutDirection == LayoutDirection.Rtl
-                            val y = size.height / 2f
-                            val reach = size.width * fill.value
-                            drawLine(Color.White.copy(alpha = .12f), Offset(0f, y), Offset(size.width, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
-                            if (reach > 0f) drawLine(ink, Offset(if (rtl) size.width else 0f, y), Offset(if (rtl) size.width - reach else reach, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
-                        }
+        Row(Modifier.fillMaxSize()) {
+            GlassPanel(Modifier.width(300.dp).fillMaxHeight()) { }
+            Spacer(Modifier.width(18.dp))
+            // In the middle of the posters' room, a thin line filling under the word as on the opening (owner, 9 Dec):
+            // quickly at first, then slower, never quite full (the work has no known end).
+            val fill = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(Unit) { fill.animateTo(.9f, tween(12000, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(t("Loading…"), color = Muted, fontSize = 16.sp)
+                    Spacer(Modifier.height(14.dp))
+                    val ink = ActivePalette.current.number
+                    Canvas(Modifier.width(136.dp).height(3.dp)) {
+                        val rtl = layoutDirection == LayoutDirection.Rtl
+                        val y = size.height / 2f
+                        val reach = size.width * fill.value
+                        drawLine(Color.White.copy(alpha = .12f), Offset(0f, y), Offset(size.width, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
+                        if (reach > 0f) drawLine(ink, Offset(if (rtl) size.width else 0f, y), Offset(if (rtl) size.width - reach else reach, y), size.height, androidx.compose.ui.graphics.StrokeCap.Round)
                     }
                 }
             }
+        }
         }
         return
     }
@@ -1518,37 +1506,37 @@ private fun LibraryContent(
         val hasLive = state.channels.any { it.kind() == ChannelKind.Live }
         // The panel and its tabs stay (owner, 7 Dec): without them the page looked stuck and Back went nowhere.
         CompositionLocalProvider(LocalLayoutDirection provides if (LocalAppLanguage.current == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Row(Modifier.fillMaxSize()) {
-                GlassPanel(Modifier.width(300.dp).fillMaxHeight()) { }
-                EmptyState(
-                    if (kind == ChannelKind.Movie) "Movies" else "Series",
-                    if (playlist.isBlank()) t("No $name yet") else t("Nothing here in “%s” yet.").replace("%s", playlist),
-                    "Your playlist has no $name. Add one that includes them in Settings.",
-                    "Add a playlist", { model.selectTab("Settings") },
-                    if (hasLive) "Watch Live TV" else null, { model.selectTab("Live TV") }
-                )
-            }
+        Row(Modifier.fillMaxSize()) {
+            GlassPanel(Modifier.width(300.dp).fillMaxHeight()) { }
+            EmptyState(
+                if (kind == ChannelKind.Movie) "Movies" else "Series",
+                if (playlist.isBlank()) t("No $name yet") else t("Nothing here in “%s” yet.").replace("%s", playlist),
+                "Your playlist has no $name. Add one that includes them in Settings.",
+                "Add a playlist", { model.selectTab("Settings") },
+                if (hasLive) "Watch Live TV" else null, { model.selectTab("Live TV") }
+            )
+        }
         }
         return
     }
     ui.details?.takeIf { kind == ChannelKind.Series && it.url.startsWith(com.streamtv.data.ShowScheme) }?.let { show ->
         SeriesDetails(
-            show, state, model,
-            // The series itself goes into the watch history too: from there it opens on its page.
-            onPlay = { episode, start, after -> model.rememberShow(show); onPlay(episode, start, after) },
-            onFavorite = { model.toggleFavorite(show) },
-            onClose = { ui.details = null; onReturn(show.key) }
+        show, state, model,
+        // The series itself goes into the watch history too: from there it opens on its page.
+        onPlay = { episode, start, after -> model.rememberShow(show); onPlay(episode, start, after) },
+        onFavorite = { model.toggleFavorite(show) },
+        onClose = { ui.details = null; onReturn(show.key) }
         )
         return
     }
     ui.details?.let { item ->
         TitleDetails(
-            loadInfo = { model.titleInfo(it) },
-            item, kind, titles, state,
-            onPlay = { start -> onPlay(item, start, emptyList()) },
-            onFavorite = { model.toggleFavorite(item) },
-            onOpen = { other -> ui.details = other },
-            onClose = { ui.details = null; onReturn(item.key) }
+        loadInfo = { model.titleInfo(it) },
+        item, kind, titles, state,
+        onPlay = { start -> onPlay(item, start, emptyList()) },
+        onFavorite = { model.toggleFavorite(item) },
+        onOpen = { other -> ui.details = other },
+        onClose = { ui.details = null; onReturn(item.key) }
         )
         return
     }
@@ -1585,9 +1573,9 @@ private fun LibraryContent(
     val drilled = shelves.any { it.key == openShelf && it.subs.isNotEmpty() }
     val shelfRows: List<Any> = remember(shelves, openShelf) {
         buildList {
-            val open = shelves.firstOrNull { it.key == openShelf && it.subs.isNotEmpty() }
-            if (open != null) { add(open); addAll(open.subs) }
-            else { add("BY PROVIDER"); addAll(shelves) }
+        val open = shelves.firstOrNull { it.key == openShelf && it.subs.isNotEmpty() }
+        if (open != null) { add(open); addAll(open.subs) }
+        else { add("BY PROVIDER"); addAll(shelves) }
         }
     }
     // The panel takes the app's side (the right in Arabic), as on Live TV; the posters stay left to right.
@@ -1600,14 +1588,14 @@ private fun LibraryContent(
         // On the first row the list goes right back to its top, whatever the centring left: a list left a little
         // scrolled kept its top fade over that row (owner, 9 Dec: an open language's row stuck half faded).
         val firstKey = when {
-            drilled -> openShelf
-            topRated.isNotEmpty() -> "__top"
-            history.isNotEmpty() -> "__history"
-            favorites.isNotEmpty() -> "__favorites"
-            else -> shelves.firstOrNull()?.key ?: genres.keys.firstOrNull()
+        drilled -> openShelf
+        topRated.isNotEmpty() -> "__top"
+        history.isNotEmpty() -> "__history"
+        favorites.isNotEmpty() -> "__favorites"
+        else -> shelves.firstOrNull()?.key ?: genres.keys.firstOrNull()
         }
         LaunchedEffect(centreKey) {
-            if (centreKey == "__all" || (centreKey != null && centreKey == firstKey)) { withFrameNanos { }; menuState.animateScrollToItem(0) }
+        if (centreKey == "__all" || (centreKey != null && centreKey == firstKey)) { withFrameNanos { }; menuState.animateScrollToItem(0) }
         }
         fun Modifier.centred(key: String) = onFocusChanged { if (it.hasFocus) centreKey = key }
         // The entry whose titles the grid shows (Action, Top rated…): Back from a poster comes back to it.
@@ -1618,161 +1606,125 @@ private fun LibraryContent(
         val shelfBack = remember { booleanArrayOf(false) }
         fun chosen(key: String) = if (query.isEmpty() && section == key) Modifier.focusRequester(chosenFocus) else Modifier
         fun backToChosen(): Boolean {
-            if (query.isNotEmpty()) return false
-            if (runCatching { chosenFocus.requestFocus() }.isSuccess) return true
-            // Scrolled out of the list: brought back into view first.
-            val extras = listOf(topRated, history, favorites).count { it.isNotEmpty() }
-            val index = when (section) {
-                "__top" -> 0
-                "__history" -> if (topRated.isNotEmpty()) 1 else 0
-                "__favorites" -> extras - 1
-                else -> if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.takeIf { it >= 0 }?.let { (if (drilled) 0 else extras) + it } ?: return false
-                    else genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 1 + extras + it } ?: return false
-            }
-            menuScope.launch {
-                menuState.scrollToItem((index - 2).coerceAtLeast(0))
-                withFrameNanos { }
-                runCatching { chosenFocus.requestFocus() }
-            }
-            return true
+        if (query.isNotEmpty()) return false
+        if (runCatching { chosenFocus.requestFocus() }.isSuccess) return true
+        // Scrolled out of the list: brought back into view first.
+        val extras = listOf(topRated, history, favorites).count { it.isNotEmpty() }
+        val index = when (section) {
+            "__top" -> 0
+            "__history" -> if (topRated.isNotEmpty()) 1 else 0
+            "__favorites" -> extras - 1
+            else -> if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.takeIf { it >= 0 }?.let { (if (drilled) 0 else extras) + it } ?: return false
+                else genres.keys.indexOf(section).takeIf { it >= 0 }?.let { 1 + extras + it } ?: return false
+        }
+        menuScope.launch {
+            menuState.scrollToItem((index - 2).coerceAtLeast(0))
+            withFrameNanos { }
+            runCatching { chosenFocus.requestFocus() }
+        }
+        return true
         }
         // Back from a title or the player, the chosen genre is brought back into view.
         LaunchedEffect(Unit) {
-            val genreIndex = if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.let { if (it >= 0) it - 1 else -1 } else genres.keys.indexOf(section)
-            if (query.isEmpty() && drilled) menuState.scrollToItem((genreIndex - 1).coerceAtLeast(0))
-            else if (query.isEmpty() && genreIndex >= 0) {
-                val before = (if (liveMenu) 0 else 3) + (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
-                menuState.scrollToItem((before + genreIndex - 2).coerceAtLeast(0))
-            }
+        val genreIndex = if (shelves.isNotEmpty()) shelfRows.indexOfFirst { (it as? Shelf)?.key == section }.let { if (it >= 0) it - 1 else -1 } else genres.keys.indexOf(section)
+        if (query.isEmpty() && drilled) menuState.scrollToItem((genreIndex - 1).coerceAtLeast(0))
+        else if (query.isEmpty() && genreIndex >= 0) {
+            val before = (if (topRated.isNotEmpty()) 1 else 0) + (if (history.isNotEmpty()) 1 else 0) + (if (favorites.isNotEmpty()) 1 else 0) + 1
+            menuState.scrollToItem((before + genreIndex - 2).coerceAtLeast(0))
         }
-        val searchHint = if (kind == ChannelKind.Movie) "Search movies" else "Search series"
+        }
         // The posters grow from the screen's edge toward the panel (owner, 8 Dec: in Arabic they grew onto the left edge).
         val outerEdge = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 0f else 1f
-        if (liveMenu) {
-            // The same glass panel as Live TV (owner, 7 Dec): tabs, search box and list.
-            GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
-            // The search box stays where it is; the list moves under it and fades out at its line.
-            // Down from the tabs skips the search box onto the first section (owner, 8 Dec); Up from the list still reaches it.
-            // No search box here (owner, 8 Dec): the Search tab finds films and series.
-            val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                LazyColumn(
-                    state = menuState,
-                    // Side room, so the focused row's growth is not cut off at the edge of the list.
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                    modifier = Modifier.fillMaxSize()
-                        // A held arrow steps at the same pace as on Live TV.
-                        .onPreviewKeyEvent { event ->
-                            if (event.type != KeyEventType.KeyDown || (event.key != Key.DirectionDown && event.key != Key.DirectionUp)) return@onPreviewKeyEvent false
-                            val now = android.os.SystemClock.uptimeMillis()
-                            if (ListPace.skip(event.nativeKeyEvent.repeatCount > 0, now, lastStep[0])) true
-                            else {
-                                lastStep[0] = now
-                                if (event.nativeKeyEvent.repeatCount > 0) stepHeld(menuState, centreKey, event.key == Key.DirectionDown)
-                                false
-                            }
-                        }
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            if (fadeTop) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = 36.dp.toPx()), blendMode = BlendMode.DstIn)
-                        },
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    if (topRated.isNotEmpty() && !drilled) {
-                        item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", Modifier.centred("__top").then(chosen("__top")), compact = true) { ui.search = ""; ui.section = "__top" } }
-                    }
-                    if (history.isNotEmpty() && !drilled) {
-                        item { FocusRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history", Modifier.centred("__history").then(chosen("__history")), compact = true) { ui.search = ""; ui.section = "__history" } }
-                    }
-                    if (favorites.isNotEmpty() && !drilled) {
-                        item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites", Modifier.centred("__favorites").then(chosen("__favorites")), compact = true) { ui.search = ""; ui.section = "__favorites" } }
-                    }
-                    if (shelves.isNotEmpty()) {
-                        items(shelfRows, key = { if (it is Shelf) it.key else "h:$it" }) { row ->
-                            if (row is String) ListHeading(row)
-                            else if (row is Shelf) {
-                                val head = row.key.substringBefore('/')
-                                val inner = head != row.key
-                                val open = row.key == openShelf
-                                FocusRow(
-                                    row.title, row.titles.size.toString(), query.isEmpty() && section == row.key,
-                                    Modifier.centred(row.key).then(chosen(row.key))
-                                        .then(if (inner) Modifier else Modifier.focusRequester(shelfFocus.getOrPut(row.key) { FocusRequester() }))
-                                        // Back inside an open folder, or on its own row, closes it, back on its own row.
-                                        .then(if (!inner && !open) Modifier else Modifier.onPreviewKeyEvent { event ->
-                                            event.key == Key.Back && backToList(event, shelfBack) {
-                                                ui.open = ""
-                                                menuScope.launch { withFrameNanos { }; runCatching { shelfFocus[head]?.requestFocus() } }
-                                                true
-                                            }
-                                        }),
-                                    compact = true,
-                                    leading = if (inner || row.subs.isEmpty()) null else {
-                                        { Text(if (open) "▾" else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = 22.sp) }
-                                    }
-                                ) {
-                                    ui.search = ""
-                                    ui.section = row.key
-                                    // A folder's own row shows all of it, and opens it (or closes it when open).
-                                    if (!inner && row.subs.isNotEmpty()) ui.open = if (open) "" else row.key
-                                }
-                            }
-                        }
-                    } else {
-                    item { ListHeading("BY PROVIDER") }
-                    items(genres.toList(), key = { it.first }) { (genre, list) ->
-                        FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre).then(chosen(genre)), compact = true) { ui.search = ""; ui.section = genre }
-                    }
-                    }
-                }
-                ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp))
-            }
-            }
-            Spacer(Modifier.width(18.dp))
-        } else {
-        // A floating card of dark glass that never goes away.
-        Box(
-            Modifier.width(210.dp).fillMaxHeight()
-                .padding(top = 4.dp, bottom = 6.dp)
-                .shadow(22.dp, RoundedCornerShape(24.dp))
-                .clip(RoundedCornerShape(24.dp)).background(GlassFill)
-                .border(1.dp, GlassEdge, RoundedCornerShape(24.dp))
-        ) {
+        // The same glass panel as Live TV (owner, 7 Dec): tabs, search box and list.
+        GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
+        // The search box stays where it is; the list moves under it and fades out at its line.
+        // Down from the tabs skips the search box onto the first section (owner, 8 Dec); Up from the list still reaches it.
+        // No search box here (owner, 8 Dec): the Search tab finds films and series.
+        val fadeTop by remember { derivedStateOf { menuState.canScrollBackward } }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
-                state = menuState, modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
-                item { LibrarySearch(ui.search, searchHint) { ui.search = it } }
-                item { Spacer(Modifier.height(4.dp)) }
-                item { MenuRow("All", titles.size.toString(), query.isEmpty() && section == "__all") { ui.search = ""; ui.section = "__all" } }
-                if (history.isNotEmpty()) {
-                    item { MenuRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history") { ui.search = ""; ui.section = "__history" } }
-                }
-                if (favorites.isNotEmpty()) {
-                    item { MenuRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites") { ui.search = ""; ui.section = "__favorites" } }
-                }
-                item { Text(t("GENRES"), color = Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp)) }
-                items(genres.toList(), key = { it.first }) { (genre, list) ->
-                    Box(Modifier.centred(genre)) {
-                        MenuRow(genre, list.size.toString(), query.isEmpty() && section == genre) { ui.search = ""; ui.section = genre }
+                state = menuState,
+                // Side room, so the focused row's growth is not cut off at the edge of the list.
+                contentPadding = PaddingValues(horizontal = 4.dp),
+                modifier = Modifier.fillMaxSize()
+                    // A held arrow steps at the same pace as on Live TV.
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown || (event.key != Key.DirectionDown && event.key != Key.DirectionUp)) return@onPreviewKeyEvent false
+                        val now = android.os.SystemClock.uptimeMillis()
+                        if (ListPace.skip(event.nativeKeyEvent.repeatCount > 0, now, lastStep[0])) true
+                        else {
+                            lastStep[0] = now
+                            if (event.nativeKeyEvent.repeatCount > 0) stepHeld(menuState, centreKey, event.key == Key.DirectionDown)
+                            false
+                        }
                     }
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        if (fadeTop) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = 36.dp.toPx()), blendMode = BlendMode.DstIn)
+                    },
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                if (topRated.isNotEmpty() && !drilled) {
+                    item { FocusRow("Top rated", topRated.size.toString(), query.isEmpty() && section == "__top", Modifier.centred("__top").then(chosen("__top")), compact = true) { ui.search = ""; ui.section = "__top" } }
+                }
+                if (history.isNotEmpty() && !drilled) {
+                    item { FocusRow("Watch history", history.size.toString(), query.isEmpty() && section == "__history", Modifier.centred("__history").then(chosen("__history")), compact = true) { ui.search = ""; ui.section = "__history" } }
+                }
+                if (favorites.isNotEmpty() && !drilled) {
+                    item { FocusRow("Favorites", favorites.size.toString(), query.isEmpty() && section == "__favorites", Modifier.centred("__favorites").then(chosen("__favorites")), compact = true) { ui.search = ""; ui.section = "__favorites" } }
+                }
+                if (shelves.isNotEmpty()) {
+                    items(shelfRows, key = { if (it is Shelf) it.key else "h:$it" }) { row ->
+                        if (row is String) ListHeading(row)
+                        else if (row is Shelf) {
+                            val head = row.key.substringBefore('/')
+                            val inner = head != row.key
+                            val open = row.key == openShelf
+                            FocusRow(
+                                row.title, row.titles.size.toString(), query.isEmpty() && section == row.key,
+                                Modifier.centred(row.key).then(chosen(row.key))
+                                    .then(if (inner) Modifier else Modifier.focusRequester(shelfFocus.getOrPut(row.key) { FocusRequester() }))
+                                    // Back inside an open folder, or on its own row, closes it, back on its own row.
+                                    .then(if (!inner && !open) Modifier else Modifier.onPreviewKeyEvent { event ->
+                                        event.key == Key.Back && backToList(event, shelfBack) {
+                                            ui.open = ""
+                                            menuScope.launch { withFrameNanos { }; runCatching { shelfFocus[head]?.requestFocus() } }
+                                            true
+                                        }
+                                    }),
+                                compact = true,
+                                leading = if (inner || row.subs.isEmpty()) null else {
+                                    { Text(if (open) "▾" else if (LocalLayoutDirection.current == LayoutDirection.Rtl) "◂" else "▸", color = Muted, fontSize = 22.sp) }
+                                }
+                            ) {
+                                ui.search = ""
+                                ui.section = row.key
+                                // A folder's own row shows all of it, and opens it (or closes it when open).
+                                if (!inner && row.subs.isNotEmpty()) ui.open = if (open) "" else row.key
+                            }
+                        }
+                    }
+                } else {
+                item { ListHeading("BY PROVIDER") }
+                items(genres.toList(), key = { it.first }) { (genre, list) ->
+                    FocusRow(genre, list.size.toString(), query.isEmpty() && section == genre, Modifier.centred(genre).then(chosen(genre)), compact = true) { ui.search = ""; ui.section = genre }
+                }
                 }
             }
-            ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(top = 18.dp, bottom = 18.dp, end = 4.dp))
+            ScrollIndicator(menuState, Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(vertical = 4.dp))
         }
-        Spacer(Modifier.width(22.dp))
         }
+        Spacer(Modifier.width(18.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.weight(1f).fillMaxHeight().slidesOut(LocalArrival.current, outerEdge == 0f).graphicsLayer {
-            scaleX = if (liveMenu) 1.06f else 1f; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
+            scaleX = 1.06f; scaleY = scaleX; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(outerEdge, .5f)
         }) {
             if (shown.isEmpty()) {
                 Text(t(if (query.isNotEmpty()) "No results" else "Nothing here yet"), color = Muted, fontSize = 18.sp, modifier = Modifier.align(Alignment.Center))
             } else {
                 PosterGrid(shown, if (query.isNotEmpty()) "?$query" else section, state.favorites, state.positions, restoreKey, onRestored, onBack = ::backToChosen,
-                    onFocusTitle = if (liveMenu) ({}) else null) { ui.details = it }
+                    onFocusTitle = {}) { ui.details = it }
             }
         }
         }
@@ -1944,59 +1896,6 @@ private fun PosterGrid(
                 // ▲ CH ▼ just past the bar, as beside the channel grid, when there is more than one page (owner, 8 Dec).
                 if (titles.size > PosterColumns * 2) ChannelKeyHint(if (panelOnRight) Modifier.align(Alignment.CenterStart).offset(x = (-26).dp) else Modifier.align(Alignment.CenterEnd).offset(x = 26.dp))
             }
-        }
-    }
-}
-
-/** The search pill at the top of the Movies / Series menu. OK opens the TV keyboard (voice search works too). */
-@Composable
-private fun LibrarySearch(text: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
-    var editing by remember { mutableStateOf(false) }
-    var focused by remember { mutableStateOf(false) }
-    val field = remember { FocusRequester() }
-    val bar = remember { FocusRequester() }
-    val seen = remember { booleanArrayOf(false) }
-    val keyboard = LocalSoftwareKeyboardController.current
-    fun finish() { editing = false; runCatching { bar.requestFocus() } }
-    BackHandler(enabled = editing) { finish() }
-    LaunchedEffect(editing) {
-        if (editing) {
-            repeat(20) {
-                if (runCatching { field.requestFocus() }.isSuccess) return@LaunchedEffect
-                withFrameNanos { }
-            }
-        } else {
-            seen[0] = false
-            keyboard?.hide()
-        }
-    }
-    Row(
-        modifier.fillMaxWidth().padding(vertical = 2.dp).height(40.dp).clip(CircleShape)
-            .background(if (focused || editing) FocusBrush else SolidColor(White.copy(alpha = .07f)))
-            .border(1.dp, White.copy(alpha = if (focused || editing) .5f else .10f), CircleShape)
-            .focusRequester(bar).onFocusChanged { focused = it.isFocused }
-            .clickable { editing = true }
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (editing) {
-            BasicTextField(
-                value = text, onValueChange = onChange, singleLine = true,
-                textStyle = androidx.compose.ui.text.TextStyle(color = OnFocus, fontSize = 15.sp, fontFamily = StvFont),
-                cursorBrush = SolidColor(OnFocus),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { finish() }),
-                modifier = Modifier.weight(1f).focusRequester(field)
-                    .onFocusChanged { state ->
-                        if (state.isFocused) seen[0] = true
-                        else if (seen[0] && editing) { seen[0] = false; editing = false }
-                    }
-            )
-        } else {
-            Text(
-                if (text.isEmpty()) t(hint) else text, Modifier.weight(1f),
-                color = (if (focused) OnFocus else White).copy(alpha = if (text.isEmpty()) .55f else 1f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -2759,7 +2658,7 @@ private val GridClip = object : Shape {
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ChannelGrid(
-    channels: List<Channel>, title: String, programs: List<EpgProgram>, favorites: Set<String>, model: MainViewModel,
+    channels: List<Channel>, title: String, favorites: Set<String>, model: MainViewModel,
     restoreKey: String? = null, onRestored: () -> Unit = {}, onOptions: (Channel) -> Unit = {},
     /** Back from a tile: to the side list's chosen entry, when there is one to go to (true). */
     onBack: (() -> Boolean)? = null,
@@ -3954,7 +3853,6 @@ private fun SettingsContent(
                     }
                 }
                 "About" -> AppUpdateSection(Modifier.explains("Looks for a newer version of STV."))
-                else -> SettingsRow("streamtv", "Version 1.0.0")
             }
         }
         // Always the same room, two lines, so nothing moves as the words change. Languages, backgrounds and the watch speak for themselves.
@@ -4772,34 +4670,6 @@ private fun FocusRow(
 private fun ListHeading(text: String) {
     Text(t(text), color = Muted, fontSize = 9.sp, lineHeight = 12.sp, letterSpacing = .6.sp, fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(start = 16.dp, top = 5.dp, bottom = 2.dp))
-}
-
-/** A compact row of the Movies / Series glass menu. */
-@Composable
-private fun MenuRow(title: String, trailing: String, selected: Boolean, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val (pressed, press) = rememberPress(onClick)
-    val scale by animateFloatAsState(if (pressed) .97f else if (focused) 1.03f else 1f, spring(stiffness = 430f), label = "menuRowScale")
-    Row(
-        Modifier.fillMaxWidth().scale(scale).clip(RoundedCornerShape(12.dp))
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(if (selected) White.copy(alpha = .06f) else Color.Transparent))
-            .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(t(title), Modifier.weight(1f), color = if (focused) OnFocus else if (selected) White else White.copy(alpha = .62f), fontSize = 15.sp,
-            fontWeight = if (focused || selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.width(6.dp))
-        Text(trailing, color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun ScreenHeading(title: String, subtitle: String) {
-    Column {
-        Text(t(title), color = White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
-        Text(t(subtitle), color = Muted, fontSize = 17.sp)
-    }
 }
 
 /**

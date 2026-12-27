@@ -39,7 +39,7 @@ private val French = mapOf(
     "Search" to "Recherche", "Settings" to "Réglages",
     "Last watched" to "Vus récemment", "All channels" to "Toutes les chaînes", "Search results" to "Résultats",
     "BY LANGUAGE" to "PAR LANGUE", "BY COUNTRY" to "PAR PAYS",
-    "channels" to "chaînes", "channel" to "chaîne", "saved channels" to "chaînes enregistrées",
+    "channels" to "chaînes", "channel" to "chaîne", 
     "titles" to "titres", "results" to "résultats", "live" to "en direct", "movies" to "films", "series" to "séries",
     "Other" to "Autres",
     // empty states
@@ -62,7 +62,6 @@ private val French = mapOf(
     "Active" to "Active", "Remove" to "Supprimer",
     "XMLTV guide URL" to "Adresse du guide XMLTV", "Optional programme guide · not set" to "Guide des programmes facultatif · non défini",
     "programmes loaded" to "programmes chargés",
-    "Version 1.0.0" to "Version 1.0.0",
     "Check for updates" to "Vérifier les mises à jour", "Checking for updates…" to "Recherche des mises à jour…",
     "Install update" to "Installer la mise à jour", "You're up to date" to "Vous êtes à jour",
     "Update downloaded. Choose Install update to continue." to "Mise à jour téléchargée. Choisissez Installer la mise à jour pour continuer.",
@@ -88,9 +87,6 @@ private val French = mapOf(
     "Please enter the PIN to lock this channel" to "Veuillez saisir le code PIN pour verrouiller cette chaîne",
 
     "Watch history" to "Historique",
-    "GENRES" to "GENRES",
-    "Search movies" to "Rechercher des films",
-    "Search series" to "Rechercher des séries",
     "No results" to "Aucun résultat",
     "Nothing here yet" to "Rien pour l'instant",
     "Movie" to "Film",
@@ -111,7 +107,7 @@ private val French = mapOf(
     "Choose a new 4-digit PIN" to "Choisissez un nouveau code PIN à 4 chiffres",
     "Enter your current PIN" to "Saisissez votre code PIN actuel",
     "Please enter the PIN to continue" to "Veuillez saisir le code PIN pour continuer",
-    "PIN" to "Code PIN", "Set" to "Défini", "Not set" to "Non défini", "Change PIN" to "Changer le code PIN",
+    "Set" to "Défini", "Not set" to "Non défini", "Change PIN" to "Changer le code PIN",
     "Remove this playlist?" to "Supprimer cette playlist ?", "Hide this channel?" to "Masquer cette chaîne ?",
     // welcome
     "All" to "Tout", "space" to "espace",
@@ -128,7 +124,7 @@ private val Arabic = mapOf(
     "Search" to "بحث", "Settings" to "الإعدادات",
     "Last watched" to "آخر مشاهدة", "All channels" to "كل القنوات", "Search results" to "نتائج البحث",
     "BY LANGUAGE" to "حسب اللغة", "BY COUNTRY" to "حسب البلد",
-    "channels" to "قناة", "channel" to "قناة", "saved channels" to "قناة محفوظة",
+    "channels" to "قناة", "channel" to "قناة", 
     "titles" to "عنوان", "results" to "نتيجة", "live" to "مباشر", "movies" to "أفلام", "series" to "مسلسلات",
     "Other" to "أخرى",
     // empty states
@@ -151,7 +147,6 @@ private val Arabic = mapOf(
     "Active" to "مفعّلة", "Remove" to "حذف",
     "XMLTV guide URL" to "رابط دليل XMLTV", "Optional programme guide · not set" to "دليل برامج اختياري · غير محدد",
     "programmes loaded" to "برنامج محمّل",
-    "Version 1.0.0" to "الإصدار 1.0.0",
     "Check for updates" to "التحقق من التحديثات", "Checking for updates…" to "جارٍ البحث عن تحديثات…",
     "Install update" to "تثبيت التحديث", "You're up to date" to "التطبيق محدّث",
     "Update downloaded. Choose Install update to continue." to "تم تنزيل التحديث. اختر تثبيت التحديث للمتابعة.",
@@ -177,9 +172,6 @@ private val Arabic = mapOf(
     "Please enter the PIN to lock this channel" to "الرجاء إدخال الرمز السري لإقفال هذه القناة",
 
     "Watch history" to "سجل المشاهدة",
-    "GENRES" to "التصنيفات",
-    "Search movies" to "ابحث في الأفلام",
-    "Search series" to "ابحث في المسلسلات",
     "No results" to "لا توجد نتائج",
     "Nothing here yet" to "لا شيء هنا بعد",
     "Movie" to "فيلم",
@@ -200,7 +192,7 @@ private val Arabic = mapOf(
     "Choose a new 4-digit PIN" to "اختر رمزاً سرياً جديداً من 4 أرقام",
     "Enter your current PIN" to "أدخل الرمز السري الحالي",
     "Please enter the PIN to continue" to "الرجاء إدخال الرمز السري للمتابعة",
-    "PIN" to "الرمز السري", "Set" to "محدّد", "Not set" to "غير محدّد", "Change PIN" to "تغيير الرمز السري",
+    "Set" to "محدّد", "Not set" to "غير محدّد", "Change PIN" to "تغيير الرمز السري",
     "Remove this playlist?" to "حذف هذه القائمة؟", "Hide this channel?" to "إخفاء هذه القناة؟",
     // welcome
     "All" to "الكل", "space" to "مسافة",
