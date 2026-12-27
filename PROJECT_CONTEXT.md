@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 27 Dec (146) — (1) **The sleep timer's watch is back exactly as it was** (rim, strap, colours): the flat one of (145) was seen on the TV and he liked the
+  first better. (2) **Holding Up / Down in the player** passes over the channels fast (a step every 100 ms at most, was 350): only name, number and logo; the
+  stream starts 300 ms after the last step, and the channels passed over stay out of the history (`zap(delta, passing)`, `zapEnd`). One press unchanged. Not
+  yet seen on the TV. (3) Cleanup, nothing visible: the old Movies / Series glass menu, the unreachable Favourites page, their texts and colours.
 - 27 Dec (145) — Owner's batch of five: (1) **the watch is flat, in the panel's glass** (no metal rim, no blue strap; same shape, size and movement; over the
   video and in the last-minute bar too). A ring with the stop time beside it was drawn, tried and dropped by him: do not propose another shape.
   (2)(3) **Playlists:** the tick on the playing one only, no empty circles, no lighter fill on its row. (4) **About:** wordmark, "Version" and the build's number, "You're
