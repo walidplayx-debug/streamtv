@@ -4107,7 +4107,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
             verticalAlignment = Alignment.CenterVertically
         ) {
             // The playing list: the same chosen ring as every other choice in the app; the others an empty ring (owner, 19 Dec).
-            ChoiceMark(active, focused, Modifier.padding(end = 12.dp))
+            ChoiceMark(active, focused, Modifier.padding(end = 12.dp), ring = true)
             // As much of the name as there is room for, then "…" (owner, 19 Dec); the counts keep their place.
             Text(entry.name, Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // The playing list's channel counts, at the far end of the row.
@@ -4257,16 +4257,17 @@ private fun ActionRow(label: String, hint: String?, modifier: Modifier = Modifie
 }
 
 /**
- * Settings' mark of a choice (owner, 26 Dec, from a checkbox animation he sent, made round): an empty ring; chosen, a green
- * disc with a white tick, on the green focus a white disc with a green tick. When the choice changes the ring closes in while
- * the disc grows from its middle, the disc opens out, and the tick runs in from both its ends; let go, the same backwards.
+ * Settings' mark of a choice (owner, 26 Dec, from a checkbox animation he sent, made round): chosen, a green disc with a white
+ * tick, on the green focus a white disc with a green tick; the others show nothing, their room kept (owner, 27 Dec), or an
+ * empty ring with [ring] (playlists). When the choice changes the disc grows from its middle and opens out, and the tick runs
+ * in from both its ends; let go, the same backwards.
  */
 @Composable
-private fun ChoiceMark(chosen: Boolean, focused: Boolean, modifier: Modifier = Modifier, size: Dp = 24.dp) {
+private fun ChoiceMark(chosen: Boolean, focused: Boolean, modifier: Modifier = Modifier, size: Dp = 24.dp, ring: Boolean = false) {
     val on = animateFloatAsState(if (chosen) 1f else 0f, tween(330, easing = LinearEasing), label = "choice")
     val disc = if (focused) OnFocus else ActivePalette.current.number
     val ink = if (focused) ActivePalette.current.lit else Color.White
-    val ring = (if (focused) OnFocus else White).copy(alpha = .7f)
+    val ringColour = (if (focused) OnFocus else White).copy(alpha = .7f)
     val part = remember { Path() }
     val measure = remember { androidx.compose.ui.graphics.PathMeasure() }
     Canvas(modifier.size(size)) {
@@ -4276,7 +4277,7 @@ private fun ChoiceMark(chosen: Boolean, focused: Boolean, modifier: Modifier = M
         val tick = step(.62f, 1f)
         val radius = this.size.minDimension / 2f
         val line = radius * .16f
-        if (close < 1f) drawCircle(ring, (radius - line / 2f) * (1f - .33f * close), style = Stroke(line))
+        if (ring && close < 1f) drawCircle(ringColour, (radius - line / 2f) * (1f - .33f * close), style = Stroke(line))
         if (close > 0f) drawCircle(disc, radius * (.66f * close + .34f * open))
         if (tick > 0f) {
             val whole = Path().apply {
@@ -4530,14 +4531,14 @@ private fun CountTab(label: String, count: Int?, open: Boolean, modifier: Modifi
     }
 }
 
-/** A box to pick one of several (a language): a ring before each, filled on the chosen one. */
+/** A box to pick one of several: a round tick before the chosen one. */
 @Composable
 private fun ChoiceBox(label: String, chosen: Boolean, modifier: Modifier = Modifier, centred: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
         modifier.height(SettingHeight).clip(RoundedCornerShape(14.dp))
-            // A soft rounded block (owner, 9 Dec, Gemini's look); the ring says which one is chosen.
+            // A soft rounded block (owner, 9 Dec, Gemini's look); the tick says which one is chosen.
             .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = if (chosen) .12f else if (compact) 0f else .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = if (compact) 10.dp else 16.dp),

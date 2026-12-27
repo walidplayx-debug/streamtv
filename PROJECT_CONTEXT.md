@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 27 Dec (143) — **The round tick shows on the chosen one only** in Languages, Backgrounds and Group channels by (owner, from a picture he sent): no
+  empty circles on the rest, their room kept so no word moves. Playlists keep theirs (`ChoiceMark(ring = true)`). New looks for the sleep timer were
+  shown again the same day (tiles, rows, big number, glass watch) and **dropped by the owner**: the watch stays. Not yet seen on the TV.
 - 26 Dec (142) — (1) **Reload on the TV guide page turns and ends on a tick** like the playlists' Refresh (owner: "why not here?"; `rememberReload`,
   `ReloadMark` for both; `TvState.epgLoading` says a guide is downloading; an error from before is cleared when Reload is pressed). (2) **Edit's icon** is
   a pencil over a square, on playlists and on the guide's Edit link (his pick 2 of 4: the outline pencil of 141 was not nice). (3) **Reset order asks for the

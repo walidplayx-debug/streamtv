@@ -37,7 +37,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 - **No decorative animation.** The opening (and a first playlist loading) is the still wordmark on near black with a thin mint
   line filling under it. A movement that stutters on a TV is worse than none.
 - **Green (mint, `number`) marks meaning only:** channel numbers, progress, loading, "playing", and in Settings the chosen option
-  (`ChoiceMark`, a round tick that draws itself, owner, 26 Dec).
+  (`ChoiceMark`, a round tick that draws itself, owner, 26 Dec; on the chosen one only, no empty circles, except in playlists, owner, 27 Dec).
   The "STV" wordmark in the corner stays as it is.
 - **Focus colour:** always green, medium (the Appearance section was removed on 5 Dec); text on a
   light focus is dark. Only the channel whose options are open (long OK) has a green ring (owner, 12 Dec: a ring on every focused tile was dropped), none while arranging Favourites. The open tab or list entry, when not focused: a faint flat fill, no glass, no frame.
