@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 27 Dec (144) — (1) **Back (or Cancel) from a page that adds a playlist comes back one step**, to the four ways, on the one it was opened from (owner: the
+  focus jumped to the Settings tab; the entry page replaces the whole screen, so Settings is rebuilt: `lastEntry` remembers). The guide's Edit link the
+  same; File keeps the four ways open behind the picker. (2) **Group channels by:** no fill behind the chosen one, the tick is enough (owner: it read as
+  beige). (3) **Refresh and Edit in a playlist's row take the focus at the row's full height** (his pick 1 of 3: the focus shrank on them). Not yet seen on the TV.
 - 27 Dec (143) — **The round tick shows on the chosen one only** in Languages, Backgrounds and Group channels by (owner, from a picture he sent): no
   empty circles on the rest, their room kept so no word moves. Playlists keep theirs (`ChoiceMark(ring = true)`). New looks for the sleep timer were
   shown again the same day (tiles, rows, big number, glass watch) and **dropped by the owner**: the watch stays. Not yet seen on the TV.
