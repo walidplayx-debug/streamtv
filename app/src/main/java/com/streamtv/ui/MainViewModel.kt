@@ -991,7 +991,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setSleepTimer(minutes: Int) {
         _state.value = _state.value.copy(sleepAt = if (minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0L)
     }
-    fun zap(delta: Int) {
+    /** [passing]: an arrow is held; the channels passed over do not enter the history (it keeps 20), [zapEnd] adds the last. */
+    fun zap(delta: Int, passing: Boolean = false) {
         val channels = _state.value.queue.ifEmpty { _state.value.channels }
         if (channels.isEmpty()) return
         val current = channels.indexOfFirst { it.key == _state.value.selected?.key }.let { if (it < 0) 0 else it }
@@ -1006,8 +1007,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (selected == null || selected.key == _state.value.selected?.key) return
         lastChannelId = selected.key
         _state.value = _state.value.copy(selected = selected)
-        rememberWatched(selected)
-        viewModelScope.launch { preferences.saveLastChannel(selected.key) }
+        if (!passing) zapEnd()
+    }
+    fun zapEnd() {
+        val channel = _state.value.selected ?: return
+        rememberWatched(channel)
+        viewModelScope.launch { preferences.saveLastChannel(channel.key) }
     }
     /** Remembers where a movie was left, so it can be resumed. Very start or very end: nothing to resume. */
     fun savePosition(channel: Channel, position: Long, duration: Long) {

@@ -129,7 +129,10 @@ fun PlayerScreen(
     programs: List<EpgProgram>,
     favorites: Set<String>,
     onBack: () -> Unit,
-    onZap: (Int) -> Unit,
+    /** The next or previous channel; the flag says the arrow is held, passing over channels. */
+    onZap: (Int, Boolean) -> Unit,
+    /** A held arrow was let go on this channel: it is watched from now on. */
+    onZapEnd: () -> Unit,
     onSelect: (Channel, List<Channel>, String) -> Unit,
     /** Holding OK opens the channel card (the same one as on the channel tiles). */
     onOptions: () -> Unit = {},
@@ -357,14 +360,16 @@ fun PlayerScreen(
         overlayState = OverlayState.InfoBar
         infoBarTick++
     }
-    // A held up/down still zaps, but at a calm pace: each zap starts a new stream, and dozens a
-    // second only pile up half-started downloads (which also drag the picture quality down).
+    // A held up/down passes over the channels quickly, only their name, number and logo (owner, 27 Dec: three a second was slow);
+    // the stream starts once the arrow rests: dozens of half-started ones pile up and drag the picture quality down.
     val lastZap = remember { longArrayOf(0L) }
+    val passing = remember { booleanArrayOf(false) }
     fun zap(delta: Int, held: Boolean) {
         val now = android.os.SystemClock.uptimeMillis()
-        if (held && now - lastZap[0] < 350L) return
+        if (held && now - lastZap[0] < 100L) return
         lastZap[0] = now
-        onZap(delta)
+        passing[0] = held
+        onZap(delta, held)
         showInfoBar()
     }
 
@@ -387,6 +392,7 @@ fun PlayerScreen(
         // Another channel: its first picture comes on black, not on the last one's frozen frame.
         playerView[0]?.setKeepContentOnPlayerReset(false)
         player.stop()
+        if (passing[0]) { delay(300); passing[0] = false; onZapEnd() }
         player.setMediaSource(Players.stream(context, channel.url))
         player.prepare()
         player.playWhenReady = true
@@ -801,7 +807,7 @@ fun PlayerScreen(
                             runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
                                 .onFailure { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) } }
                         }
-                        else CardButton("Next channel", Modifier.weight(1f), focusedButton == 1, { onFocus(1, it) }) { onZap(1) }
+                        else CardButton("Next channel", Modifier.weight(1f), focusedButton == 1, { onFocus(1, it) }) { onZap(1, false) }
                     }
                 }
             }
