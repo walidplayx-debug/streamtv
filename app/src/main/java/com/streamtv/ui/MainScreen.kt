@@ -704,6 +704,8 @@ private fun Modifier.slidesOut(arrival: Animatable<Float, androidx.compose.anima
 private val TabOrder = listOf("Live TV", "Movies", "Series", "Search", "Settings")
 /** Where Down from the tabs goes on a page that names one (Movies, Series: the open section); null: the nearest below. */
 private object TabDown { var target: FocusRequester? = null }
+/** Settings' open page: sideways from its tab goes straight into it (owner, 27 Dec); from the page the way back is the side list. */
+private object TabSide { var enter: (() -> Unit)? = null }
 
 /**
  * A page's side panel (owner, 7 Dec): black glass with a soft shine from its top corner, the tabs at
@@ -797,6 +799,7 @@ private fun TabStrip() {
             lastItem = item
         }
     }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(Modifier.fillMaxWidth().height(36.dp)) {
     Box(
         Modifier.layout { m, c ->
@@ -810,6 +813,12 @@ private fun TabStrip() {
         Modifier.fillMaxWidth().height(36.dp).onFocusChanged { onTabs = it.hasFocus; tabs.onFocus(it.hasFocus) }
             // Down from Movies or Series stayed on the tab (seen on the emulator, 12 Dec): it goes to the open section.
             .onPreviewKeyEvent { event ->
+                val side = TabSide.enter
+                if (side != null && focusedItem == "Settings" && event.type == KeyEventType.KeyDown && event.key == (if (rtl) Key.DirectionLeft else Key.DirectionRight)) {
+                    tabs.move.refocus = false
+                    side()
+                    return@onPreviewKeyEvent true
+                }
                 val down = event.key == Key.DirectionDown && event.type == KeyEventType.KeyDown
                 if (down) tabs.move.refocus = false
                 down && TabDown.target?.let { runCatching { it.requestFocus() }.isSuccess } == true
@@ -3558,6 +3567,7 @@ private fun SettingsContent(
     // The page's first option: asked by itself, the page gave the focus to its left-most one, in Arabic the last ("Edit").
     val firstOption = remember { FocusRequester() }
     fun enterPage() { if (runCatching { firstOption.requestFocus() }.isFailure) runCatching { pageFocus.requestFocus() } }
+    DisposableEffect(pin == null) { TabSide.enter = if (pin == null) ({ enterPage() }) else null; onDispose { TabSide.enter = null } }
     BackHandler(enabled = pageOpen) {
         pageOpen = false
         pageScope.launch { withFrameNanos { }; runCatching { rows.getValue(section).requestFocus() } }
