@@ -4115,7 +4115,7 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
     val reload = rememberReload(reloading, failed)
     // Edit sits inside the playlist's own row, a small button at its end (owner, 12 Dec: outside it, it read as stray text).
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(SettingHeight).clip(RoundedCornerShape(14.dp))
-        .background(White.copy(alpha = if (active) .12f else .07f)), verticalAlignment = Alignment.CenterVertically) {
+        .background(White.copy(alpha = .07f)), verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
                 .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(Color.Transparent))
@@ -4123,8 +4123,8 @@ private fun PlaylistRow(entry: PlaylistEntry, active: Boolean, onOpen: () -> Uni
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // The playing list: the same chosen ring as every other choice in the app; the others an empty ring (owner, 19 Dec).
-            ChoiceMark(active, focused, Modifier.padding(end = 12.dp), ring = true)
+            // The playing list: the same round tick as every other choice; the others nothing, their room kept (owner, 27 Dec).
+            ChoiceMark(active, focused, Modifier.padding(end = 12.dp))
             // As much of the name as there is room for, then "…" (owner, 19 Dec); the counts keep their place.
             Text(entry.name, Modifier.weight(1f), color = if (focused) OnFocus else White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // The playing list's channel counts, at the far end of the row.
@@ -4276,16 +4276,15 @@ private fun ActionRow(label: String, hint: String?, modifier: Modifier = Modifie
 
 /**
  * Settings' mark of a choice (owner, 26 Dec, from a checkbox animation he sent, made round): chosen, a green disc with a white
- * tick, on the green focus a white disc with a green tick; the others show nothing, their room kept (owner, 27 Dec), or an
- * empty ring with [ring] (playlists). When the choice changes the disc grows from its middle and opens out, and the tick runs
+ * tick, on the green focus a white disc with a green tick; the others show nothing, their room kept (owner, 27 Dec).
+ * When the choice changes the disc grows from its middle and opens out, and the tick runs
  * in from both its ends; let go, the same backwards.
  */
 @Composable
-private fun ChoiceMark(chosen: Boolean, focused: Boolean, modifier: Modifier = Modifier, size: Dp = 24.dp, ring: Boolean = false) {
+private fun ChoiceMark(chosen: Boolean, focused: Boolean, modifier: Modifier = Modifier, size: Dp = 24.dp) {
     val on = animateFloatAsState(if (chosen) 1f else 0f, tween(330, easing = LinearEasing), label = "choice")
     val disc = if (focused) OnFocus else ActivePalette.current.number
     val ink = if (focused) ActivePalette.current.lit else Color.White
-    val ringColour = (if (focused) OnFocus else White).copy(alpha = .7f)
     val part = remember { Path() }
     val measure = remember { androidx.compose.ui.graphics.PathMeasure() }
     Canvas(modifier.size(size)) {
@@ -4294,8 +4293,6 @@ private fun ChoiceMark(chosen: Boolean, focused: Boolean, modifier: Modifier = M
         val open = step(.36f, .62f)
         val tick = step(.62f, 1f)
         val radius = this.size.minDimension / 2f
-        val line = radius * .16f
-        if (ring && close < 1f) drawCircle(ringColour, (radius - line / 2f) * (1f - .33f * close), style = Stroke(line))
         if (close > 0f) drawCircle(disc, radius * (.66f * close + .34f * open))
         if (tick > 0f) {
             val whole = Path().apply {
