@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 29 Dec (149) — Tabs (owner on 770: the press was no longer felt, the movement too heavy): OK makes the marker and its words dip for a moment (`TabMove.dip`,
+  no shade), the glide is about twice as fast and the stretch takes 200 ms (was 320). Not yet seen on the TV.
 - 29 Dec (148) — **Tabs all green, one soft marker** (owner on 769: not smooth, a quick dark shadow on OK, drop the tabs' own colours). The blink was the new
   page's panel starting faint without focus, plus the system's press shade; both gone. Stretch and marker now live in `TabMove` / `TabMotion`, outside the pages,
   so a page change does not cut them; the marker is a spring without bounce. Seen on the emulator (film, frame by frame), not yet on the TV.

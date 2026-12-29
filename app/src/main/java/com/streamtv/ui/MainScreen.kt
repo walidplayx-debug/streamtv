@@ -692,6 +692,9 @@ private class TabMove(var now: String) {
     val away = List(2) { mutableFloatStateOf(0f) }
     val speed = FloatArray(2)
     val stretch = TabOrder.associateWith { Animatable(if (it == now) 3.6f else 1f) }
+    /** OK on a tab: the marker and its words dip for a moment. Kept here, as the page is replaced meanwhile. */
+    var presses by mutableIntStateOf(0)
+    val dip = Animatable(1f)
     var width = 0f
     var gap = 0f
     /** A tab's two edges, from the row's start. */
@@ -712,8 +715,11 @@ private class TabMove(var now: String) {
 private fun TabMotion(move: TabMove, tab: String) {
     LaunchedEffect(tab) {
         // The new page is built first: its heavy frames made the stretch jump.
-        repeat(2) { withFrameNanos { } }
-        for ((item, width) in move.stretch) launch { width.animateTo(if (item == tab) 3.6f else 1f, tween(320, easing = FastOutSlowInEasing)) }
+        withFrameNanos { }
+        for ((item, width) in move.stretch) launch { width.animateTo(if (item == tab) 3.6f else 1f, tween(200, easing = FastOutSlowInEasing)) }
+    }
+    LaunchedEffect(move.presses) {
+        if (move.presses > 0) { move.dip.animateTo(.92f, tween(60)); move.dip.animateTo(1f, tween(120)) }
     }
     LaunchedEffect(move) {
         var hidden = true
@@ -736,7 +742,7 @@ private fun TabMotion(move: TabMove, tab: String) {
                 val dt = ((now - last) / 1e9f).coerceIn(0f, .032f)
                 last = now
                 for (i in 0..1) {
-                    val pull = if (i == ahead) 22f else 15f
+                    val pull = if (i == ahead) 42f else 30f
                     val x = move.away[i].floatValue
                     val push = move.speed[i] + pull * x
                     val fade = kotlin.math.exp(-pull * dt)
@@ -844,22 +850,22 @@ private fun TabStrip() {
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val move = tabs.move
-    val shown = animateFloatAsState(if (move.on != null) 1f else 0f, tween(180), label = "tabMarker")
+    val shown = animateFloatAsState(if (move.on != null) 1f else 0f, tween(120), label = "tabMarker")
     androidx.compose.ui.layout.Layout(
         content = {
             Box(
-                Modifier.graphicsLayer { alpha = shown.value; scaleX = 1.08f; scaleY = 1.08f }
+                Modifier.graphicsLayer { alpha = shown.value; scaleX = 1.08f * move.dip.value; scaleY = scaleX }
                     .shadow(8.dp, RoundedCornerShape(10.dp)).background(ActivePalette.current.focusBrush, RoundedCornerShape(10.dp))
             )
             for (item in TabOrder) {
                 val open = item == tabs.tab
                 val named by remember(item) { derivedStateOf { move.stretch.getValue(item).value > 2.2f } }
-                TabSquare(item, open, move.on == item, named,
+                TabSquare(item, open, move.on == item, named, move.dip,
                     (if (open) Modifier.focusRequester(tabs.focus) else Modifier)
                     // Locked (arranging Favourites): no square takes the focus, so the arrow from the tiles reaches Done.
                     .focusProperties { canFocus = !tabs.locked },
                     // A square that goes with its page (OK just opened another) does not take the marker away.
-                    alert = item == "Settings" && UpdateNotice.available, onFocused = { if (it) move.on = item else if (move.on == item && !move.refocus) move.on = null }) { tabs.onSelect(item) }
+                    alert = item == "Settings" && UpdateNotice.available, onFocused = { if (it) move.on = item else if (move.on == item && !move.refocus) move.on = null }) { move.presses++; tabs.onSelect(item) }
             }
         },
         // The faint squares lie under the marker: over it they showed as a second, paler green while it left.
@@ -903,11 +909,11 @@ private fun TabStrip() {
 }
 
 @Composable
-private fun TabSquare(item: String, open: Boolean, marked: Boolean, named: Boolean, modifier: Modifier, alert: Boolean, onFocused: (Boolean) -> Unit, onClick: () -> Unit) {
-    val lift = animateFloatAsState(if (marked) 1.08f else 1f, tween(180), label = "tabLift")
+private fun TabSquare(item: String, open: Boolean, marked: Boolean, named: Boolean, dip: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, modifier: Modifier, alert: Boolean, onFocused: (Boolean) -> Unit, onClick: () -> Unit) {
+    val lift = animateFloatAsState(if (marked) 1.08f else 1f, tween(120), label = "tabLift")
     val ink = if (marked || open) White else White.copy(alpha = .65f)
     Row(
-        modifier.height(36.dp).zIndex(if (marked) 1f else 0f).graphicsLayer { scaleX = lift.value; scaleY = lift.value }
+        modifier.height(36.dp).zIndex(if (marked) 1f else 0f).graphicsLayer { scaleX = lift.value * (if (marked) dip.value else 1f); scaleY = scaleX }
             // The square and the green marker are drawn behind the row (TabStrip).
             // No press shade of the system's: a dark blink on OK (owner, 29 Dec).
             .onFocusChanged { onFocused(it.isFocused) }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
