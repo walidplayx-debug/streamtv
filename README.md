@@ -1,6 +1,15 @@
 # STV
 
-![STV: live TV, movies and series, made for the remote](docs/stv_poster.png)
+![Live TV: favorites, countries and channel logos](docs/1-live-tv.jpg)
+
+<p align="center">
+  <img src="docs/2-movies.jpg" width="49%" alt="Movies: posters, watch history and groups">
+  <img src="docs/3-series.jpg" width="49%" alt="Series: every show under one cover">
+  <img src="docs/4-search.jpg" width="49%" alt="Search: a keypad for the remote">
+  <img src="docs/5-settings.jpg" width="49%" alt="Settings: playlists and how channels are grouped">
+</p>
+
+<sub>The channels, films and series in the pictures are made up.</sub>
 
 A personal IPTV player for Android TV. It comes with no channels, playlists or other content:
 you add your own M3U/M3U8 link or Xtream login, and an XMLTV guide if you have one.
