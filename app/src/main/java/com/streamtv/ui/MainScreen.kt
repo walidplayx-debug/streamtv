@@ -65,9 +65,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
@@ -616,9 +617,10 @@ fun MainScreen(state: TvState, model: MainViewModel) {
         }
         // No tab bar (owner, 7 Dec): the tabs sit at the top of each page's glass panel.
         // Each page draws its own panel, so the tab before and the moment of the change are kept here:
-        // the new panel then shrinks the old tab and stretches the new one, and keeps the focus on it.
+        // the new panel then goes on from where the old one was, and keeps the focus on it.
         val tabMove = remember { TabMove(state.tab) }
-        if (tabMove.now != state.tab) { tabMove.before = tabMove.now; tabMove.now = state.tab; tabMove.at = android.os.SystemClock.uptimeMillis() }
+        if (tabMove.now != state.tab) { tabMove.now = state.tab; tabMove.at = android.os.SystemClock.uptimeMillis() }
+        TabMotion(tabMove, state.tab)
         // Leaving Settings, its page first slides back behind the panel, then the tab changes (owner, 25 Dec).
         var leavingFor by remember { mutableStateOf<String?>(null) }
         // The page opened next comes out from behind the panel the same way (owner, 25 Dec: channels appearing at once after the
@@ -675,7 +677,77 @@ fun MainScreen(state: TvState, model: MainViewModel) {
 private class Tabs(val tab: String, val move: TabMove, val onSelect: (String) -> Unit, val focus: FocusRequester, val onFocus: (Boolean) -> Unit,
     /** Arranging Favourites: the tabs cannot be reached (owner, 8 Dec: only the tiles and Done). */
     val locked: Boolean = false)
-private class TabMove(var now: String) { var before = now; var at = 0L; var refocus = false }
+/**
+ * The tabs' movement, kept apart from the pages (each draws its own panel), so that nothing blinks or starts again when one page
+ * takes another's place (owner, 29 Dec): how far each tab is stretched, and the one green marker.
+ */
+private class TabMove(var now: String) {
+    var at = 0L
+    var refocus = false
+    /** The tab under the remote; kept while a page just opened takes the focus over. Null: the remote is elsewhere. */
+    var on by mutableStateOf<String?>(null)
+    /** Where the marker is, or is going. */
+    var marked by mutableStateOf(now)
+    /** How far the marker's two edges still are from [marked]'s, in pixels, and their speed. */
+    val away = List(2) { mutableFloatStateOf(0f) }
+    val speed = FloatArray(2)
+    val stretch = TabOrder.associateWith { Animatable(if (it == now) 3.6f else 1f) }
+    var width = 0f
+    var gap = 0f
+    /** A tab's two edges, from the row's start. */
+    fun edges(item: String): FloatArray {
+        val unit = (width - gap * (TabOrder.size - 1)) / stretch.values.sumOf { it.value.toDouble() }.toFloat()
+        var x = 0f
+        for (tab in TabOrder) {
+            val w = unit * stretch.getValue(tab).value
+            if (tab == item) return floatArrayOf(x, x + w)
+            x += w + gap
+        }
+        return floatArrayOf(0f, 0f)
+    }
+}
+
+/** Runs [move]: OK stretches the tab opened and shrinks the one before; the marker glides to the tab under the remote. */
+@Composable
+private fun TabMotion(move: TabMove, tab: String) {
+    LaunchedEffect(tab) {
+        // The new page is built first: its heavy frames made the stretch jump.
+        repeat(2) { withFrameNanos { } }
+        for ((item, width) in move.stretch) launch { width.animateTo(if (item == tab) 3.6f else 1f, tween(320, easing = FastOutSlowInEasing)) }
+    }
+    LaunchedEffect(move) {
+        var hidden = true
+        androidx.compose.runtime.snapshotFlow { move.on }.collectLatest { on ->
+            if (on == null) { hidden = true; return@collectLatest }
+            // The edge ahead runs a little faster than the one behind: a light stretch on the way.
+            var ahead = 1
+            if (hidden) { for (i in 0..1) { move.away[i].floatValue = 0f; move.speed[i] = 0f } }
+            else if (on != move.marked) {
+                val from = move.edges(move.marked)
+                val to = move.edges(on)
+                if (to[0] < from[0]) ahead = 0
+                for (i in 0..1) move.away[i].floatValue += from[i] - to[i]
+            }
+            hidden = false
+            move.marked = on
+            var last = withFrameNanos { it }
+            while ((0..1).any { kotlin.math.abs(move.away[it].floatValue) > .5f || kotlin.math.abs(move.speed[it]) > 5f }) withFrameNanos { now ->
+                // A spring without bounce that keeps its speed when the remote moves on before it has arrived.
+                val dt = ((now - last) / 1e9f).coerceIn(0f, .032f)
+                last = now
+                for (i in 0..1) {
+                    val pull = if (i == ahead) 22f else 15f
+                    val x = move.away[i].floatValue
+                    val push = move.speed[i] + pull * x
+                    val fade = kotlin.math.exp(-pull * dt)
+                    move.away[i].floatValue = (x + push * dt) * fade
+                    move.speed[i] = (move.speed[i] - pull * push * dt) * fade
+                }
+            }
+            for (i in 0..1) { move.away[i].floatValue = 0f; move.speed[i] = 0f }
+        }
+    }
+}
 private val LocalTabs = staticCompositionLocalOf<Tabs?> { null }
 /** How far the page opened after Settings has come out from behind the panel: 0 behind it, 1 in place. */
 private val LocalArrival = staticCompositionLocalOf { Animatable(1f) }
@@ -706,7 +778,9 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
     // One size always, the smaller one the owner liked (owner, 8 Dec: growing and shrinking distracted); only how see-through
     // it is changes: clear while the remote is in it, fainter while it is beside it (tiles, posters, a Settings page).
     var focusedIn by remember { mutableStateOf(false) }
-    val faint by animateFloatAsState(if (focusedIn) 0f else 1f, tween(240), label = "panelFaint")
+    // The panel of a page just opened with OK is clear from its first frame: it fell faint and came back, a dark blink (owner, 29 Dec).
+    val held = LocalTabs.current?.move?.on != null
+    val faint by animateFloatAsState(if (focusedIn || held) 0f else 1f, tween(240), label = "panelFaint")
     // The whole panel 10% larger in every direction, the same shape (owner, 7 Dec: "like a zoom"): its
     // sizes and words are drawn at 1.1 of the screen's scale.
     val density = LocalDensity.current
@@ -747,8 +821,8 @@ private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable Colum
 }
 
 /**
- * The five tabs as soft squares filling the row; the open one is stretched, with its name, in its own
- * colour while the focus is on it. The focus is a green square sliding between them; OK opens one (the old one shrinks, the new one stretches).
+ * The five tabs as soft squares filling the row; the open one is stretched, with its name.
+ * The focus is one green marker gliding between them; OK opens one (the old one shrinks, the new one stretches under it).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -758,55 +832,48 @@ private fun TabStrip() {
     // (Loading… then the lists, or "nothing here"), which dropped the focus onto the list or a button (owner, 15 Dec):
     // each new row puts it back until the viewer leaves the tabs with Down, or a few seconds have gone by.
     LaunchedEffect(Unit) {
-        if (!tabs.move.refocus || android.os.SystemClock.uptimeMillis() - tabs.move.at > 8000L) { tabs.move.refocus = false; return@LaunchedEffect }
+        if (!tabs.move.refocus || android.os.SystemClock.uptimeMillis() - tabs.move.at > 8000L) {
+            if (tabs.move.refocus) tabs.move.on = null
+            tabs.move.refocus = false
+            return@LaunchedEffect
+        }
         repeat(20) {
             if (runCatching { tabs.focus.requestFocus() }.isSuccess) return@LaunchedEffect
             withFrameNanos { }
         }
     }
-    // Played once, just after a change: the old tab shrinks, the new one stretches.
-    val fresh = android.os.SystemClock.uptimeMillis() - tabs.move.at < 700
-    // One marker only (owner, 29 Dec): the open tab has its own colour while the remote is on it; as the remote moves on, that tab
-    // turns grey (still stretched) and the green focus square slides from tab to tab (owner, 15 Dec): its leading edge runs ahead, the trailing one follows (a light stretch).
-    var focusedItem by remember { mutableStateOf<String?>(null) }
-    var lastItem by remember { mutableStateOf<String?>(null) }
-    val bounds = remember { mutableMapOf<String, Pair<Float, Float>>() }
-    val hLeft = remember { Animatable(0f) }
-    val hRight = remember { Animatable(0f) }
-    val hAlpha = remember { Animatable(0f) }
-    LaunchedEffect(focusedItem) {
-        val item = focusedItem
-        val moving = item != null && item != tabs.tab
-        if (!moving) launch { hAlpha.animateTo(0f, tween(120)) }
-        val to = item?.let { bounds[it] }
-        if (to != null) {
-            // Unseen so far (or hidden under the open tab): start from where the last focus was.
-            val from = lastItem?.let { bounds[it] } ?: to
-            if (hAlpha.value < .05f) { hLeft.snapTo(from.first); hRight.snapTo(from.second) }
-            // In full at once: it takes over from the open tab, which has just lost its colour.
-            if (moving) hAlpha.snapTo(1f)
-            val right = to.first > hLeft.value
-            launch { hLeft.animateTo(to.first, tween(if (right) 220 else 140, easing = FastOutSlowInEasing)) }
-            launch { hRight.animateTo(to.second, tween(if (right) 140 else 220, easing = FastOutSlowInEasing)) }
-            lastItem = item
-        }
-    }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Box(Modifier.fillMaxWidth().height(36.dp)) {
-    Box(
-        Modifier.layout { m, c ->
-            val w = (hRight.value - hLeft.value).roundToInt().coerceAtLeast(0)
-            val p = m.measure(Constraints.fixed(w, c.maxHeight))
-            layout(c.maxWidth, c.maxHeight) { p.place(hLeft.value.roundToInt(), 0) }
-        }.graphicsLayer { alpha = hAlpha.value; scaleX = 1.08f; scaleY = 1.08f }
-            .shadow(8.dp, RoundedCornerShape(10.dp)).background(ActivePalette.current.focusBrush, RoundedCornerShape(10.dp))
-    )
-    Row(
-        Modifier.fillMaxWidth().height(36.dp).onFocusChanged { tabs.onFocus(it.hasFocus) }
+    val move = tabs.move
+    val shown = animateFloatAsState(if (move.on != null) 1f else 0f, tween(180), label = "tabMarker")
+    androidx.compose.ui.layout.Layout(
+        content = {
+            Box(
+                Modifier.graphicsLayer { alpha = shown.value; scaleX = 1.08f; scaleY = 1.08f }
+                    .shadow(8.dp, RoundedCornerShape(10.dp)).background(ActivePalette.current.focusBrush, RoundedCornerShape(10.dp))
+            )
+            for (item in TabOrder) {
+                val open = item == tabs.tab
+                val named by remember(item) { derivedStateOf { move.stretch.getValue(item).value > 2.2f } }
+                TabSquare(item, open, move.on == item, named,
+                    (if (open) Modifier.focusRequester(tabs.focus) else Modifier)
+                    // Locked (arranging Favourites): no square takes the focus, so the arrow from the tiles reaches Done.
+                    .focusProperties { canFocus = !tabs.locked },
+                    // A square that goes with its page (OK just opened another) does not take the marker away.
+                    alert = item == "Settings" && UpdateNotice.available, onFocused = { if (it) move.on = item else if (move.on == item && !move.refocus) move.on = null }) { tabs.onSelect(item) }
+            }
+        },
+        // The faint squares lie under the marker: over it they showed as a second, paler green while it left.
+        modifier = Modifier.fillMaxWidth().height(36.dp).drawBehind {
+            for (item in TabOrder) {
+                val at = move.edges(item)
+                drawRoundRect(White.copy(alpha = .07f), Offset(if (rtl) size.width - at[1] else at[0], 0f),
+                    Size(at[1] - at[0], size.height), androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
+            }
+        }.onFocusChanged { tabs.onFocus(it.hasFocus) }
             // Down from Movies or Series stayed on the tab (seen on the emulator, 12 Dec): it goes to the open section.
             .onPreviewKeyEvent { event ->
                 val side = TabSide.enter
-                if (side != null && focusedItem == "Settings" && event.type == KeyEventType.KeyDown && event.key == (if (rtl) Key.DirectionLeft else Key.DirectionRight)) {
+                if (side != null && move.on == "Settings" && event.type == KeyEventType.KeyDown && event.key == (if (rtl) Key.DirectionLeft else Key.DirectionRight)) {
                     tabs.move.refocus = false
                     side()
                     return@onPreviewKeyEvent true
@@ -820,43 +887,30 @@ private fun TabStrip() {
             .focusProperties {
                 enter = { if (tabs.locked) FocusRequester.Cancel else tabs.focus }
                 exit = { direction -> if (direction == FocusDirection.Left || direction == FocusDirection.Right) FocusRequester.Cancel else FocusRequester.Default }
-            }.focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically
-    ) {
-        for (item in TabOrder) {
-            val open = item == tabs.tab
-            // One width for the open tab whatever its name, as the owner's reference.
-            val target = if (open) 3.6f else 1f
-            val start = if (!fresh) target else if (open) 1f else if (item == tabs.move.before) 3.6f else 1f
-            val weight = remember { Animatable(start) }
-            LaunchedEffect(target) { weight.animateTo(target, tween(260, easing = FastOutSlowInEasing)) }
-            TabSquare(item, open, fresh, weight.value > 2.2f,
-                Modifier.weight(weight.value).onGloballyPositioned { val x = it.positionInParent().x; bounds[item] = x to x + it.size.width }
-                    .then(if (open) Modifier.focusRequester(tabs.focus) else Modifier)
-                // Locked (arranging Favourites): no square takes the focus, so the arrow from the tiles reaches Done.
-                .focusProperties { canFocus = !tabs.locked },
-                alert = item == "Settings" && UpdateNotice.available, onFocused = { if (it) focusedItem = item else if (focusedItem == item) focusedItem = null }) { tabs.onSelect(item) }
+            }.focusGroup()
+    ) { children, size ->
+        move.width = size.maxWidth.toFloat()
+        move.gap = 6.dp.toPx()
+        val spots = TabOrder.map { move.edges(it) }
+        val marker = move.edges(move.marked).also { for (i in 0..1) it[i] += move.away[i].floatValue }
+        val placed = children.mapIndexed { i, child ->
+            val at = if (i == 0) marker else spots[i - 1]
+            child.measure(Constraints.fixed((at[1] - at[0]).roundToInt().coerceAtLeast(0), size.maxHeight)) to at[0].roundToInt()
         }
-    }
+        // placeRelative: from the right in Arabic.
+        layout(size.maxWidth, size.maxHeight) { for ((child, x) in placed) child.placeRelative(x, 0) }
     }
 }
 
 @Composable
-private fun TabSquare(item: String, open: Boolean, fresh: Boolean, named: Boolean, modifier: Modifier, alert: Boolean, onFocused: (Boolean) -> Unit, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val (pressed, press) = rememberPress(onClick)
-    val shape = RoundedCornerShape(10.dp)
-    // Just opened with OK: it goes from the focus green to its own colour as it stretches.
-    val own = remember(open) { Animatable(if (open && fresh) 0f else 1f) }
-    LaunchedEffect(open) { own.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
-    val colour = androidx.compose.ui.graphics.lerp(ActivePalette.current.lit, TabColours.getValue(item), own.value)
-    val ink = if (focused || open) White else White.copy(alpha = .65f)
+private fun TabSquare(item: String, open: Boolean, marked: Boolean, named: Boolean, modifier: Modifier, alert: Boolean, onFocused: (Boolean) -> Unit, onClick: () -> Unit) {
+    val lift = animateFloatAsState(if (marked) 1.08f else 1f, tween(180), label = "tabLift")
+    val ink = if (marked || open) White else White.copy(alpha = .65f)
     Row(
-        modifier.height(36.dp).zIndex(if (focused) 1f else 0f).scale(if (pressed) .95f else if (focused) 1.08f else 1f)
-            .clip(shape)
-            // The focused square's green is the sliding one drawn behind the row (TabStrip).
-            .background(if (open && focused) colour else if (focused) Color.Transparent else White.copy(alpha = .07f))
-            .onFocusChanged { focused = it.isFocused; onFocused(it.isFocused) }.clickable(onClick = press)
+        modifier.height(36.dp).zIndex(if (marked) 1f else 0f).graphicsLayer { scaleX = lift.value; scaleY = lift.value }
+            // The square and the green marker are drawn behind the row (TabStrip).
+            // No press shade of the system's: a dark blink on OK (owner, 29 Dec).
+            .onFocusChanged { onFocused(it.isFocused) }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(horizontal = if (named) 8.dp else 0.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {

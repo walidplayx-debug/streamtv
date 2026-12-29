@@ -193,14 +193,6 @@ val WatchRimFocused = listOf(Color(0xFF9AA2B2), Color(0xFF4A505D))
 val WatchBezel = Color(0xFF1B1E25)
 val WatchFace = Color(0xFF08090B)
 
-/** Each tab's own colour when it is open (owner, 15 Dec: cool, one after the other): Live TV green, Movies teal, Series blue, Search indigo, Settings grey. */
-val TabColours = mapOf(
-    "Live TV" to Color(0xFF1F9D6B), "Movies" to Color(0xFF1F8F9D), "Series" to Color(0xFF2F78C4),
-    "Search" to Color(0xFF5C6AB8),
-    // Settings a darker grey (owner, 8 Dec): the light one read as a second focus beside the white one.
-    "Settings" to Color(0xFF5E5E64)
-)
-
 /** Ready gradients for a tile the viewer sets to "Gradient" (owner, 15 Dec): mid to deep, so the white words stay clear. */
 val TileGradients = listOf(
     listOf(Color(0xFF2A7FA8), Color(0xFF123B63)), listOf(Color(0xFF5B5BD6), Color(0xFF2D2A7A)),

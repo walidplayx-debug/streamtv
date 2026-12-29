@@ -37,7 +37,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
 - **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
 - **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
 - **Background (7 Dec):** grey lit from the middle by default; Settings › Backgrounds (kept, 8 Dec) offers 8 drawn backdrops (no photos), `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
-- **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, as tall as the tiles since 8 Dec (14); side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, in its `TabColours` colour only while the focus is on it; the focus elsewhere in the strip is one green square, 29 Dec; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
+- **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, as tall as the tiles since 8 Dec (14); side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, the focus is one green marker, 29 Dec; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark on near black, a thin mint line filling under it while loading (`LoadingLine`). No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
 - **Focus colour: always green, medium.** The Appearance section was removed on 5 Dec (`4c134bf`); The colour is `FocusGreen` in `Palette.kt`. Text on a light focus is dark (`onLit`). A press keeps the focus colour. Choices use the ring `RadioMark()` instead of ✓. The open tab or list entry, when not focused: a faint flat fill (white 0.06–0.08), no glass, no frame.
@@ -101,7 +101,7 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - **Glass panel:** drawn ×1.1 in every direction like a zoom (owner's word "bigger, same shape"): `GlassPanel` gives its
   content density ×1.1, callers still say 300 dp (330 on screen), it reaches 5% past the tiles above and below. The
   screen's side margins are 33 dp so four tile columns still fit (a first try, only wider + words ×1.05, was undone).
-- **Tabs:** the open tab has its own colour only while the focus is on it (29 Dec); otherwise it stays stretched, uncoloured.
+- **Tabs:** green under the focus only, one marker (29 Dec); the open tab otherwise stays stretched, uncoloured.
 - **Side lists:** compact rows ~40 dp (owner's pick of 4: 8 entries in view, all side lists and Settings); 6 dp side room
   so the focused row's growth is not cut; only whole rows at the list's bottom (`wholeRows`; not at the top, where
   Favourites vanished); "Others" (no region) lines up with the regions (unseen ▸); going into the tiles brings the
@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 29 Dec (148) — **Tabs all green, one soft marker** (owner on 769: not smooth, a quick dark shadow on OK, drop the tabs' own colours). The blink was the new
+  page's panel starting faint without focus, plus the system's press shade; both gone. Stretch and marker now live in `TabMove` / `TabMotion`, outside the pages,
+  so a page change does not cut them; the marker is a spring without bounce. Seen on the emulator (film, frame by frame), not yet on the TV.
 - 29 Dec (147) — **Tabs: one marker** (owner's idea, picked from a video): the green focus square slides from tab to tab, no white one; the open tab
   turns grey (still stretched) when the remote leaves it, and OK takes the new one from green to its own colour. Not yet seen on the TV. Asked and dropped the
   same day: Arabic with the panel on the left as in English (the mirrored page stays).
