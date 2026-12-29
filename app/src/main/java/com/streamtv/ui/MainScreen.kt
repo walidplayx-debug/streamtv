@@ -641,7 +641,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
             model.selectTab(tab)
         }
         val tabs = Tabs(state.tab, tabMove, { tab -> if (state.tab == "Settings" && tab != "Settings") leavingFor = tab else openTab(tab) },
-            tabFocus, { topBarFocused = it }, locked = arranging)
+            tabFocus, { topBarFocused = it }, locked = arranging || selecting != null)
         val playTitle: (Channel, Long, List<Channel>) -> Unit = { item, start, episodes -> vodStart = start; upNext = episodes; model.select(item) }
         CompositionLocalProvider(LocalTabs provides tabs, LocalArrival provides arrival) {
         // Every page in one block as tall as five rows of tiles (owner, 7 Dec: 20 tiles, none cut),
@@ -677,7 +677,7 @@ fun MainScreen(state: TvState, model: MainViewModel) {
 
 /** The tabs, handed down to the glass panel of whichever page is open. */
 private class Tabs(val tab: String, val move: TabMove, val onSelect: (String) -> Unit, val focus: FocusRequester, val onFocus: (Boolean) -> Unit,
-    /** Arranging Favourites: the tabs cannot be reached (owner, 8 Dec: only the tiles and Done). */
+    /** Arranging Favourites or marking several: the tabs cannot be reached (owner, 8 and 29 Dec: only the tiles and the panel's own rows). */
     val locked: Boolean = false)
 /**
  * The tabs' movement, kept apart from the pages (each draws its own panel), so that nothing blinks or starts again when one page
@@ -852,6 +852,8 @@ private fun TabStrip() {
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val move = tabs.move
+    // Faded while they cannot be reached.
+    val reach = animateFloatAsState(if (tabs.locked) .35f else 1f, tween(180), label = "tabReach")
     val shown = animateFloatAsState(if (move.on != null) 1f else 0f, tween(120), label = "tabMarker")
     androidx.compose.ui.layout.Layout(
         content = {
@@ -864,14 +866,14 @@ private fun TabStrip() {
                 val named by remember(item) { derivedStateOf { move.stretch.getValue(item).value > 2.2f } }
                 TabSquare(item, open, move.on == item, named, move.dip,
                     (if (open) Modifier.focusRequester(tabs.focus) else Modifier)
-                    // Locked (arranging Favourites): no square takes the focus, so the arrow from the tiles reaches Done.
+                    // Locked (arranging Favourites, marking several): no square takes the focus, so the arrow from the tiles reaches Done.
                     .focusProperties { canFocus = !tabs.locked },
                     // A square that goes with its page (OK just opened another) does not take the marker away.
                     alert = item == "Settings" && UpdateNotice.available, onFocused = { if (it) move.on = item else if (move.on == item && !move.refocus) move.on = null }) { move.presses++; tabs.onSelect(item) }
             }
         },
         // The faint squares lie under the marker: over it they showed as a second, paler green while it left.
-        modifier = Modifier.fillMaxWidth().height(36.dp).drawBehind {
+        modifier = Modifier.fillMaxWidth().height(36.dp).graphicsLayer { alpha = reach.value }.drawBehind {
             for (item in TabOrder) {
                 val at = move.edges(item)
                 drawRoundRect(White.copy(alpha = .07f), Offset(if (rtl) size.width - at[1] else at[0], 0f),
@@ -1097,6 +1099,7 @@ private fun LiveContent(
         val wantFace = if (arranging) 2 else if (pin != null) 3 else if (select != null) 4 else if (options != null) 1 else 0
         val keptSelect = remember { arrayOfNulls<SelectAsk>(1) }
         if (select != null) keptSelect[0] = select
+        val selectRow = remember { FocusRequester() }
         // What a face showed stays while it is pushed out.
         val keptOptions = remember { arrayOfNulls<CardOptions>(1) }
         val keptPin = remember { arrayOfNulls<PanelPinAsk>(1) }
@@ -1191,7 +1194,7 @@ private fun LiveContent(
         PanelSwap(wantFace, Modifier.weight(1f)) { face ->
         if (face == 2) ArrangeHelp(lifted = liftKey != null, onDone = onArrangeDone)
         else if (face == 3) keptPin[0]?.let { PanelPin(it) }
-        else if (face == 4) keptSelect[0]?.let { SelectPanel(it) }
+        else if (face == 4) keptSelect[0]?.let { SelectPanel(it, selectRow) }
         else if (face == 1) keptOptions[0]?.let { PanelOptions(it, onCloseOptions) }
         else Box(Modifier.weight(1f).fillMaxWidth().onPreviewKeyEvent { event ->
             if (moving != null || movingRegion != null) return@onPreviewKeyEvent false
@@ -1461,7 +1464,7 @@ private fun LiveContent(
         }
         else ChannelGrid(filtered, heading, state.favorites, model, restoreKey, onRestored, onOptions, onBack = ::backToChosen,
             arranging = arranging, liftKey = liftKey, onLift = onLift, onLifted = onLifted, onArrangeDone = onArrangeDone,
-            selected = select?.keys, onToggleSelect = { select?.onToggle?.invoke(it) }, onSelectDone = { select?.onDone?.invoke() })
+            selected = select?.keys, onToggleSelect = { select?.onToggle?.invoke(it) }, onSelectDone = { if (runCatching { selectRow.requestFocus() }.isFailure) select?.onDone?.invoke() })
         }
     }
 }
@@ -2734,7 +2737,7 @@ private fun ChannelGrid(
     onLift: (String) -> Unit = {},
     onLifted: (List<String>?) -> Unit = {},
     onArrangeDone: () -> Unit = {},
-    /** Select several: the marked tiles (null when not marking); OK marks or unmarks, Back ends it. */
+    /** Select several: the marked tiles (null when not marking); OK marks or unmarks, Back goes to the panel's rows, and from there ends it (owner, 29 Dec). */
     selected: Set<String>? = null, onToggleSelect: (String) -> Unit = {}, onSelectDone: () -> Unit = {}
 ) {
     if (channels.isEmpty()) {
@@ -2882,12 +2885,13 @@ private fun ChannelGrid(
     val towardList = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     BoxWithConstraints(Modifier.fillMaxSize().focusProperties {
         enter = { direction ->
-            if (direction == FocusDirection.Left || direction == FocusDirection.Right) firstInView()
+            // Marking several, back from the panel's rows to the tile left.
+            if (selected == null && (direction == FocusDirection.Left || direction == FocusDirection.Right)) firstInView()
             else focusedKey?.let { tileFocus[it] } ?: FocusRequester.Default
         }
         exit = ::stayInGrid
     }.focusGroup().onPreviewKeyEvent { event ->
-        // Marking several: OK marks or unmarks the focused tile, Back ends it (owner, 19 Dec).
+        // Marking several: OK marks or unmarks the focused tile, Back goes to the panel's rows (owner, 19 and 29 Dec).
         if (selected != null) {
             val ok = event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.DirectionCenter || event.key == Key.ButtonSelect
             if (ok) { if (event.type == KeyEventType.KeyUp) focusedKey?.let(onToggleSelect); return@onPreviewKeyEvent true }

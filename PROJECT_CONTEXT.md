@@ -116,10 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 29 Dec (151) — **Select several** (owner's photo, 4 notes): (1) the tabs are faded and out of reach (`Tabs.locked`; the same while arranging Favourites);
+  (2) Back from the tiles goes to the panel's rows, a second Back ends it (it ended at once), and sideways from the rows returns to the tile left;
+  (3) one short line at the foot instead of three (the French one was cut); (4) "1 sélectionnée" in the singular. Back from the marked channels'
+  colours lands on their row (the focus was lost). Asked and dropped: a second OK to take several out of Favourites. Seen on the emulator, all but the last fix.
 - 29 Dec (150) — **Tile colour page** (owner's photo): (1) the colour under the remote grows and the others fade (his pick 2 of 3; the green ring was lost).
   (2) **Fixed: the channel's tile takes the colour under the remote at once**; since 15 Dec it did so only after Done (`tilePreview` was read only inside a
   `SideEffect`, so nothing redrew). Left idle, the old colour comes back. (3) Auto / Light / Dark: a tick at the row's end on the chosen one, no
-  empty circles (they stood out of line). Not yet seen on the TV. The tabs of (149) were seen on the TV and liked: leave their movement as it is.
+  empty circles (they stood out of line). Seen on the emulator, not yet on the TV. The tabs of (149) were seen on the TV and liked: leave their movement as it is.
 - 29 Dec (149) — Tabs (owner on 770: the press was no longer felt, the movement too heavy): OK makes the marker and its words dip for a moment (`TabMove.dip`,
   no shade), the glide is about twice as fast and the stretch takes 200 ms (was 320). Seen on the TV, liked.
 - 29 Dec (148) — **Tabs all green, one soft marker** (owner on 769: not smooth, a quick dark shadow on OK, drop the tabs' own colours). The blink was the new

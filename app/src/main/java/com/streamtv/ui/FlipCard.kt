@@ -661,12 +661,18 @@ class SelectAsk(
     val remove: Boolean = false
 )
 
-/** The side panel while channels are being marked: how many, and the actions for all of them; Back or Done ends it. */
+/** The side panel while channels are being marked: how many, and the actions for all of them; Back or Done ends it. [first]: where Back from the tiles lands. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun SelectPanel(ask: SelectAsk) {
+fun SelectPanel(ask: SelectAsk, first: FocusRequester) {
     var page by remember { mutableIntStateOf(0) }
+    // Back from the colours lands on their row; without this the focus was lost.
+    val tileRow = remember { FocusRequester() }
+    val cameBack = remember { booleanArrayOf(false) }
+    LaunchedEffect(page) { if (page == 1) cameBack[0] = true else if (cameBack[0]) { withFrameNanos { }; tileRow.focusWhenReady() } }
     Column(
-        Modifier.fillMaxSize().padding(top = 8.dp).onPreviewKeyEvent { event ->
+        // The colours are left with Done or Back only.
+        Modifier.fillMaxSize().padding(top = 8.dp).focusProperties { exit = { if (page == 1) FocusRequester.Cancel else FocusRequester.Default } }.focusGroup().onPreviewKeyEvent { event ->
             if (event.key != Key.Back) return@onPreviewKeyEvent false
             if (event.type == KeyEventType.KeyUp) {
                 if (page == 1) ask.tile?.let { it.onTile(it.tileNow, false) }
@@ -679,22 +685,19 @@ fun SelectPanel(ask: SelectAsk) {
             when (face) {
                 1 -> ask.tile?.let { options -> TileColourPage(options) { style -> options.onTile(style, true); ask.onDone() } }
                 else -> {
-                    Text("${ask.keys.size} ${t("selected")}", color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    Text(if (ask.keys.size == 1) t("1 selected") else "${ask.keys.size} ${t("selected")}", color = CardWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                         modifier = Modifier.padding(horizontal = 12.dp))
-                    Text(t("OK marks a channel"), color = CardMuted, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                     Spacer(Modifier.height(6.dp))
                     val enabled = ask.keys.isNotEmpty()
-                    OptionRow(if (ask.remove) "Remove from favorites" else "Add to favorites", if (ask.remove) "starFilled" else "star", enabled, true, Modifier, {}) { ask.onPick("favorite") }
+                    OptionRow(if (ask.remove) "Remove from favorites" else "Add to favorites", if (ask.remove) "starFilled" else "star", enabled, true, if (enabled) Modifier.focusRequester(first) else Modifier, {}) { ask.onPick("favorite") }
                     OptionRow("Lock channel", "lock", enabled, true, Modifier, {}) { ask.onPick("lock") }
                     OptionRow("Hide channel", "hide", enabled, true, Modifier, {}) { ask.onPick("hide") }
-                    if (ask.tile != null) OptionRow("Tile colour", "tile", enabled, true, Modifier, {}) { page = 1 }
-                    OptionRow("Done", "select", true, true, Modifier, {}) { ask.onDone() }
-                    // Two quiet lines at the bottom, centred, no frame (owner, 21 Dec).
+                    if (ask.tile != null) OptionRow("Tile colour", "tile", enabled, true, Modifier.focusRequester(tileRow), {}) { page = 1 }
+                    OptionRow("Done", "select", true, true, if (enabled) Modifier else Modifier.focusRequester(first), {}) { ask.onDone() }
+                    // One quiet line at the bottom, centred, no frame (owner, 21 Dec; one short line that fits, 29 Dec).
                     Spacer(Modifier.weight(1f))
-                    for (line in listOf("Select several channels at once.", "Press OK to select, then choose an action.")) {
-                        Text(t(line), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), color = CardMuted.copy(alpha = .7f),
-                            fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1)
-                    }
+                    Text(t("OK marks, then pick from the list"), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), color = CardMuted.copy(alpha = .7f),
+                        fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1)
                     Spacer(Modifier.height(12.dp))
                 }
             }
