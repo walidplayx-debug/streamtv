@@ -2,6 +2,8 @@
 
 ![Live TV: favorites, countries and channel logos](docs/1-live-tv.jpg)
 
+![Channel options: hold OK to move, rename, lock or hide a channel](docs/6-channel-options.jpg)
+
 <p align="center">
   <img src="docs/2-movies.jpg" width="49%" alt="Movies: posters, watch history and groups">
   <img src="docs/3-series.jpg" width="49%" alt="Series: every show under one cover">
