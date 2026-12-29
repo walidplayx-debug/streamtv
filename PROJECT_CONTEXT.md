@@ -116,8 +116,12 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 29 Dec (150) — **Tile colour page** (owner's photo): (1) the colour under the remote grows and the others fade (his pick 2 of 3; the green ring was lost).
+  (2) **Fixed: the channel's tile takes the colour under the remote at once**; since 15 Dec it did so only after Done (`tilePreview` was read only inside a
+  `SideEffect`, so nothing redrew). Left idle, the old colour comes back. (3) Auto / Light / Dark: a tick at the row's end on the chosen one, no
+  empty circles (they stood out of line). Not yet seen on the TV. The tabs of (149) were seen on the TV and liked: leave their movement as it is.
 - 29 Dec (149) — Tabs (owner on 770: the press was no longer felt, the movement too heavy): OK makes the marker and its words dip for a moment (`TabMove.dip`,
-  no shade), the glide is about twice as fast and the stretch takes 200 ms (was 320). Not yet seen on the TV.
+  no shade), the glide is about twice as fast and the stretch takes 200 ms (was 320). Seen on the TV, liked.
 - 29 Dec (148) — **Tabs all green, one soft marker** (owner on 769: not smooth, a quick dark shadow on OK, drop the tabs' own colours). The blink was the new
   page's panel starting faint without focus, plus the system's press shade; both gone. Stretch and marker now live in `TabMove` / `TabMotion`, outside the pages,
   so a page change does not cut them; the marker is a spring without bounce. Seen on the emulator (film, frame by frame), not yet on the TV.

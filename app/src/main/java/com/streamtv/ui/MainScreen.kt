@@ -377,10 +377,12 @@ fun MainScreen(state: TvState, model: MainViewModel) {
     var closeCard by remember { mutableStateOf(false) }
     if (closeCard && prompt == null) SideEffect { closeCard = false; if (!state.playing) returnKey = backTo(optionsFor?.key); optionsFor = null }
     val cardChannel = if (closeCard && prompt == null) null else optionsFor
+    // Read here, not only in the effect below: read there alone, a new preview drew nothing until something else changed (owner, 29 Dec).
+    val preview = tilePreview
     SideEffect {
         OptionsMark.key = cardChannel?.key
         // While the panel's Tile colour page is open the tile shows the style under the focus (owner, 15 Dec).
-        TileStyles.map = tilePreview?.takeIf { it.first == cardChannel?.key || selecting?.contains(it.first) == true }
+        TileStyles.map = preview?.takeIf { it.first == cardChannel?.key || selecting?.contains(it.first) == true }
             ?.let { (key, style) -> if (style == null) state.tileStyles - key else state.tileStyles + (key to style) } ?: state.tileStyles
     }
     val onLiveList = !state.playing && state.tab == "Live TV"

@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -556,7 +557,7 @@ fun PanelOptions(options: CardOptions, onClose: () -> Unit) {
     LaunchedEffect(tilePage) { if (!tilePage) { withFrameNanos { }; focus[if (cameBack[0]) "tile" else "favorite"]?.focusWhenReady() } }
     var keyTick by remember { mutableStateOf(0) }
     // A little longer on the colours: the tile beside is being looked at.
-    LaunchedEffect(keyTick, tilePage) { kotlinx.coroutines.delay(if (tilePage) 20_000L else 8_000L); onClose() }
+    LaunchedEffect(keyTick, tilePage) { kotlinx.coroutines.delay(if (tilePage) 20_000L else 8_000L); if (tilePage) options.onTile(options.tileNow, false); onClose() }
     // The long OK that opened the options is still held: its release must not pick the first row.
     val armed = remember { booleanArrayOf(false) }
     // Toward the tiles beside the panel: out of the options, onto the channel's tile, as Back does (owner, 22 Dec).
@@ -611,14 +612,17 @@ private fun TileColourPage(options: CardOptions, onKeep: (String?) -> Unit) {
                 onFocused = { options.onTile(style, false) }, chosen = picked == style) { pick(style) }
         }
         Spacer(Modifier.height(10.dp))
+        var onColours by remember { mutableStateOf(false) }
+        Column(Modifier.onFocusChanged { onColours = it.hasFocus }) {
         for (line in 0 until TileGradients.size / 4) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (column in 0 until 4) {
                     val id = "g${line * 4 + column}"
-                    TileSwatch(TileGradients[line * 4 + column], chosen = picked == id, modifier = Modifier.weight(1f).focusRequester(focus.getValue(id)),
+                    TileSwatch(TileGradients[line * 4 + column], chosen = picked == id, among = onColours, modifier = Modifier.weight(1f).focusRequester(focus.getValue(id)),
                         onFocused = { options.onTile(id, false) }) { pick(id) }
                 }
             }
+        }
         }
         Spacer(Modifier.height(8.dp))
         // On Done the tile shows the picked colour again, not the one last passed over.
@@ -628,19 +632,23 @@ private fun TileColourPage(options: CardOptions, onKeep: (String?) -> Unit) {
     }
 }
 
-/** One ready gradient as a small tile; the focused one is ringed, the kept one carries the choice mark. */
+/**
+ * One ready gradient as a small tile. [among]: the remote is on the colours; the one under it grows and the rest fade
+ * (owner's pick 2 of 3, 29 Dec: a green ring was lost among the colours). The picked one carries the tick.
+ */
 @Composable
-private fun TileSwatch(colours: List<Color>, chosen: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
+private fun TileSwatch(colours: List<Color>, chosen: Boolean, among: Boolean, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
+    val grown = animateFloatAsState(if (focused) 1.28f else 1f, tween(150), label = "swatch")
+    val seen = animateFloatAsState(if (among && !focused) .38f else 1f, tween(150), label = "swatchSeen")
     Box(
-        modifier.height(40.dp).scale(if (focused) 1.08f else 1f).clip(shape)
+        modifier.height(40.dp).zIndex(if (focused) 1f else 0f).graphicsLayer { scaleX = grown.value; scaleY = grown.value; alpha = seen.value }.clip(shape)
             .background(androidx.compose.ui.graphics.Brush.linearGradient(colours))
-            .then(if (focused) Modifier.border(3.dp, ActivePalette.current.lit, shape) else Modifier)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { if (chosen) RadioMark(true, ink = CardWhite) }
+    ) { ChoiceMark(chosen, focused = true, size = 18.dp) }
 }
 
 /** Select several (owner, 19 Dec): the channels marked on the grid, and what to do with all of them. */
@@ -905,14 +913,11 @@ private fun OptionRow(label: String, icon: String, enabled: Boolean, settled: Bo
                 fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
         } else Text(t(label), color = if (focused) ActivePalette.current.onLit else CardWhite, fontSize = 15.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = value != null))
+            modifier = Modifier.weight(1f, fill = value != null || chosen != null))
         if (value != null) Text(value, color = if (focused) ActivePalette.current.onLit else CardMuted, fontSize = 13.sp, maxLines = 1,
             modifier = Modifier.padding(start = 6.dp))
-        // A row that is one of several shows the ring of a choice, filled when it is the kept one.
-        if (chosen != null) {
-            Spacer(Modifier.weight(1f))
-            RadioMark(chosen, ink = if (focused) ActivePalette.current.onLit else CardWhite)
-        }
+        // A row that is one of several: the tick at its end, on the chosen one only.
+        if (chosen != null) ChoiceMark(chosen, focused, size = 18.dp)
     }
 }
 
