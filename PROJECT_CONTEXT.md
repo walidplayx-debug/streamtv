@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 31 Dec (156) — **Moonlight** (8) in place of Lavender: his picture of a moon over layered mountains, blurred (his pick over the sharp one), painted in code like the other
+  three scenes. Not yet seen on the TV.
 - 31 Dec (155) — **Lavender** (8) in place of Sky: on his TV the clear blue came out as one flat colour. His photo: a silver tile (169,176,189) shows as (124,173,254) and any clear
   blue as full blue, so backgrounds must be **muted** to keep a fade there; one matched exactly to his TV would be beige for everyone else (shown, not taken). Tiles' shadow no longer
   narrower than the tile (the dark ones' bottom corners looked cut). Not yet seen on the TV.

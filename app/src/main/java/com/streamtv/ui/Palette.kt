@@ -113,7 +113,7 @@ fun Modifier.pageBackdrop(): Modifier = drawBehind { Backdrops.draw(this, Backdr
  */
 object Backdrops {
     /** Their names in Settings, in this order. */
-    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Slate", "Dusk", "Clouds", "Steel", "Lavender", "Sea sunset", "Stadium", "Flowers")
+    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Slate", "Dusk", "Clouds", "Steel", "Moonlight", "Sea sunset", "Stadium", "Flowers")
     val count = names.size
     /** What a first install opens on (owner, 30 Dec). */
     const val CLOUDS = 6
@@ -194,10 +194,22 @@ object Backdrops {
             6 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
             // Calm steel blue, darker at the edges.
             7 -> lit(Color(0xFF45566E), Color(0xFF3A495E), Color(0xFF232C38))
-            // Lavender: a muted blue fading to lavender (owner, 31 Dec). Muted on purpose: a TV set to cool, vivid colours burns a clear
-            // blue out to one flat colour, and the fade is lost.
-            8 -> drawRect(Brush.linearGradient(listOf(Color(0xFF56698F), Color(0xFFA393AC)), start = Offset.Zero, end = Offset(size.width, size.height)))
-            // Three scenes out of focus (owner, 30 Dec, in place of Sunset, Mint and the older Lavender): painted here, no photo.
+            // Four scenes out of focus (owner, 30 and 31 Dec): painted here, no photo.
+            // Moonlight: a hazy moon over mountains at dusk (owner, 31 Dec, in place of the blue-to-lavender fade).
+            8 -> scene(8, listOf(0f to Color(0xFF24344F), .12f to Color(0xFF33455F), .24f to Color(0xFF465A74), .34f to Color(0xFF5E6C80), .42f to Color(0xFF8B8389), .5f to Color(0xFF928689), .58f to Color(0xFF7D7A84), .66f to Color(0xFF5C6474), .75f to Color(0xFF425063), .85f to Color(0xFF2C3A4C), 1f to Color(0xFF151F2B)), listOf(
+                Blot(Color(0xFF8E8A88), .7f, .79f, .22f, .2f, .24f),
+                Blot(Color(0xFFF6E0C0), .95f, .781f, .305f, .05f, .085f),
+                Blot(Color(0xFF4F6C88), .6f, .12f, .33f, .2f, .08f),
+                Blot(Color(0xFFA0908F), .45f, .33f, .42f, .18f, .08f),
+                Blot(Color(0xFF56657A), .55f, .2f, .6f, .14f, .1f),
+                Blot(Color(0xFF56657A), .5f, .76f, .6f, .1f, .09f),
+                Blot(Color(0xFF7F7C86), .45f, .02f, .56f, .12f, .08f),
+                Blot(Color(0xFF24344A), .5f, .6f, .8f, .1f, .08f),
+                Blot(Color(0xFF5A6473), .45f, .29f, .76f, .07f, .07f),
+                Blot(Color(0xFF5A6473), .4f, .76f, .77f, .06f, .06f),
+                Blot(Color(0xFF0E1822), .5f, .22f, .98f, .18f, .09f),
+                Blot(Color(0xFF0E1822), .5f, .6f, .98f, .14f, .09f)
+            ))
             // Sea sunset: an orange light on the horizon, the dark sea under it.
             9 -> scene(9, listOf(0f to Color(0xFF686C77), .16f to Color(0xFF827F85), .3f to Color(0xFFA18A76), .42f to Color(0xFFA97F55), .485f to Color(0xFF93683A), .56f to Color(0xFF574A41), .75f to Color(0xFF443F3B), 1f to Color(0xFF4A4340)), listOf(
                 Blot(Color(0xFFE08E1C), .75f, .56f, .43f, .3f, .1f),
