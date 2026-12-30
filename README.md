@@ -4,12 +4,13 @@
 
 ![Channel options: hold OK to move, rename, lock or hide a channel](docs/stv-channel-options.jpg)
 
-<p align="center">
-  <img src="docs/stv-movies.jpg" width="49%" alt="Movies: posters, watch history and groups">
-  <img src="docs/stv-series.jpg" width="49%" alt="Series: every show under one cover">
-  <img src="docs/stv-search.jpg" width="49%" alt="Search: a keypad for the remote">
-  <img src="docs/stv-settings.jpg" width="49%" alt="Settings: playlists and how channels are grouped">
-</p>
+![Movies: posters, watch history and groups](docs/stv-movies.jpg)
+
+![Series: every show under one cover](docs/stv-series.jpg)
+
+![Search: a keypad for the remote](docs/stv-search.jpg)
+
+![Settings: playlists and how channels are grouped](docs/stv-settings.jpg)
 
 <sub>The channels, films and series in the pictures are made up.</sub>
 
