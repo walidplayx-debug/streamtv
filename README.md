@@ -1,14 +1,14 @@
 # STV
 
-![Live TV: favorites, countries and channel logos](docs/1-live-tv.jpg)
+![Live TV: favorites, countries and channel logos](docs/stv-live-tv.jpg)
 
-![Channel options: hold OK to move, rename, lock or hide a channel](docs/6-channel-options.jpg)
+![Channel options: hold OK to move, rename, lock or hide a channel](docs/stv-channel-options.jpg)
 
 <p align="center">
-  <img src="docs/2-movies.jpg" width="49%" alt="Movies: posters, watch history and groups">
-  <img src="docs/3-series.jpg" width="49%" alt="Series: every show under one cover">
-  <img src="docs/4-search.jpg" width="49%" alt="Search: a keypad for the remote">
-  <img src="docs/5-settings.jpg" width="49%" alt="Settings: playlists and how channels are grouped">
+  <img src="docs/stv-movies.jpg" width="49%" alt="Movies: posters, watch history and groups">
+  <img src="docs/stv-series.jpg" width="49%" alt="Series: every show under one cover">
+  <img src="docs/stv-search.jpg" width="49%" alt="Search: a keypad for the remote">
+  <img src="docs/stv-settings.jpg" width="49%" alt="Settings: playlists and how channels are grouped">
 </p>
 
 <sub>The channels, films and series in the pictures are made up.</sub>
