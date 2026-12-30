@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 31 Dec (155) — **Lavender** (8) in place of Sky: on his TV the clear blue came out as one flat colour. His photo: a silver tile (169,176,189) shows as (124,173,254) and any clear
+  blue as full blue, so backgrounds must be **muted** to keep a fade there; one matched exactly to his TV would be beige for everyone else (shown, not taken). Tiles' shadow no longer
+  narrower than the tile (the dark ones' bottom corners looked cut). Not yet seen on the TV.
 - 30 Dec (154) — **Channel tiles' shadow under them only** (owner's photo: dark tiles looked blurred at the edges; the black shadow all round melted into them). Drawn in
   `ChannelCard` instead of `.shadow`; posters keep theirs (not asked). **Sky** (clear blue, 8) in place of Mountains, his pick. Not yet seen on the TV. His TV strengthens blue.
 - 30 Dec (153) — **Four new backgrounds in place of the last four** (owner's photo and pick): Mountains (8, was Night sky), Sea sunset (9, was Sunset), Stadium (10, was Mint),

@@ -3070,12 +3070,13 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
             // Every tile sits on the same light shadow, under it only (owner, 30 Dec: all round, it made a dark tile's edges look
             // blurred); focus does not deepen it (owner, 12 Dec: the deepening read as an effect when moving between channels).
             .drawBehind {
-                // Only the strip that shows is drawn: a few thin layers, each reaching a little lower and a little narrower.
+                // Only the strip that shows is drawn: a few thin layers, each reaching a little lower. Hardly narrower than the
+                // tile: narrower, a dark tile's bottom corners looked cut off (owner's photo, 30 Dec).
                 val strip = 24.dp.toPx()
                 for (step in 1..10) {
                     val reach = (step * .5f).dp.toPx()
-                    drawRoundRect(Color.Black.copy(alpha = .07f), Offset(reach * .6f, size.height - strip),
-                        Size(size.width - reach * 1.2f, strip + reach), androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
+                    drawRoundRect(Color.Black.copy(alpha = .05f), Offset(reach * .12f, size.height - strip),
+                        Size(size.width - reach * .24f, strip + reach), androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
                 }
             }
             .clip(RoundedCornerShape(10.dp))
