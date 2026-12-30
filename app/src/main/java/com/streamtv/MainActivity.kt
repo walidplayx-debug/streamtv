@@ -26,8 +26,14 @@ class MainActivity : ComponentActivity() {
         // Back with nothing left to close steps out to the TV's home instead of closing the app, so
         // coming back finds the same screen at once (as Apple's apps do), with no new start.
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
-        // Settings › Backgrounds: the backdrop kept (one from an older, longer list falls back to the grey).
-        com.streamtv.ui.Backdrops.chosen = getSharedPreferences("backdrop", MODE_PRIVATE).getInt("chosen", 0).takeIf { it < com.streamtv.ui.Backdrops.count } ?: 0
+        // Settings › Backgrounds: the backdrop kept (one from an older, longer list falls back to the grey). A first install opens on
+        // Clouds; an app updated without ever choosing one stays on the grey (owner, 30 Dec).
+        val backdrop = getSharedPreferences("backdrop", MODE_PRIVATE)
+        if (!backdrop.contains("chosen")) {
+            val app = packageManager.getPackageInfo(packageName, 0)
+            backdrop.edit().putInt("chosen", if (app.firstInstallTime == app.lastUpdateTime) com.streamtv.ui.Backdrops.CLOUDS else 0).apply()
+        }
+        com.streamtv.ui.Backdrops.chosen = backdrop.getInt("chosen", 0).takeIf { it < com.streamtv.ui.Backdrops.count } ?: 0
         // Opened from another app's "Open with" on an M3U file: added as a new playlist (once, not again on a restore).
         if (savedInstanceState == null) openFile(intent)
         setContent {

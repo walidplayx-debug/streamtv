@@ -28,7 +28,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 
 - **Channel tiles take a colour that lets the logo show.** People find channels by logo, not by
   long names; keep the tiles as they are.
-- **Background (owner, 7–8 Dec):** grey lit from the middle (`pageBackdrop`) by default; Settings › Backgrounds offers the
+- **Background (owner, 7–8 Dec):** a first install opens on Clouds, an updated app that never chose one stays on the grey lit from the middle (`pageBackdrop`; owner, 30 Dec); Settings › Backgrounds offers the
   drawn backdrops he picked (changes on OK only, owner, 11 Dec). **No photos** (owner, 8 Dec: they did not suit the app).
 - **No top bar (owner, 7 Dec):** each page has a black glass side panel (`GlassPanel`) with the tabs as soft
   squares at its top; the open one stretched, grey while the focus is not on it;
@@ -64,7 +64,7 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
   is settled, but new or redesigned screens may use other shapes (Add M3U / Xtream: soft 12 dp corners,
   no card). Show the options as pictures first.
 - **Proposals:** show them as pictures or short videos sent in the chat (the owner reads on a
-  phone where interactive previews do not appear): the current look, then 3–4 options and one
+  phone where interactive previews do not appear): the current look, then 3–4 options, numbered 1, 2, 3, 4 (never letters; owner, 30 Dec), and one
   recommendation. Do not explain at length.
 
 ## Building and releasing

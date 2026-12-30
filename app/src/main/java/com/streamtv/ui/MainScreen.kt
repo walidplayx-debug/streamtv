@@ -114,6 +114,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -3191,6 +3192,7 @@ private fun channelGradient(name: String): List<Color> {
     return faces[name.hashCode().ushr(1) % faces.size]
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun SearchContent(
     state: TvState, model: MainViewModel, restoreKey: String?, onRestored: () -> Unit, onOptions: (Channel) -> Unit, historyOrder: MutableState<List<String>?>,
@@ -3253,6 +3255,7 @@ private fun SearchContent(
     val barFocus = remember { FocusRequester() }
     val fieldFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val direction = LocalLayoutDirection.current
     val backToBar = remember { booleanArrayOf(false) }
     BackHandler(enabled = editing) { backToBar[0] = true; editing = false }
     LaunchedEffect(editing) {
@@ -3297,13 +3300,27 @@ private fun SearchContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (editing) {
+                        // The field keeps what is typed itself: waiting for it to come back from the model, the TV's own keyboard lost
+                        // its letters (owner, 30 Dec: nothing showed while typing).
+                        var typed by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(text.length))) }
                         BasicTextField(
-                            value = text, onValueChange = model::setSearchText, singleLine = true,
+                            value = typed, onValueChange = { typed = it; model.setSearchText(it.text) }, singleLine = true,
+                            decorationBox = { inner ->
+                                Box(contentAlignment = Alignment.CenterStart) {
+                                    if (typed.text.isEmpty()) Text(t("Search channels"), color = OnFocus.copy(alpha = .75f), fontSize = 18.sp, maxLines = 1)
+                                    inner()
+                                }
+                            },
                             textStyle = androidx.compose.ui.text.TextStyle(color = OnFocus, fontSize = 18.sp, fontFamily = StvFont),
                             cursorBrush = SolidColor(OnFocus),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { backToBar[0] = true; editing = false }),
-                            modifier = Modifier.weight(1f).focusRequester(fieldFocus)
+                            // Back while the TV's keyboard is up ends typing at once: the keyboard took it to close itself, and the letters
+                            // below came back only at a second Back.
+                            modifier = Modifier.weight(1f).onPreInterceptKeyBeforeSoftKeyboard { event ->
+                                if (event.key != Key.Back) false
+                                else { if (event.type == KeyEventType.KeyUp) { backToBar[0] = true; editing = false }; true }
+                            }.focusRequester(fieldFocus)
                                 // Leaving the field with the D-pad ends typing; the keys below take over.
                                 .onFocusChanged { field ->
                                     if (field.isFocused) fieldSeen[0] = true
@@ -3320,7 +3337,16 @@ private fun SearchContent(
                 Spacer(Modifier.height(12.dp))
                 // The TV keyboard and these keys never show together: while the TV keyboard is up
                 // (typing in the search bar), the in-app keys step aside, and come back after.
-                AnimatedVisibility(visible = !editing, enter = fadeIn(tween(220)), exit = fadeOut(tween(140))) {
+                Box {
+                androidx.compose.animation.AnimatedVisibility(visible = editing, enter = fadeIn(tween(220)), exit = fadeOut(tween(140))) {
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                            Text(t("Back"), Modifier.border(1.dp, White.copy(alpha = .4f), RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 2.dp), color = White, fontSize = 15.sp, maxLines = 1)
+                            Text(t("when you are done"), color = White.copy(alpha = .75f), fontSize = 15.sp, maxLines = 1)
+                        }
+                    }
+                }
+                androidx.compose.animation.AnimatedVisibility(visible = !editing, enter = fadeIn(tween(220)), exit = fadeOut(tween(140))) {
                     // Quiet letters right on the glass, no boxes; only the key in focus gets a white one.
                     Column(Modifier.fillMaxWidth()) {
                         val keys = if (arabicKeys) "ابتثجحخدذرزسشصضطظعغفقكلمنهويءةىأإؤئآ" else "abcdefghijklmnopqrstuvwxyz0123456789"
@@ -3338,7 +3364,10 @@ private fun SearchContent(
                             SearchKey("✕", Modifier.weight(1f), outlined = true) { model.setSearchText("") }
                             SearchKey(GlobeKey, Modifier.weight(2f), outlined = true) { arabicKeys = !arabicKeys }
                         }
+                        Spacer(Modifier.height(8.dp))
+                        TvKeyboardButton { editing = true }
                     }
+                }
                 }
             }
         }
@@ -3494,6 +3523,28 @@ private fun SearchKey(label: String, modifier: Modifier = Modifier, outlined: Bo
         if (label == GlobeKey) Globe(ink, Modifier.size(20.dp))
         else Text(t(label), color = ink, fontSize = if (outlined) 15.sp else 19.sp,
             fontWeight = if (focused) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Under the letters: the TV's own keyboard, as OK on the search bar opens it. Low and quiet, a pale frame in focus instead of the keys' white (owner's pick, 30 Dec). */
+@Composable
+private fun TvKeyboardButton(onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val ink = White.copy(alpha = if (focused) 1f else .65f)
+    val shape = RoundedCornerShape(9.dp)
+    Row(
+        Modifier.fillMaxWidth().height(27.dp).clip(shape).background(White.copy(alpha = if (focused) .12f else 0f))
+            .border(1.dp, White.copy(alpha = if (focused) .72f else .16f), shape)
+            .onFocusChanged { focused = it.isFocused }.clickable(onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically
+    ) {
+        Canvas(Modifier.size(18.dp, 13.dp)) {
+            val line = 1.2.dp.toPx()
+            drawRoundRect(ink, Offset(line / 2f, line / 2f), Size(size.width - line, size.height - line), androidx.compose.ui.geometry.CornerRadius(2.5.dp.toPx()), style = Stroke(line))
+            for (x in listOf(.25f, .42f, .58f, .75f)) drawCircle(ink, line * .6f, Offset(size.width * x, size.height * .36f))
+            drawLine(ink, Offset(size.width * .34f, size.height * .68f), Offset(size.width * .66f, size.height * .68f), line)
+        }
+        Text(t("TV keyboard"), color = ink, fontSize = 14.sp, maxLines = 1)
     }
 }
 

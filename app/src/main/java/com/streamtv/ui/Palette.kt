@@ -105,6 +105,8 @@ object Backdrops {
     /** Their names in Settings, in this order. */
     val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Slate", "Dusk", "Clouds", "Steel", "Night sky", "Sunset", "Mint", "Lavender")
     val count = names.size
+    /** What a first install opens on (owner, 30 Dec). */
+    const val CLOUDS = 6
     var chosen by mutableIntStateOf(0)
 
     // Four layers of slow waves rising toward the bottom, drawn the same at any size (owner's pick, 8 Dec).
