@@ -36,7 +36,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
 ## 3. Identity and look (built, settled by the owner: do not undo)
 - **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
 - **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
-- **Background (7 Dec):** grey lit from the middle by default; Settings › Backgrounds (kept, 8 Dec) offers 8 drawn backdrops (no photos), `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
+- **Background (7 Dec):** Clouds on a first install (30 Dec), else grey lit from the middle; Settings › Backgrounds (kept, 8 Dec) offers 8 drawn backdrops (no photos), `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
 - **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, as tall as the tiles since 8 Dec (14); side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, the focus is one green marker, 29 Dec; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark on near black, a thin mint line filling under it while loading (`LoadingLine`). No decorative movement (animations stuttered on the TV).
 - **Mint green `ActivePalette.current.number` (#21B482)** is for meaning only: channel numbers (always green, whatever the focus colour), progress, loading, "playing".
@@ -116,6 +116,10 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 30 Dec (152) — **Search with the TV's own keyboard** (owner: letters typed there never showed): the field now holds what is typed itself (`TextFieldValue`)
+  instead of waiting for the model; while it is open the field shows its hint and "Back when you are done" under it. A low, pale "TV keyboard" button under
+  the letters opens it (his pick), as does OK on the bar. **First install opens on Clouds**; an update without a chosen backdrop stays grey.
+  README has six pictures of the app with made-up channels (`docs/`).
 - 29 Dec (151) — **Select several** (owner's photo, 4 notes): (1) the tabs are faded and out of reach (`Tabs.locked`; the same while arranging Favourites);
   (2) Back from the tiles goes to the panel's rows, a second Back ends it (it ended at once), and sideways from the rows returns to the tile left;
   (3) one short line at the foot instead of three (the French one was cut); (4) "1 sélectionnée" in the singular. Back from the marked channels'
