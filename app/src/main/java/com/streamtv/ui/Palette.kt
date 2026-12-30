@@ -6,12 +6,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import com.streamtv.R
+import kotlin.math.ceil
 import kotlin.math.sin
 
 /** The app's colours, in one place. Screens read them through [ActivePalette]. */
@@ -103,7 +113,7 @@ fun Modifier.pageBackdrop(): Modifier = drawBehind { Backdrops.draw(this, Backdr
  */
 object Backdrops {
     /** Their names in Settings, in this order. */
-    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Slate", "Dusk", "Clouds", "Steel", "Night sky", "Sunset", "Mint", "Lavender")
+    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Slate", "Dusk", "Clouds", "Steel", "Mountains", "Sea sunset", "Stadium", "Flowers")
     val count = names.size
     /** What a first install opens on (owner, 30 Dec). */
     const val CLOUDS = 6
@@ -138,6 +148,33 @@ object Backdrops {
         listOf(colour, colour.copy(alpha = 0f)), center = Offset(size.width * x, size.height * y), radius = size.width * r
     ))
 
+    /** One soft patch of colour in a [scene]: its middle and its reach, as parts of the width and height. */
+    private class Blot(val colour: Color, val strength: Float, val x: Float, val y: Float, val wide: Float, val high: Float)
+
+    private val scenes = HashMap<Int, ImageBitmap>()
+
+    // A scene out of focus: soft patches over a ground. Painted once, small, then only stretched over the page: that many see-through
+    // layers on every frame would be heavy for a TV, and there is no sharp edge to lose.
+    private fun DrawScope.scene(which: Int, ground: List<Pair<Float, Color>>, blots: List<Blot>) {
+        val picture = scenes.getOrPut(which) {
+            ImageBitmap(320, 180).also { image ->
+                CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(320f, 180f)) {
+                    drawRect(Brush.verticalGradient(*ground.toTypedArray()))
+                    for (b in blots) {
+                        val middle = Offset(size.width * b.x, size.height * b.y)
+                        val radius = size.width * b.wide * 1.5f
+                        fun at(part: Float) = b.colour.copy(alpha = b.strength * part)
+                        scale(1f, size.height * b.high * 1.5f / radius, middle) {
+                            drawCircle(Brush.radialGradient(0f to at(1f), .25f to at(.82f), .5f to at(.42f), .75f to at(.1f), 1f to at(0f),
+                                center = middle, radius = radius), radius, middle)
+                        }
+                    }
+                }
+            }
+        }
+        drawImage(picture, dstSize = IntSize(ceil(size.width).toInt(), ceil(size.height).toInt()), filterQuality = FilterQuality.Low)
+    }
+
     /** The opening screen's own backdrop: always the grey, darker (owner, 8 Dec), whatever is chosen for the pages. */
     fun drawOpening(scope: DrawScope) = with(scope) { drawRect(Brush.verticalGradient(listOf(ActivePalette.current.welcomeTop, ActivePalette.current.ink))) }
 
@@ -157,24 +194,56 @@ object Backdrops {
             6 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
             // Calm steel blue, darker at the edges.
             7 -> lit(Color(0xFF45566E), Color(0xFF3A495E), Color(0xFF232C38))
-            // Night sky: dark navy, a soft blue light from above (owner, 19 Dec, in Sky's place: easier to watch).
-            8 -> { drawRect(Brush.verticalGradient(listOf(Color(0xFF16233F), Color(0xFF0A1020)))); cloud(Color(0xFF3D6BB8).copy(alpha = .30f), .5f, 0f, .6f); cloud(Color(0xFF1C3A6E).copy(alpha = .25f), .15f, .9f, .5f) }
-            // Three lighter, coloured ones (owner, 12 Dec: the others are nearly all dark).
-            // Sunset: orange, rose and violet.
-            9 -> drawRect(Brush.linearGradient(
-                0f to Color(0xFFE0875A), .5f to Color(0xFFB0507A), 1f to Color(0xFF4B3A8A),
-                start = Offset.Zero, end = Offset(size.width * .4f, size.height)
+            // Four scenes out of focus (owner, 30 Dec, in place of Night sky, Sunset, Mint and Lavender): painted here, no photo.
+            // Mountains in the mist: pale blue air over dark ridges.
+            8 -> scene(8, listOf(0f to Color(0xFF5A7686), .3f to Color(0xFF6F8087), .46f to Color(0xFF6C7E87), .62f to Color(0xFF4A6475), .78f to Color(0xFF24405A), 1f to Color(0xFF14304A)), listOf(
+                Blot(Color(0xFFA9B3AF), .4f, .06f, .4f, .34f, .14f),
+                Blot(Color(0xFF06223B), .92f, .17f, .72f, .24f, .15f),
+                Blot(Color(0xFF274C69), .92f, .8f, .45f, .36f, .075f),
+                Blot(Color(0xFF6E8796), .42f, .88f, .62f, .34f, .09f),
+                Blot(Color(0xFF0A2944), .75f, .5f, .93f, .28f, .14f),
+                Blot(Color(0xFF47657A), .4f, .8f, .79f, .2f, .07f),
+                Blot(Color(0xFF4F7C93), .45f, .02f, .02f, .4f, .16f)
             ))
-            // Mint: green-blue, a light mist at the top left.
-            10 -> {
-                drawRect(Brush.linearGradient(listOf(Color(0xFF3FA89A), Color(0xFF1F5E6E)), start = Offset.Zero, end = Offset(size.width, size.height)))
-                cloud(Color(0xFF9BE3C8).copy(alpha = .35f), .25f, .3f, .45f)
-            }
-            // Lavender: light violet with pink and blue clouds.
-            11 -> {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFF8A7AD6), Color(0xFF4A3E8E))))
-                cloud(Color(0xFFE7B8F0).copy(alpha = .35f), .75f, .7f, .5f); cloud(Color(0xFFA9C3FF).copy(alpha = .30f), .2f, .25f, .45f)
-            }
+            // Sea sunset: an orange light on the horizon, the dark sea under it.
+            9 -> scene(9, listOf(0f to Color(0xFF686C77), .16f to Color(0xFF827F85), .3f to Color(0xFFA18A76), .42f to Color(0xFFA97F55), .485f to Color(0xFF93683A), .56f to Color(0xFF574A41), .75f to Color(0xFF443F3B), 1f to Color(0xFF4A4340)), listOf(
+                Blot(Color(0xFFE08E1C), .75f, .56f, .43f, .3f, .1f),
+                Blot(Color(0xFFF5B860), .3f, .56f, .4f, .12f, .07f),
+                Blot(Color(0xFFB9866A), .45f, .42f, .06f, .3f, .1f),
+                Blot(Color(0xFF4E5C70), .55f, .02f, .04f, .26f, .22f),
+                Blot(Color(0xFFA8643C), .6f, .58f, .9f, .17f, .16f),
+                Blot(Color(0xFF242C32), .65f, .02f, .72f, .26f, .16f),
+                Blot(Color(0xFF32302F), .6f, .97f, .95f, .24f, .18f),
+                Blot(Color(0xFF8A6E62), .35f, .32f, 1f, .22f, .1f)
+            ))
+            // Stadium: sky, dark stands, green grass.
+            10 -> scene(10, listOf(0f to Color(0xFF3C6789), .2f to Color(0xFF557C93), .38f to Color(0xFF607583), .47f to Color(0xFF343F49), .58f to Color(0xFF33393F), .645f to Color(0xFF4B4F3A), .72f to Color(0xFF5C6F22), .82f to Color(0xFF4C6A17), 1f to Color(0xFF234417)), listOf(
+                Blot(Color(0xFF8FB3C2), .5f, .04f, .1f, .26f, .24f),
+                Blot(Color(0xFF1D4E7E), .55f, .98f, .02f, .32f, .2f),
+                Blot(Color(0xFF9AA0A2), .5f, .72f, .27f, .17f, .09f),
+                Blot(Color(0xFF9AA3A8), .4f, .27f, .28f, .17f, .09f),
+                Blot(Color(0xFF141B22), .8f, .02f, .44f, .16f, .11f),
+                Blot(Color(0xFF141B22), .7f, .99f, .42f, .14f, .1f),
+                Blot(Color(0xFF86A01F), .45f, .5f, .735f, .42f, .06f),
+                Blot(Color(0xFF6A4A4C), .4f, .96f, .57f, .16f, .05f)
+            ))
+            // Flowers: a field in the evening, rose and violet.
+            11 -> scene(11, listOf(0f to Color(0xFF74696A), .2f to Color(0xFF8A7270), .34f to Color(0xFF836A63), .48f to Color(0xFF6A4B4A), .64f to Color(0xFF654649), .8f to Color(0xFF4D3E3B), 1f to Color(0xFF2A2928)), listOf(
+                Blot(Color(0xFFB0A184), .55f, .8f, .2f, .24f, .18f),
+                Blot(Color(0xFF5E6B74), .55f, .3f, .01f, .28f, .1f),
+                Blot(Color(0xFF1E2226), .8f, .1f, .37f, .2f, .13f),
+                Blot(Color(0xFF7A4A48), .55f, .93f, .06f, .09f, .09f),
+                Blot(Color(0xFF8A5A3E), .5f, .72f, .08f, .07f, .1f),
+                Blot(Color(0xFFA81545), .7f, .39f, .2f, .095f, .11f),
+                Blot(Color(0xFFB2203F), .62f, .545f, .395f, .1f, .09f),
+                Blot(Color(0xFF651478), .75f, .515f, .61f, .105f, .085f),
+                Blot(Color(0xFF9C2A40), .5f, .33f, .63f, .09f, .1f),
+                Blot(Color(0xFF7A2C86), .6f, .11f, .75f, .1f, .09f),
+                Blot(Color(0xFF8C5E66), .45f, .86f, .56f, .26f, .12f),
+                Blot(Color(0xFF7A6470), .45f, .5f, .84f, .16f, .09f),
+                Blot(Color(0xFF1C2B26), .6f, .3f, .98f, .3f, .14f),
+                Blot(Color(0xFF2C3320), .55f, .98f, .95f, .2f, .18f)
+            ))
             else -> lit(Color(0xFF555558), Color(0xFF3A3A3D), Color(0xFF242426))
         }
     }

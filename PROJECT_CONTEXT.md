@@ -116,9 +116,14 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 30 Dec (153) — **Four new backgrounds in place of the last four** (owner's photo and pick): Mountains (8, was Night sky), Sea sunset (9, was Sunset), Stadium (10, was Mint),
+  Flowers (11, was Lavender); whoever had one of the old four now sees the one in its place. They look like photos far out of focus, dimmed, but are painted in the app
+  (`Backdrops.scene`, kept as a small picture and stretched, so they cost a TV nothing per frame): **no photo, no rights**. He saw them as pictures, not yet on the TV.
+  Shown and not taken: frosted glass for the panel, an Apple-like look (white focus), desert, night mountain, galaxy, planet, cinema curtain.
 - 30 Dec (152) — **Search with the TV's own keyboard** (owner: letters typed there never showed): the field now holds what is typed itself (`TextFieldValue`)
   instead of waiting for the model; while it is open the field shows its hint and "Back when you are done" under it. A low, pale "TV keyboard" button under
-  the letters opens it (his pick), as does OK on the bar. **First install opens on Clouds**; an update without a chosen backdrop stays grey.
+  the letters opens it (his pick), as does OK on the bar. One Back closes that keyboard and brings the letters back (it took two). The lost letters never happened on the emulator;
+  on his TV they now show (owner, 30 Dec). **First install opens on Clouds**; an update without a chosen backdrop stays grey.
   README has six pictures of the app with made-up channels (`docs/`).
 - 29 Dec (151) — **Select several** (owner's photo, 4 notes): (1) the tabs are faded and out of reach (`Tabs.locked`; the same while arranging Favourites);
   (2) Back from the tiles goes to the panel's rows, a second Back ends it (it ended at once), and sideways from the rows returns to the tile left;
