@@ -116,6 +116,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 30 Dec (154) — **Channel tiles' shadow under them only** (owner's photo: dark tiles looked blurred at the edges; the black shadow all round melted into them). Drawn in
+  `ChannelCard` instead of `.shadow`; posters keep theirs (not asked). **Sky** (clear blue, 8) in place of Mountains, his pick. Not yet seen on the TV. His TV strengthens blue.
 - 30 Dec (153) — **Four new backgrounds in place of the last four** (owner's photo and pick): Mountains (8, was Night sky), Sea sunset (9, was Sunset), Stadium (10, was Mint),
   Flowers (11, was Lavender); whoever had one of the old four now sees the one in its place. They look like photos far out of focus, dimmed, but are painted in the app
   (`Backdrops.scene`, kept as a small picture and stretched, so they cost a TV nothing per frame): **no photo, no rights**. He saw them as pictures, not yet on the TV.

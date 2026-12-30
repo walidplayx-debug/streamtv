@@ -3067,9 +3067,17 @@ private fun ChannelCard(channel: Channel, name: String, favorite: Boolean, mark:
     Box(
         // The focused tile grows and sits above its neighbours.
         modifier.zIndex(if (focused) 1f else 0f).scale(scale)
-            // Every tile sits on the same light shadow (owner, 7 Dec); focus does not deepen it
-            // (owner, 12 Dec: the deepening read as an effect when moving between channels).
-            .shadow(4.dp, RoundedCornerShape(10.dp))
+            // Every tile sits on the same light shadow, under it only (owner, 30 Dec: all round, it made a dark tile's edges look
+            // blurred); focus does not deepen it (owner, 12 Dec: the deepening read as an effect when moving between channels).
+            .drawBehind {
+                // Only the strip that shows is drawn: a few thin layers, each reaching a little lower and a little narrower.
+                val strip = 24.dp.toPx()
+                for (step in 1..10) {
+                    val reach = (step * .5f).dp.toPx()
+                    drawRoundRect(Color.Black.copy(alpha = .07f), Offset(reach * .6f, size.height - strip),
+                        Size(size.width - reach * 1.2f, strip + reach), androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
+                }
+            }
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.linearGradient(when {
                 gradient != null -> if (focused) gradient.map { androidx.compose.ui.graphics.lerp(it, White, .14f) } else gradient

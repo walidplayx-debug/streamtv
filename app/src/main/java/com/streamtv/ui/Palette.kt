@@ -113,7 +113,7 @@ fun Modifier.pageBackdrop(): Modifier = drawBehind { Backdrops.draw(this, Backdr
  */
 object Backdrops {
     /** Their names in Settings, in this order. */
-    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Slate", "Dusk", "Clouds", "Steel", "Mountains", "Sea sunset", "Stadium", "Flowers")
+    val names = listOf("Grey", "Amber", "Waves", "Spotlight", "Slate", "Dusk", "Clouds", "Steel", "Sky", "Sea sunset", "Stadium", "Flowers")
     val count = names.size
     /** What a first install opens on (owner, 30 Dec). */
     const val CLOUDS = 6
@@ -194,17 +194,9 @@ object Backdrops {
             6 -> { drawRect(Color(0xFF353B47)); cloud(Color(0xFF3F6FB0).copy(alpha = .55f), .25f, .3f, .55f); cloud(Color(0xFF9097A3).copy(alpha = .40f), .78f, .72f, .5f) }
             // Calm steel blue, darker at the edges.
             7 -> lit(Color(0xFF45566E), Color(0xFF3A495E), Color(0xFF232C38))
-            // Four scenes out of focus (owner, 30 Dec, in place of Night sky, Sunset, Mint and Lavender): painted here, no photo.
-            // Mountains in the mist: pale blue air over dark ridges.
-            8 -> scene(8, listOf(0f to Color(0xFF5A7686), .3f to Color(0xFF6F8087), .46f to Color(0xFF6C7E87), .62f to Color(0xFF4A6475), .78f to Color(0xFF24405A), 1f to Color(0xFF14304A)), listOf(
-                Blot(Color(0xFFA9B3AF), .4f, .06f, .4f, .34f, .14f),
-                Blot(Color(0xFF06223B), .92f, .17f, .72f, .24f, .15f),
-                Blot(Color(0xFF274C69), .92f, .8f, .45f, .36f, .075f),
-                Blot(Color(0xFF6E8796), .42f, .88f, .62f, .34f, .09f),
-                Blot(Color(0xFF0A2944), .75f, .5f, .93f, .28f, .14f),
-                Blot(Color(0xFF47657A), .4f, .8f, .79f, .2f, .07f),
-                Blot(Color(0xFF4F7C93), .45f, .02f, .02f, .4f, .16f)
-            ))
+            // Sky: a clear blue going pale toward the bottom right (owner, 30 Dec, in place of Mountains, which was there one day).
+            8 -> drawRect(Brush.linearGradient(listOf(Color(0xFF4470D2), Color(0xFF7F92C9)), start = Offset.Zero, end = Offset(size.width, size.height)))
+            // Three scenes out of focus (owner, 30 Dec, in place of Sunset, Mint and Lavender): painted here, no photo.
             // Sea sunset: an orange light on the horizon, the dark sea under it.
             9 -> scene(9, listOf(0f to Color(0xFF686C77), .16f to Color(0xFF827F85), .3f to Color(0xFFA18A76), .42f to Color(0xFFA97F55), .485f to Color(0xFF93683A), .56f to Color(0xFF574A41), .75f to Color(0xFF443F3B), 1f to Color(0xFF4A4340)), listOf(
                 Blot(Color(0xFFE08E1C), .75f, .56f, .43f, .3f, .1f),
