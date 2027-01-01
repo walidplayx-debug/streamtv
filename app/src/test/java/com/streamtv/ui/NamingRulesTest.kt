@@ -23,7 +23,7 @@ class NamingRulesTest {
         assertEquals(
             "The code that names tiles changed. If any name, label or badge comes out differently, raise " +
                 "TileNameCache.NAMING_RULES; either way, put the new print here.",
-            "92c4ae6cbb9d", print
+            "cf6206f0d7bd", print
         )
     }
 }
