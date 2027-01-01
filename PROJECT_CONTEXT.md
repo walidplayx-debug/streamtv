@@ -117,6 +117,7 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 2 Jan (158) — **The logo is 10% smaller** in the TV banner (54% of its width, was 60) and on the opening and welcome pages (79 dp, was 88): his wish, seen side by side. Not yet seen on the TV.
 - 1 Jan (157) — **The app is now galsa TV, with the owner's new logo** (his name and picture): banner, icon (the a with the play triangle; 4 of 4), opening, welcome and About
   (mint to white; 2 of 2), every text in all languages, README and its pictures. Shown and not taken: the word drawn with STV's letters, a flat green. What keeps the old name is in section 3.
   Not yet seen on the TV.
