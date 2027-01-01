@@ -2442,7 +2442,7 @@ private fun WelcomeScreen(
         if (loading) Column(horizontalAlignment = Alignment.CenterHorizontally) {
             val fill = remember { Animatable(0f) }
             LaunchedEffect(Unit) { fill.animateTo(.9f, tween(12000, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
-            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "galsa TV", modifier = Modifier.height(79.dp))
+            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "galsa TV", modifier = Modifier.height(88.dp))
             Spacer(Modifier.height(24.dp))
             LoadingLine(fill)
             Spacer(Modifier.height(24.dp))
@@ -2450,7 +2450,7 @@ private fun WelcomeScreen(
             Spacer(Modifier.height(6.dp))
             Text(t("Loading…"), color = Muted, fontSize = 15.sp)
         } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "galsa TV", modifier = Modifier.height(79.dp))
+            Image(painterResource(ActivePalette.current.wordmark), contentDescription = "galsa TV", modifier = Modifier.height(88.dp))
             Spacer(Modifier.height(26.dp))
             Text(t("Welcome"), color = White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
@@ -4891,7 +4891,7 @@ fun StartCover(state: TvState) {
         // Always near black (owner, 26 Dec: the grey was ugly): the backdrop chosen for the pages does not reach the opening.
         Box(Modifier.fillMaxSize().drawBehind { Backdrops.drawOpening(this) }, contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(painterResource(ActivePalette.current.wordmark), contentDescription = "galsa TV", modifier = Modifier.height(79.dp))
+                Image(painterResource(ActivePalette.current.wordmark), contentDescription = "galsa TV", modifier = Modifier.height(88.dp))
                 Spacer(Modifier.height(24.dp))
                 LoadingLine(fill)
             }
