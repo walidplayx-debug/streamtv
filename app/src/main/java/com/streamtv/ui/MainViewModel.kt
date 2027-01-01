@@ -619,7 +619,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setError(value: String) { _state.value = _state.value.copy(error = value) }
-    /** A file another app opened with STV ("Open with"): imported under the file's own name. */
+    /** A file another app opened with galsa TV ("Open with"): imported under the file's own name. */
     fun importOpened(uri: Uri) {
         val shown = runCatching {
             getApplication<Application>().contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)

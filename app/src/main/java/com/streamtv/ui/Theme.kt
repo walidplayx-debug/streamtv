@@ -14,9 +14,9 @@ private val StreamColors = darkColorScheme(primary = Color(0xFFFF7A32), backgrou
  * IBM Plex Sans Arabic for Arabic letters. The files hold Arabic only, so Latin letters and digits
  * fall back to the system font and look as before.
  */
-val StvFont = FontFamily(
+val GalsaFont = FontFamily(
     Font(R.font.plex_arabic_regular, FontWeight.Normal), Font(R.font.plex_arabic_medium, FontWeight.Medium),
     Font(R.font.plex_arabic_semibold, FontWeight.SemiBold), Font(R.font.plex_arabic_bold, FontWeight.Bold)
 )
-private val StreamType = Typography().let { it.copy(bodyLarge = it.bodyLarge.copy(fontFamily = StvFont)) }
+private val StreamType = Typography().let { it.copy(bodyLarge = it.bodyLarge.copy(fontFamily = GalsaFont)) }
 @Composable fun StreamTheme(content: @Composable () -> Unit) { MaterialTheme(colorScheme = StreamColors, typography = StreamType, content = content) }

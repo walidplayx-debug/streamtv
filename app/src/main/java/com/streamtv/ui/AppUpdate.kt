@@ -63,7 +63,7 @@ fun AppUpdateSection(checkModifier: Modifier = Modifier) {
     var upToDate by remember { mutableStateOf(false) }
     // The wordmark, the build's number and one button in the middle (owner, 27 Dec, his pick 1 of 3: two rows left the page empty).
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(ActivePalette.current.wordmark), contentDescription = "STV", modifier = Modifier.height(82.dp))
+        Image(painterResource(ActivePalette.current.wordmark), contentDescription = "galsa TV", modifier = Modifier.height(100.dp))
         Text("${t("Version")} ${BuildConfig.VERSION_CODE}", Modifier.padding(top = 20.dp), color = Color.White.copy(alpha = .8f), fontSize = 19.sp)
         // One line of news, its room kept so the button stays where it is.
         Row(Modifier.padding(top = 8.dp, bottom = 22.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -91,7 +91,7 @@ fun AppUpdateSection(checkModifier: Modifier = Modifier) {
                         !context.packageManager.canRequestPackageInstalls()
                     ) {
                         status = translate(language, 
-                            "Allow STV to install updates in the next screen, then return and choose Install update."
+                            "Allow galsa TV to install updates in the next screen, then return and choose Install update."
                         )
                         context.startActivity(
                             Intent(
@@ -163,7 +163,7 @@ private fun checkAndDownloadUpdate(context: android.content.Context): Downloaded
         readTimeout = 20_000
         requestMethod = "GET"
         setRequestProperty("Accept", "application/vnd.github+json")
-        setRequestProperty("User-Agent", "STV-Android-App")
+        setRequestProperty("User-Agent", "galsaTV-Android-App")
     }
     val assetUrl = try {
         if (releaseConnection.responseCode !in 200..299) {
@@ -192,7 +192,7 @@ private fun checkAndDownloadUpdate(context: android.content.Context): Downloaded
         readTimeout = 60_000
         instanceFollowRedirects = true
         requestMethod = "GET"
-        setRequestProperty("User-Agent", "STV-Android-App")
+        setRequestProperty("User-Agent", "galsaTV-Android-App")
     }
     try {
         if (downloadConnection.responseCode !in 200..299) {

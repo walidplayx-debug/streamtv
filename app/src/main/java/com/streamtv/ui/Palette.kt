@@ -25,7 +25,7 @@ import kotlin.math.ceil
 import kotlin.math.sin
 
 /** The app's colours, in one place. Screens read them through [ActivePalette]. */
-data class StvPalette(
+data class GalsaPalette(
     /** The deepest tone: page edges, scrims, dark text on light buttons. */
     val ink: Color,
     /** Main text and light marks. */
@@ -80,8 +80,8 @@ data class StvPalette(
     /** The pale tile behind dark logos: resting, then focused (top to bottom). */
     val lightTile: List<Color> = listOf(Color(0xFFC4CAD4), Color(0xFF8E96A5)),
     val lightTileFocused: List<Color> = listOf(Color(0xFFD3D8E0), Color(0xFFA2AAB8)),
-    /** The STV wordmark drawn for this theme. */
-    val wordmark: Int = R.drawable.stv_wordmark
+    /** The galsa TV wordmark drawn for this theme. */
+    val wordmark: Int = R.drawable.galsa_wordmark
 ) {
     val focusBrush: Brush get() = Brush.verticalGradient(focus)
     val pressBrush: Brush get() = Brush.verticalGradient(press)
@@ -91,7 +91,7 @@ private val FocusGreen = Color(0xFF178A62)
 
 object Palettes {
     /** The app's one look. */
-    val Default = StvPalette(
+    val Default = GalsaPalette(
         ink = Color(0xFF000000), text = Color(0xFFFFFFFF), muted = Color(0xFF99999E), accent = Color(0xFFD5DADF), glass = Color(0xFF29292C),
         // The focus is always green, medium, with white text on it; a press keeps it (a light press colour made that text
         // vanish for a moment).
@@ -283,5 +283,5 @@ fun tileGradient(style: String?): List<Color>? =
 
 /** The colours in use; read by every screen. */
 object ActivePalette {
-    val current: StvPalette = Palettes.Default
+    val current: GalsaPalette = Palettes.Default
 }

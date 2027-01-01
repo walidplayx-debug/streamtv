@@ -427,7 +427,7 @@ fun PlayerScreen(
                     val format = group.getTrackFormat(index)
                     "${format.sampleMimeType ?: "unknown"}/${format.codecs ?: "unknown"}${if (group.isTrackSelected(index)) " [selected]" else ""}"
                 } }
-                Log.i("STV-Audio", "${channel.name}: ${if (formats.isEmpty()) "no audio tracks" else formats.joinToString()}")
+                Log.i("galsa-Audio", "${channel.name}: ${if (formats.isEmpty()) "no audio tracks" else formats.joinToString()}")
                 if (player.playbackState == Player.STATE_READY && audioGroups.isEmpty()) audioWarning = true
                 liveSounds = audioGroups.filter { it.isSupported }
                 liveTextTracks = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT && it.isSupported }
@@ -445,7 +445,7 @@ fun PlayerScreen(
                 }
             }
             override fun onPlayerError(error: PlaybackException) {
-                Log.e("STV-Audio", "${channel.name}: playback error ${error.errorCodeName}: ${error.message}", error)
+                Log.e("galsa-Audio", "${channel.name}: playback error ${error.errorCodeName}: ${error.message}", error)
                 val causeText = generateSequence<Throwable>(error) { it.cause }.joinToString(" ") { it.javaClass.simpleName + ": " + (it.message ?: "") }
                 if (causeText.contains("audio", ignoreCase = true) || causeText.contains("decoder", ignoreCase = true)) audioWarning = true
                 if (causeText.contains("UnknownHostException")) lookupFailed[0] = true

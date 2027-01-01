@@ -39,7 +39,7 @@ object UpdateNotice {
                     connectTimeout = 10_000
                     readTimeout = 10_000
                     setRequestProperty("Accept", "application/vnd.github+json")
-                    setRequestProperty("User-Agent", "STV-Android-App")
+                    setRequestProperty("User-Agent", "galsaTV-Android-App")
                 }
                 try {
                     if (connection.responseCode !in 200..299) null

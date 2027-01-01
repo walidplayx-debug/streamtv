@@ -1,9 +1,9 @@
 ---
 name: release
-description: Publish a change of the STV app (every push to main goes to all users) - commit, push, wait for the GitHub Actions build, and fix it if it fails. Use whenever a change is ready to ship.
+description: Publish a change of the galsa TV app (every push to main goes to all users) - commit, push, wait for the GitHub Actions build, and fix it if it fails. Use whenever a change is ready to ship.
 ---
 
-# Releasing a change of STV
+# Releasing a change of galsa TV
 
 A push to `main` is a release: GitHub Actions builds, lints, runs the unit tests and, only if all
 pass, publishes `stv.apk` to every user. A failed run publishes nothing.

@@ -365,7 +365,7 @@ private fun phonePage(language: String): String {
     fun tr(text: String) = translate(language, text).replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
     val dir = if (language == "ar") "rtl" else "ltr"
     return """<!doctype html><html lang=$language dir=$dir><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>STV</title><style>
+<title>galsa TV</title><style>
 body{font:17px system-ui,sans-serif;background:#1c1c1f;color:#eee;margin:0;padding:24px;max-width:480px}
 h2{font-weight:600;margin:0 0 18px}.tabs{display:flex;gap:6px;background:#2a2a2e;border-radius:24px;padding:4px;margin-bottom:18px}
 .tabs button{flex:1;border:0;border-radius:20px;padding:10px 4px;background:none;color:#bbb;font:inherit}
@@ -373,7 +373,7 @@ h2{font-weight:600;margin:0 0 18px}.tabs{display:flex;gap:6px;background:#2a2a2e
 input{box-sizing:border-box;width:100%;margin:0 0 12px;padding:12px;border-radius:12px;border:1px solid #444;background:#111;color:#eee;font:inherit}
 input:focus{outline:none;border-color:#21B482}.go{width:100%;padding:14px;border:0;border-radius:12px;background:#21B482;color:#fff;font:600 18px system-ui,sans-serif}
 .go:disabled{opacity:.4}.p{display:none}.p.on{display:block}#m{margin-top:14px;color:#21B482;min-height:1.2em}
-</style><body><h2>${tr("Send a playlist to STV")}</h2>
+</style><body><h2>${tr("Send a playlist to galsa TV")}</h2>
 <div class=tabs><button id=b0 class=on onclick="k(0)">${tr("File")}</button><button id=b1 onclick="k(1)">${tr("M3U link")}</button><button id=b2 onclick="k(2)">Xtream</button></div>
 <div id=p0 class="p on"><input type=file id=f accept=".m3u,.m3u8,audio/x-mpegurl,audio/mpegurl,application/vnd.apple.mpegurl"></div>
 <div id=p1 class=p><input id=u type=url dir=ltr placeholder="${tr("Playlist address  https://…")}"><input id=n1 placeholder="${tr("Name (optional)")}"></div>

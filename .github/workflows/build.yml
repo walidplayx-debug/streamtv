@@ -67,8 +67,8 @@ jobs:
           git tag -f latest "$GITHUB_SHA"
           git push -f origin refs/tags/latest
           if ! gh release view latest > /dev/null 2>&1; then
-            gh release create latest --verify-tag --title "STV latest" --notes "$NOTES" --latest
+            gh release create latest --verify-tag --title "galsa TV latest" --notes "$NOTES" --latest
           fi
           gh release upload latest release/stv.apk --clobber
-          gh release edit latest --title "STV latest" --notes "$NOTES" --draft=false --prerelease=false --latest
+          gh release edit latest --title "galsa TV latest" --notes "$NOTES" --draft=false --prerelease=false --latest
           echo "Download: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/stv.apk" >> "$GITHUB_STEP_SUMMARY"

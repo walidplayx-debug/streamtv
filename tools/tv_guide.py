@@ -225,7 +225,7 @@ def main(out):
     guide = {alone.get(c, c): p for c, p in guide.items()}
     names = {alone.get(c, c): n for c, n in names.items()}
 
-    tv = ET.Element("tv", {"generator-info-name": "STV guide; sources: elcinema.com, github.com/iiMNM/arabic-epg"})
+    tv = ET.Element("tv", {"generator-info-name": "galsa TV guide; sources: elcinema.com, github.com/iiMNM/arabic-epg"})
     for channel in sorted(guide):
         element = ET.SubElement(tv, "channel", id=channel)
         for name in names.get(channel) or [channel]:

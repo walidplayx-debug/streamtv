@@ -1,4 +1,4 @@
-# PROJECT_CONTEXT: STV (streamtv)
+# PROJECT_CONTEXT: galsa TV (streamtv; called STV until 1 Jan 2027)
 
 A standalone reference for continuing work on this project in a new conversation.
 Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (version 537) and 2026-12-07 night (section 5c).
@@ -11,7 +11,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
 ---
 
 ## 1. The project and its goal
-- **STV** is an IPTV player for **Android TV**. It opens M3U playlists and Xtream accounts and plays live channels, films and series.
+- **galsa TV** is an IPTV player for **Android TV**. It opens M3U playlists and Xtream accounts and plays live channels, films and series.
 - **Owner:** Walid. He is the only user for now, and the app is still being tried out. He tests on a real TV with a large Xtream provider (about 19 300 live channels plus thousands of films and series).
 - **Goal:** a professional, light app built for the remote, with a clear identity. Channels are found by their logo rather than by long names.
 - **Repository:** `walidplayx-debug/streamtv` on GitHub (public).
@@ -34,8 +34,9 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
   - Lint runs in the build and has failed it several times. Known causes: `Iterable.forEach` inside a composable (API 23 minimum: use a plain `for` loop); a `@Composable` call such as `t()` inside a non-composable lambda; an `Int * Dp` (write `(n * 32).dp`); an unstable Media3 call (kept in `Players.kt` to pass lint); state assigned in a way lint rejects (see the "Build fix" commits of 3 Dec).
 
 ## 3. Identity and look (built, settled by the owner: do not undo)
-- **Logo:** the owner's original STV letters. App icon and TV banner: green #00784A, white letters, white light from the top-left. Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png`, `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
-- **Wordmark in the app:** `drawable-nodpi/stv_wordmark.png`. The corner wordmark is white at 0.6 opacity and must not change.
+- **Name and logo (owner, 1 Jan 2027):** the app is **galsa TV**; the logo is the owner's own picture of the word "galsa" (small letters, a play triangle in the last a), its letters not to be redrawn. TV banner: white word on green #007A4B, white light from the top-left, raised 2% so it looks centred. App icon: only the last **a** with its triangle, same green and light (Google TV shows round icons; his own TV shows the banner). Files: `mipmap-xxhdpi/ic_launcher.png`, `mipmap-xxxhdpi/ic_launcher_foreground.png` (the letter kept small: launchers show the middle two thirds), `drawable-{mdpi,xhdpi,xxhdpi}/banner.png`.
+- **Kept under the old name on purpose, do not rename:** `com.streamtv` (application id), `stv.apk` and the repository's address (installed apps update from them), the `stv-show:` addresses and `stv_player` preferences (stored on people's TVs), the `STV_*` signing variables.
+- **Wordmark in the app:** `drawable-nodpi/galsa_wordmark.png`, mint to white as STV's was (opening, welcome, About).
 - **Background (7 Dec):** Clouds on a first install (30 Dec), else grey lit from the middle; Settings › Backgrounds (kept, 8 Dec) offers 8 drawn backdrops (no photos), `Modifier.pageBackdrop()` in `Palette.kt` (#555558 → #3A3A3D → #242426). No theme or blur backgrounds.
 - **Layout (7 Dec redesign, mockups in chat):** no top bar. Every page = one block 444 dp tall, centred: a black glass side panel `GlassPanel` (300 dp drawn ×1.1 since 7 Dec night, as tall as the tiles since 8 Dec (14); side margins 33 dp; right in Arabic, `PanelGlass/PanelShine/PanelEdge`, no shadow: it showed through the glass) as tall as 5 rows of tiles, tabs on its top (`TabStrip`, order Live TV, Movies, Series, Search, Settings; open tab stretched, the focus is one green marker, 29 Dec; OK changes page; open tab in focus grows 1.08 on a shadow, no frame). 20 tiles in view (4×5) with a light shadow. Movies/Series: grids of 4 posters a row with names under them (no details box; shelves tried and dropped). Search: quiet letters, 6 per row, white focused key. Settings: sections in the panel, page beside; short pages centred in height. Clock and STV wordmark removed from the browse screens.
 - **Opening screen (`StartCover`):** the still wordmark on near black, a thin mint line filling under it while loading (`LoadingLine`). No decorative movement (animations stuttered on the TV).
@@ -116,6 +117,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 1 Jan (157) — **The app is now galsa TV, with the owner's new logo** (his name and picture): banner, icon (the a with the play triangle; 4 of 4), opening, welcome and About
+  (mint to white; 2 of 2), every text in all languages, README and its pictures. Shown and not taken: the word drawn with STV's letters, a flat green. What keeps the old name is in section 3.
+  Not yet seen on the TV.
 - 31 Dec (156) — **Moonlight** (8) in place of Lavender: his picture of a moon over layered mountains, blurred (his pick over the sharp one), painted in code like the other
   three scenes. Not yet seen on the TV.
 - 31 Dec (155) — **Lavender** (8) in place of Sky: on his TV the clear blue came out as one flat colour. His photo: a silver tile (169,176,189) shows as (124,173,254) and any clear

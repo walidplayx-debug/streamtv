@@ -19,7 +19,7 @@ import java.net.URLEncoder
  */
 object LogoSearch {
     /** Sent to Wikimedia, which refuses requests that do not say who is asking. */
-    const val UserAgent = "STV-Android-App/1.0 (https://github.com/walidplayx-debug/streamtv)"
+    const val UserAgent = "galsaTV-Android-App/1.0 (https://github.com/walidplayx-debug/streamtv)"
     /** The search sites answer an ordinary browser. */
     private const val Browser = "Mozilla/5.0 (Linux; Android 11; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 

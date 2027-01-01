@@ -1,16 +1,16 @@
-# STV
+# galsa TV
 
-![Live TV: favorites, countries and channel logos](docs/stv-live-tv.jpg)
+![Live TV: favorites, countries and channel logos](docs/galsa-live-tv.jpg)
 
-![Channel options: hold OK to move, rename, lock or hide a channel](docs/stv-channel-options.jpg)
+![Channel options: hold OK to move, rename, lock or hide a channel](docs/galsa-channel-options.jpg)
 
-![Movies: posters, watch history and groups](docs/stv-movies.jpg)
+![Movies: posters, watch history and groups](docs/galsa-movies.jpg)
 
-![Series: every show under one cover](docs/stv-series.jpg)
+![Series: every show under one cover](docs/galsa-series.jpg)
 
-![Search: a keypad for the remote](docs/stv-search.jpg)
+![Search: a keypad for the remote](docs/galsa-search.jpg)
 
-![Settings: playlists and how channels are grouped](docs/stv-settings.jpg)
+![Settings: playlists and how channels are grouped](docs/galsa-settings.jpg)
 
 <sub>The channels, films and series in the pictures are made up.</sub>
 

@@ -266,7 +266,7 @@ private const val MinNameSize = 11f
 private const val MaxNameSize = 34f
 
 private fun nameStyle(size: Float) = TextStyle(
-    fontSize = size.sp, lineHeight = (size * 1.12f).sp, fontWeight = FontWeight.Bold, fontFamily = StvFont,
+    fontSize = size.sp, lineHeight = (size * 1.12f).sp, fontWeight = FontWeight.Bold, fontFamily = GalsaFont,
     platformStyle = PlatformTextStyle(includeFontPadding = false)
 )
 
@@ -414,7 +414,7 @@ fun SportLabel(text: String, onLight: Boolean, modifier: Modifier = Modifier) {
         Text(
             sportLabelText(text), color = if (onLight) Color(0xFF2A3045) else Color(0xFFD6D8DE), fontSize = 17.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false), fontFamily = StvFont)
+            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false), fontFamily = GalsaFont)
         )
     }
 }
