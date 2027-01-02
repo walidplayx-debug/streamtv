@@ -52,6 +52,12 @@ private data class DownloadedUpdate(
     val versionCode: Long
 )
 
+/** The version people see for a build's number, as `versionName` in build.gradle.kts: 785 is 1.01, 884 is 2.00. */
+internal fun shownVersion(code: Long): String {
+    val step = (code - 784).coerceAtLeast(0)
+    return "${1 + step / 100}.${(step % 100).toString().padStart(2, '0')}"
+}
+
 @Composable
 fun AppUpdateSection(checkModifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -63,13 +69,13 @@ fun AppUpdateSection(checkModifier: Modifier = Modifier) {
     var upToDate by remember { mutableStateOf(false) }
     // The wordmark, the build's number and one button in the middle (owner, 27 Dec, his pick 1 of 3: two rows left the page empty).
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(ActivePalette.current.wordmark), contentDescription = "galsa TV", modifier = Modifier.height(100.dp))
-        Text("${t("Version")} ${BuildConfig.VERSION_CODE}", Modifier.padding(top = 20.dp), color = Color.White.copy(alpha = .8f), fontSize = 19.sp)
+        Image(painterResource(ActivePalette.current.wordmark), contentDescription = "galsa TV", modifier = Modifier.height(84.dp))
+        Text("${t("Version")} ${BuildConfig.VERSION_NAME}", Modifier.padding(top = 16.dp), color = Color.White.copy(alpha = .8f), fontSize = 19.sp)
         // One line of news, its room kept so the button stays where it is.
-        Row(Modifier.padding(top = 8.dp, bottom = 22.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = 8.dp, bottom = 16.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
             val newest = downloaded?.versionCode ?: UpdateNotice.latest
             if (status.isNotBlank()) Text(status, color = ActivePalette.current.accent, fontSize = 16.sp, textAlign = TextAlign.Center)
-            else if (newest > BuildConfig.VERSION_CODE && !upToDate) Text("${t("Available version")} $newest", color = ActivePalette.current.accent, fontSize = 17.sp)
+            else if (newest > BuildConfig.VERSION_CODE && !upToDate) Text("${t("Available version")} ${shownVersion(newest)}", color = ActivePalette.current.accent, fontSize = 17.sp)
             else if (newest > 0 || upToDate) {
                 ChoiceMark(chosen = true, focused = false, size = 22.dp)
                 Text(t("You're up to date"), Modifier.padding(start = 10.dp), color = Color.White.copy(alpha = .8f), fontSize = 17.sp)
@@ -143,7 +149,7 @@ fun AppUpdateSection(checkModifier: Modifier = Modifier) {
         }
         val palette = ActivePalette.current
         Box(
-            (if (downloaded == null) checkModifier else Modifier).widthIn(min = 300.dp).height(48.dp).clip(RoundedCornerShape(14.dp))
+            (if (downloaded == null) checkModifier else Modifier).widthIn(min = 380.dp).height(48.dp).clip(RoundedCornerShape(14.dp))
                 .background(if (pressed) palette.pressBrush else if (focused) palette.focusBrush else SolidColor(Color.White.copy(alpha = .07f)))
                 .onFocusChanged { focused = it.isFocused }.clickable(onClick = press).padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center

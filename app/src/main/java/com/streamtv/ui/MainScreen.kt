@@ -3672,7 +3672,9 @@ private fun SettingsContent(
             }
         }
         // Every page lies on the layer behind the panel (owner, 25 Dec), its icon and name on top.
-        SettingsCard(section, { slide.value }, Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageOpen = it.hasFocus }) {
+        // About: the text open in its place ("Privacy" or "Disclaimer"), its name on top of the page.
+        var aboutText by remember(section) { mutableStateOf<String?>(null) }
+        SettingsCard(section, aboutText ?: section, { slide.value }, Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageOpen = it.hasFocus }) {
         val pageScroll = remember(section) { ScrollState(0) }
         // Every page takes the room of the card (Language was a narrow wheel; it is a list of rows now).
         // Up or Down never leave a page (owner, 19 Dec: Up on its first row jumped to the tabs); sideways goes to the sections.
@@ -3994,7 +3996,28 @@ private fun SettingsContent(
                         }
                     }
                 }
-                "About" -> AppUpdateSection(Modifier.explains("Looks for a newer version of galsa TV."))
+                "About" -> {
+                    val texts = remember { listOf("Privacy", "Disclaimer").associateWith { FocusRequester() } }
+                    BackHandler(enabled = aboutText != null && pageOpen) {
+                        val from = aboutText
+                        aboutText = null
+                        pageScope.launch { withFrameNanos { }; runCatching { texts[from]?.requestFocus() } }
+                    }
+                    LaunchedEffect(aboutText) {
+                        if (aboutText != null) repeat(20) { withFrameNanos { }; if (runCatching { firstOption.requestFocus() }.isSuccess) return@LaunchedEffect }
+                    }
+                    if (aboutText == null) {
+                        AppUpdateSection(Modifier.focusRequester(firstOption).explains("Looks for a newer version of galsa TV."))
+                        // Two short texts under the update button (owner, 2 Jan, from a picture).
+                        Row(Modifier.padding(top = 12.dp).width(380.dp).align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            for ((name, focus) in texts) CountTab(name, null, false, Modifier.weight(1f).focusRequester(focus)
+                                .explains(if (name == "Privacy") "What the app keeps, and what it connects to." else "What galsa TV is, and what it is not."), {}) { aboutText = name }
+                        }
+                    } else Column(Modifier.fillMaxWidth().focusRequester(firstOption).explains("Press Back to return.").focusable().padding(horizontal = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        for (part in if (aboutText == "Privacy") PrivacyText else DisclaimerText) Text(t(part), color = White.copy(alpha = .85f), fontSize = 20.sp, lineHeight = 32.sp)
+                    }
+                }
             }
         }
         // Always the same room, two lines, so nothing moves as the words change. Languages, backgrounds and the watch speak for themselves.
@@ -4051,12 +4074,22 @@ private fun Modifier.settingsLayer(open: () -> Float): Modifier = drawBehind {
     }
 }
 
+/** Settings › About: what the two buttons open, a paragraph each. Keep them true when the app starts to keep or contact something new. */
+private val PrivacyText = listOf(
+    "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us.",
+    "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures."
+)
+private val DisclaimerText = listOf(
+    "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider.",
+    "You are responsible for the playlists you add."
+)
+
 /**
  * A Settings page on [settingsLayer]: from the panel's edge to the layer's end, as tall as the panel (owner, 25 Dec); the
  * section's icon and name on top, a faint line, then the page. While the layer slides out ([open]) the page rides on it.
  */
 @Composable
-private fun SettingsCard(section: String, open: () -> Float, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsCard(section: String, title: String, open: () -> Float, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Column(
         modifier.layout { measurable, constraints ->
@@ -4079,7 +4112,7 @@ private fun SettingsCard(section: String, open: () -> Float, modifier: Modifier 
             else Image(rememberVectorPainter(remember(section) { tabIcon(section) }), contentDescription = null, modifier = Modifier.size(24.dp),
                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(White))
             Spacer(Modifier.width(12.dp))
-            Text(t(section), color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(t(title), color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp, end = 14.dp).height(1.dp)
             .background(Brush.horizontalGradient(listOf(Color.Transparent, White.copy(alpha = .14f), Color.Transparent))))

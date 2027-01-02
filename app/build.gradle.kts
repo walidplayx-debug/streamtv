@@ -21,7 +21,8 @@ android {
         minSdk = 23
         targetSdk = 34
         versionCode = ciVersionCode
-        versionName = "1.0.1"
+        // 1.01 with build 785, one hundredth more with each build, 2.00 after 1.99 (owner, 2 Jan 2027); shownVersion() says the same.
+        versionName = (ciVersionCode - 784).coerceAtLeast(0).let { "${1 + it / 100}.${(it % 100).toString().padStart(2, '0')}" }
         // TV devices are ARM: the FFmpeg decoders for x86 (emulators) would only add size.
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }

@@ -3,6 +3,16 @@ package com.streamtv.ui
 /** Words added after the main translation tables (the subtitles button, logo search), per language; English is the key. */
 internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
     "fr" to mapOf(
+        // Settings: About.
+        "Privacy" to "Confidentialité",
+        "Disclaimer" to "Avertissement",
+        "What the app keeps, and what it connects to." to "Ce que l'application conserve et à quoi elle se connecte.",
+        "What galsa TV is, and what it is not." to "Ce qu'est galsa TV, et ce qu'elle n'est pas.",
+        "Press Back to return." to "Appuyez sur Retour pour revenir.",
+        "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us." to "Pas de compte, pas de publicité, pas de suivi. Vos playlists et vos réglages sont conservés sur cet appareil ; rien ne nous est envoyé.",
+        "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures." to "L'application se connecte au fournisseur de votre playlist, à GitHub pour les mises à jour et à des sites de logos pour les images des chaînes.",
+        "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider." to "galsa TV est uniquement un lecteur. Elle ne contient aucune chaîne, ne vend aucun abonnement et n'est liée à aucun fournisseur.",
+        "You are responsible for the playlists you add." to "Vous êtes responsable des playlists que vous ajoutez.",
         // A playlist without films or series.
         "No movies" to "Aucun film", "No series" to "Aucune série",
         "Your playlist has no movies. Add one that includes them in Settings." to "Votre playlist ne contient pas de films. Ajoutez-en une qui en contient dans les Réglages.", "Your playlist has no series. Add one that includes them in Settings." to "Votre playlist ne contient pas de séries. Ajoutez-en une qui en contient dans les Réglages.",
@@ -29,6 +39,16 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Autres langues", "Arabic TV guide" to "Guide TV arabe",
         "Restore all" to "Tout rétablir", "Locked" to "Verrouillées", "Hidden" to "Masquées", "Sections" to "Sections"),
     "ar" to mapOf(
+        // Settings: About.
+        "Privacy" to "الخصوصية",
+        "Disclaimer" to "إخلاء المسؤولية",
+        "What the app keeps, and what it connects to." to "ما الذي يحفظه التطبيق وبمن يتصل.",
+        "What galsa TV is, and what it is not." to "ما هو galsa TV وما ليس هو.",
+        "Press Back to return." to "اضغط رجوع للعودة.",
+        "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us." to "لا حسابات ولا إعلانات ولا تتبّع. قوائمك وإعداداتك محفوظة على هذا الجهاز، ولا يُرسل إلينا شيء منها.",
+        "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures." to "يتصل التطبيق بمزوّد قائمتك، وبـ GitHub للتحديثات، وبمواقع الشعارات لجلب صور القنوات.",
+        "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider." to "galsa TV مشغّل فقط. لا يحتوي على قنوات ولا يبيع اشتراكات، ولا علاقة له بأي مزوّد.",
+        "You are responsible for the playlists you add." to "أنت المسؤول عن القوائم التي تضيفها.",
         // A playlist without films or series.
         "No movies" to "لا توجد أفلام", "No series" to "لا توجد مسلسلات",
         "Your playlist has no movies. Add one that includes them in Settings." to "قائمتك لا تحتوي على أفلام. أضف من الإعدادات قائمة فيها أفلام.", "Your playlist has no series. Add one that includes them in Settings." to "قائمتك لا تحتوي على مسلسلات. أضف من الإعدادات قائمة فيها مسلسلات.",
@@ -55,6 +75,16 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "لغات أخرى", "Arabic TV guide" to "الدليل العربي",
         "Restore all" to "إظهار الكل", "Locked" to "المقفلة", "Hidden" to "المخفية", "Sections" to "الأقسام"),
     "es" to mapOf(
+        // Settings: About.
+        "Privacy" to "Privacidad",
+        "Disclaimer" to "Aviso legal",
+        "What the app keeps, and what it connects to." to "Qué guarda la aplicación y a qué se conecta.",
+        "What galsa TV is, and what it is not." to "Qué es galsa TV y qué no es.",
+        "Press Back to return." to "Pulsa Atrás para volver.",
+        "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us." to "Sin cuentas, sin anuncios, sin seguimiento. Tus listas y ajustes se guardan en este dispositivo; no se nos envía nada.",
+        "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures." to "La aplicación se conecta al proveedor de tu lista, a GitHub para las actualizaciones y a sitios de logotipos para las imágenes de los canales.",
+        "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider." to "galsa TV es solo un reproductor. No contiene canales, no vende suscripciones y no está vinculada a ningún proveedor.",
+        "You are responsible for the playlists you add." to "Tú eres responsable de las listas que añades.",
         // A playlist without films or series.
         "No movies" to "Sin películas", "No series" to "Sin series",
         "Your playlist has no movies. Add one that includes them in Settings." to "Tu lista no tiene películas. Añade en Ajustes una que las incluya.", "Your playlist has no series. Add one that includes them in Settings." to "Tu lista no tiene series. Añade en Ajustes una que las incluya.",
@@ -81,6 +111,16 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Más idiomas", "Arabic TV guide" to "Guía de TV árabe",
         "Restore all" to "Restaurar todo", "Locked" to "Bloqueados", "Hidden" to "Ocultos", "Sections" to "Secciones"),
     "ru" to mapOf(
+        // Settings: About.
+        "Privacy" to "Конфиденциальность",
+        "Disclaimer" to "Ответственность",
+        "What the app keeps, and what it connects to." to "Что хранит приложение и к чему подключается.",
+        "What galsa TV is, and what it is not." to "Что такое galsa TV и чем оно не является.",
+        "Press Back to return." to "Нажмите «Назад», чтобы вернуться.",
+        "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us." to "Без аккаунтов, рекламы и слежки. Ваши плейлисты и настройки хранятся на этом устройстве; нам ничего не отправляется.",
+        "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures." to "Приложение подключается к поставщику вашего плейлиста, к GitHub за обновлениями и к сайтам логотипов за картинками каналов.",
+        "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider." to "galsa TV — только плеер. В нём нет каналов, он не продаёт подписки и не связан ни с одним поставщиком.",
+        "You are responsible for the playlists you add." to "Вы отвечаете за плейлисты, которые добавляете.",
         // A playlist without films or series.
         "No movies" to "Фильмов нет", "No series" to "Сериалов нет",
         "Your playlist has no movies. Add one that includes them in Settings." to "В вашем плейлисте нет фильмов. Добавьте в настройках плейлист с фильмами.", "Your playlist has no series. Add one that includes them in Settings." to "В вашем плейлисте нет сериалов. Добавьте в настройках плейлист с сериалами.",
@@ -107,6 +147,16 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Другие языки", "Arabic TV guide" to "Арабская телепрограмма",
         "Restore all" to "Вернуть все", "Locked" to "Заблокированные", "Hidden" to "Скрытые", "Sections" to "Разделы"),
     "zh" to mapOf(
+        // Settings: About.
+        "Privacy" to "隐私",
+        "Disclaimer" to "免责声明",
+        "What the app keeps, and what it connects to." to "应用保存什么，以及连接到哪里。",
+        "What galsa TV is, and what it is not." to "galsa TV 是什么，不是什么。",
+        "Press Back to return." to "按返回键返回。",
+        "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us." to "无账户、无广告、无跟踪。您的播放列表和设置保存在此设备上，不会发送给我们。",
+        "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures." to "应用会连接您的播放列表提供商、用于更新的 GitHub，以及提供频道图片的台标网站。",
+        "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider." to "galsa TV 只是一个播放器。它不包含频道，不出售订阅，也不隶属于任何提供商。",
+        "You are responsible for the playlists you add." to "您对自己添加的播放列表负责。",
         // A playlist without films or series.
         "No movies" to "没有电影", "No series" to "没有剧集",
         "Your playlist has no movies. Add one that includes them in Settings." to "您的播放列表中没有电影。请在设置中添加包含电影的列表。", "Your playlist has no series. Add one that includes them in Settings." to "您的播放列表中没有剧集。请在设置中添加包含剧集的列表。",
@@ -133,6 +183,16 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "更多语言", "Arabic TV guide" to "阿拉伯语节目指南",
         "Restore all" to "全部恢复", "Locked" to "已锁定", "Hidden" to "已隐藏", "Sections" to "分区"),
     "tr" to mapOf(
+        // Settings: About.
+        "Privacy" to "Gizlilik",
+        "Disclaimer" to "Sorumluluk reddi",
+        "What the app keeps, and what it connects to." to "Uygulamanın ne sakladığı ve nereye bağlandığı.",
+        "What galsa TV is, and what it is not." to "galsa TV nedir, ne değildir.",
+        "Press Back to return." to "Dönmek için Geri'ye basın.",
+        "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us." to "Hesap yok, reklam yok, takip yok. Listeleriniz ve ayarlarınız bu cihazda saklanır; bize hiçbir şey gönderilmez.",
+        "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures." to "Uygulama listenizin sağlayıcısına, güncellemeler için GitHub'a ve kanal resimleri için logo sitelerine bağlanır.",
+        "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider." to "galsa TV yalnızca bir oynatıcıdır. Kanal içermez, abonelik satmaz ve hiçbir sağlayıcıyla bağlantılı değildir.",
+        "You are responsible for the playlists you add." to "Eklediğiniz listelerden siz sorumlusunuz.",
         // A playlist without films or series.
         "No movies" to "Film yok", "No series" to "Dizi yok",
         "Your playlist has no movies. Add one that includes them in Settings." to "Listenizde film yok. Ayarlar'dan film içeren bir liste ekleyin.", "Your playlist has no series. Add one that includes them in Settings." to "Listenizde dizi yok. Ayarlar'dan dizi içeren bir liste ekleyin.",
@@ -159,6 +219,16 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Diğer diller", "Arabic TV guide" to "Arapça TV rehberi",
         "Restore all" to "Tümünü geri getir", "Locked" to "Kilitli", "Hidden" to "Gizli", "Sections" to "Bölümler"),
     "de" to mapOf(
+        // Settings: About.
+        "Privacy" to "Datenschutz",
+        "Disclaimer" to "Haftungsausschluss",
+        "What the app keeps, and what it connects to." to "Was die App speichert und womit sie sich verbindet.",
+        "What galsa TV is, and what it is not." to "Was galsa TV ist und was nicht.",
+        "Press Back to return." to "Zurück drücken, um zurückzukehren.",
+        "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us." to "Keine Konten, keine Werbung, kein Tracking. Deine Playlists und Einstellungen werden auf diesem Gerät gespeichert; nichts davon wird an uns gesendet.",
+        "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures." to "Die App verbindet sich mit dem Anbieter deiner Playlist, mit GitHub für Updates und mit Logo-Seiten für die Senderbilder.",
+        "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider." to "galsa TV ist nur ein Player. Die App enthält keine Sender, verkauft keine Abos und ist mit keinem Anbieter verbunden.",
+        "You are responsible for the playlists you add." to "Für die Playlists, die du hinzufügst, bist du verantwortlich.",
         // A playlist without films or series.
         "No movies" to "Keine Filme", "No series" to "Keine Serien",
         "Your playlist has no movies. Add one that includes them in Settings." to "Deine Playlist enthält keine Filme. Füge in den Optionen eine mit Filmen hinzu.", "Your playlist has no series. Add one that includes them in Settings." to "Deine Playlist enthält keine Serien. Füge in den Optionen eine mit Serien hinzu.",
@@ -185,6 +255,16 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Weitere Sprachen", "Arabic TV guide" to "Arabisches TV-Programm",
         "Restore all" to "Alle zurückholen", "Locked" to "Gesperrt", "Hidden" to "Ausgeblendet", "Sections" to "Bereiche"),
     "pt" to mapOf(
+        // Settings: About.
+        "Privacy" to "Privacidade",
+        "Disclaimer" to "Aviso legal",
+        "What the app keeps, and what it connects to." to "O que a aplicação guarda e a que se liga.",
+        "What galsa TV is, and what it is not." to "O que é a galsa TV e o que não é.",
+        "Press Back to return." to "Prima Voltar para regressar.",
+        "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us." to "Sem contas, sem anúncios, sem rastreio. As suas listas e definições ficam guardadas neste dispositivo; nada nos é enviado.",
+        "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures." to "A aplicação liga-se ao fornecedor da sua lista, ao GitHub para atualizações e a sites de logótipos para as imagens dos canais.",
+        "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider." to "A galsa TV é apenas um leitor. Não contém canais, não vende subscrições e não está ligada a nenhum fornecedor.",
+        "You are responsible for the playlists you add." to "O utilizador é responsável pelas listas que adiciona.",
         // A playlist without films or series.
         "No movies" to "Sem filmes", "No series" to "Sem séries",
         "Your playlist has no movies. Add one that includes them in Settings." to "A sua lista não tem filmes. Adicione nos Ajustes uma que os inclua.", "Your playlist has no series. Add one that includes them in Settings." to "A sua lista não tem séries. Adicione nos Ajustes uma que as inclua.",
@@ -211,6 +291,16 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Mais idiomas", "Arabic TV guide" to "Guia de TV árabe",
         "Restore all" to "Restaurar tudo", "Locked" to "Bloqueados", "Hidden" to "Ocultos", "Sections" to "Secções"),
     "nl" to mapOf(
+        // Settings: About.
+        "Privacy" to "Privacy",
+        "Disclaimer" to "Disclaimer",
+        "What the app keeps, and what it connects to." to "Wat de app bewaart en waarmee hij verbinding maakt.",
+        "What galsa TV is, and what it is not." to "Wat galsa TV is en wat niet.",
+        "Press Back to return." to "Druk op Terug om terug te gaan.",
+        "No accounts, no ads, no tracking. Your playlists and settings are kept on this device; none of them is sent to us." to "Geen accounts, geen advertenties, geen tracking. Je afspeellijsten en instellingen worden op dit apparaat bewaard; er wordt niets naar ons gestuurd.",
+        "The app connects to your playlist's provider, to GitHub for updates, and to logo sites for the channels' pictures." to "De app maakt verbinding met de aanbieder van je afspeellijst, met GitHub voor updates en met logosites voor de zenderafbeeldingen.",
+        "galsa TV is only a player. It contains no channels, sells no subscriptions and is not linked to any provider." to "galsa TV is alleen een speler. De app bevat geen zenders, verkoopt geen abonnementen en is aan geen enkele aanbieder verbonden.",
+        "You are responsible for the playlists you add." to "Je bent zelf verantwoordelijk voor de afspeellijsten die je toevoegt.",
         // A playlist without films or series.
         "No movies" to "Geen films", "No series" to "Geen series",
         "Your playlist has no movies. Add one that includes them in Settings." to "Je afspeellijst heeft geen films. Voeg er bij Opties een toe die ze wel heeft.", "Your playlist has no series. Add one that includes them in Settings." to "Je afspeellijst heeft geen series. Voeg er bij Opties een toe die ze wel heeft.",

@@ -21,7 +21,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
 - **Compose:** ui and foundation 1.6.8, material3 1.2.1. This version has no `BringIntoViewSpec`, so scrolling is done by hand.
 - **Playback:** Media3 1.5.0 (exoplayer, hls, dash, ui), with FFmpeg audio decoders for Dolby and DTS.
 - **Storage:** Room is only a cache of the playlist (`data/StreamDatabase.kt`; a schema change bumps its version, destructive fallback). DataStore holds preferences.
-- **Android versions:** minSdk 23, targetSdk 34, compileSdk 35. `versionName` is "1.0.1"; `versionCode` comes from CI (`ciVersionCode`).
+- **Android versions:** minSdk 23, targetSdk 34, compileSdk 35. `versionCode` comes from CI (`ciVersionCode`), and updates go by it alone; what people see is worked out from it: build 785 is 1.01, each build .01 more, 2.00 after 1.99 (`shownVersion`, and the same in `build.gradle.kts`; a failed build skips a number).
 - **GitHub Actions is the compiler**, unless the SDK can be installed where the agent runs (section 6b, last point).
   - Workflows: `.github/workflows/build.yml` (build, lint, tests, publish `stv.apk` to the `latest` release) and `guide.yml` (the daily Arabic guide, section 6b).
   - The version number is the CI run number, written as `Version code: N` in the release notes.
@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 2 Jan (161) — **About** (owner, from pictures): (1) two buttons under the update one, **Privacy** and **Disclaimer**, each opening a short text in the page's place, Back returns to its
+  button. Keep the texts true (`PrivacyText`): add to them when the app keeps or contacts something new. (2) **The version is 1.01** and goes up by itself (his pick 1 of 2).
+  Dropped with him: an "original copy" address or QR code in the app (a copier changes it in a minute). Not yet seen on the TV.
 - 2 Jan (160) — **Cleanup and fixes** (owner: clean the code, tidy the repository). Fixed: (1) the last playlist removed while it was loading left the welcome screen on
   "Loading…" for good (`withoutPlaylists`, tested); (2) a second Xtream account added while another played kept the first one's TV guide, so its channels had none; the same
   for an imported file; (3) a playlist being added, left for a saved file, kept its "Loading…" line; (4) a film whose details failed to load once stayed without them until
@@ -357,6 +360,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 - The app can be compiled and tested where the agent runs, if dl.google.com answers: the Android command-line tools with platforms 34 and 35
   and build-tools 35.0.0, then `ANDROID_HOME=… ./gradlew testDebugUnitTest lint`. When Maven Central answers 429, an init script outside the
   repository that swaps its address for `https://maven-central.storage-download.googleapis.com/maven2` gets through.
+
+- **Licence of the repository:** none yet. "All rights reserved" (owner's wish, 2 Jan) does not go with `media3-ffmpeg-decoder` (Dolby / DTS sound), which is GPL-3.0 and ships
+  in `stv.apk`: waiting on the owner (take the decoder out, or publish under the GPL).
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
 - **Shown as pictures or videos on 24 Dec, dropped by the owner:** a soft fade on coming back to the app; the Arabic layout with the
