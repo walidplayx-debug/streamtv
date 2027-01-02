@@ -75,6 +75,8 @@ data class GalsaPalette(
     val progressLeft: Color = Color(0x2EFFFFFF),
     /** Error messages. */
     val error: Color = Color(0xFFFF8B7B),
+    /** The focus on Remove in a playlist's options, the one that is not green. */
+    val danger: Color = Color(0xFFB23A3A),
     /** Secondary text over video. */
     val overlayMuted: Color = Color(0xFFB5B5BA),
     /** The pale tile behind dark logos: resting, then focused (top to bottom). */

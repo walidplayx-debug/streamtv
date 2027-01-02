@@ -3799,7 +3799,7 @@ private fun SettingsContent(
                             Column(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ActionRow("Rename", playing.name, Modifier.explains("Changes only the name shown in the app.").then(if (lastEdit.value == "rename") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("rename", playing) }
                                 if (playing.url.startsWith("http")) ActionRow("Change link", null, Modifier.explains("Puts a new link in place of the old one.").then(if (lastEdit.value == "relink") Modifier.focusRequester(editFocus) else Modifier)) { onEditPlaylist("relink", playing) }
-                                ActionRow("Remove", null, Modifier.explains("Takes this playlist out of the app. You are asked first."), colour = ActivePalette.current.error) {
+                                ActionRow("Remove", null, Modifier.explains("Takes this playlist out of the app. You are asked first."), danger = true) {
                                     onConfirm(ConfirmRequest("Remove this playlist?", playing.name, "Remove") { details = null; model.removePlaylist(playing) })
                                 }
                             }
@@ -4307,18 +4307,18 @@ private fun SyncMark(colour: Color, size: Dp = 20.dp) {
 
 /** A row that does one thing: a short word, and beside it in grey what it is about; [plus] puts a "+" before it. */
 @Composable
-private fun ActionRow(label: String, hint: String?, modifier: Modifier = Modifier, colour: Color = White, plus: Boolean = false, onClick: () -> Unit) {
+private fun ActionRow(label: String, hint: String?, modifier: Modifier = Modifier, danger: Boolean = false, plus: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val (pressed, press) = rememberPress(onClick)
     Row(
         modifier.fillMaxWidth().height(SettingHeight).clip(RoundedCornerShape(14.dp))
-            .background(if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
+            .background(if (danger && (pressed || focused)) SolidColor(ActivePalette.current.danger) else if (pressed) PressBrush else if (focused) FocusBrush else SolidColor(White.copy(alpha = .07f)))
             .onFocusChanged { focused = it.isFocused }.clickable(onClick = press)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (plus) Text("+", Modifier.padding(end = 12.dp), color = if (focused) OnFocus else ActivePalette.current.number, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-        Text(t(label), Modifier.weight(1f), color = if (focused) OnFocus else colour, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(t(label), Modifier.weight(1f), color = if (focused) OnFocus else if (danger) ActivePalette.current.error else White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // A name is shown as it is; a hint is a word to translate.
         hint?.let { Text(if (label == "Rename") it else t(it), Modifier.padding(start = 12.dp), color = if (focused) OnFocus.copy(alpha = .75f) else Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         if (plus) Text("›", color = if (focused) OnFocus else Muted, fontSize = 22.sp)
