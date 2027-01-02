@@ -1,10 +1,8 @@
 package com.streamtv.ui
 
 import androidx.compose.ui.Modifier
+import com.streamtv.data.ArabActors
 import com.streamtv.data.Channel
-import com.streamtv.data.DefaultClassificationRegistry
-import com.streamtv.data.PlaylistClassifier
-import com.streamtv.data.SourceGroupRef
 import com.streamtv.data.detectedLanguage
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,20 +99,6 @@ internal fun arabicAbroadFirst(sections: List<ChannelSection>): List<ChannelSect
     val at = rest.indexOfFirst { it.flag in ArabCodes }
     return if (at < 0) sections else rest.take(at) + abroad + rest.drop(at)
 }
-
-// The classifier, shared by the Arab-actor check: a playlist's few hundred categories are each read once.
-private val groupClassifier by lazy { PlaylistClassifier(DefaultClassificationRegistry.registry) }
-
-/** Arab actors, by the classifier's person id: a list named after one of them is Arabic, whatever its titles' letters say. */
-private val arabActorIds = setOf(
-    "mahmoud_abdel_aziz", "karim_abdel_aziz", "tamer_hosny", "mohamed_ramadan", "mohamed_emam",
-    "mohamed_saad", "ahmed_helmy", "ahmed_elsakka", "mohamed_henedy", "adel_emam", "ahmed_zaki",
-    "souad_hosny", "abdel_halim", "mahmoud_yassin", "nour_elsherif", "ismail_yassin",
-    "naglaa_fathy", "nadia_elgendy", "duraid_lahham"
-)
-
-internal fun isArabActorGroup(group: String): Boolean =
-    groupClassifier.classify(SourceGroupRef(group, group, 0)).people.any { it.id in arabActorIds }
 
 private fun ranked(live: List<Channel>, rank: (String) -> Int, keys: (Channel) -> Set<String>): List<Pair<String, List<Channel>>> {
     val groups = HashMap<String, MutableList<Channel>>()
@@ -228,7 +212,7 @@ internal fun categoryLanguage(group: String, names: List<String>): String? {
     if ("مدبلج" in lower) return "ar"
     // A list named after an Arab actor ("Adel Imam", "Ahmed Helmy") is Arabic even when its
     // titles are written in Latin letters, or it would land in the English folder.
-    if (isArabActorGroup(group)) return "ar"
+    if (ArabActors.isIn(group)) return "ar"
     vodLanguageWords.firstOrNull { (_, keys) -> keys.any { if (it.length <= 3 && it.all { c -> c in 'a'..'z' }) it in tokens else it in lower } }?.let { return it.first }
     prefixCode.find(group)?.groupValues?.get(1)?.lowercase()?.let { prefix ->
         if (prefix == "uk" || prefix == "us" || prefix == "gb") return "en"

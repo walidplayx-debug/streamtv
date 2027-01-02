@@ -154,9 +154,9 @@ private val Glass get() = ActivePalette.current.glass
 /** Something destructive waiting for the viewer to say yes. */
 private class ConfirmRequest(val question: String, val subject: String, val confirmLabel: String, val action: () -> Unit)
 
-/** One focus colour for every control: the soft sky blue of the tab pills. */
+/** One focus colour for every control: the medium green. */
 private val FocusBrush get() = ActivePalette.current.focusBrush
-/** Text on the focus colour: dark on white, white on blue. */
+/** Text on the focus colour. */
 private val OnFocus get() = ActivePalette.current.onLit
 private val PressBrush get() = ActivePalette.current.pressBrush
 

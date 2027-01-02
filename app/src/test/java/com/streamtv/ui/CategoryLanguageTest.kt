@@ -30,7 +30,7 @@ class CategoryLanguageTest {
         assertEquals("ar", categoryLanguage("Ahmed Helmy", listOf("Keda Reda", "Assal Eswed")))
         assertEquals("ar", categoryLanguage("Mohamed Ramadan", listOf("Harley", "El Kenz")))
         assertEquals("ar", categoryLanguage("أفلام عادل إمام", listOf("El Erhabi", "Morgan Ahmed Morgan")))
-        assertEquals(true, isArabActorGroup("Tamer Hosny"))
+        assertEquals(true, com.streamtv.data.ArabActors.isIn("Tamer Hosny"))
         // A foreign actor's list stays English.
         assertEquals("en", categoryLanguage("Tom Cruise", listOf("Top Gun", "Mission Impossible")))
         assertEquals("en", categoryLanguage("Will Smith", listOf("Hitch", "I Am Legend")))
