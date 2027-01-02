@@ -17,12 +17,11 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 ## How the owner works
 
 - Speaks Levantine Arabic: answer in the same, short, phone-friendly.
-- Often sends notes **in batches**: collect them, change nothing, until they write «خلص» / «تم».
-- **Batches of five (owner, 8 Dec):** once five notes are collected, apply them and push without waiting
-  for «خلص»; then start collecting the next five.
+- Often sends notes **in batches**: collect them, change nothing, until they write «بلّش».
+- **Nothing is changed before he says «بلّش»** (owner, 2 Jan; it replaces the batches of five of 8 Dec), however many notes are collected.
 - Tests everything on a real TV and sends photos; trust them over your assumptions.
 - For every photo, video or note: say in a line or two what you understood, then ask
-  "anything else?". Change nothing until they say «خلص» / «اعمل هدول». Keep it casual, not formal.
+  "anything else?". Change nothing until they say «بلّش» / «اعمل هدول». Keep it casual, not formal.
 
 ## Design rules the owner settled (do not undo them)
 

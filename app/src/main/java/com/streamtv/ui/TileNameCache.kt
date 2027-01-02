@@ -23,7 +23,7 @@ object TileNameCache {
      * Raise by one whenever tiles' names, labels or badges come out differently, so that lists kept by the old
      * rules go. NamingRulesTest stops the build when the rules' code changes, as a reminder.
      */
-    const val NAMING_RULES = 1
+    const val NAMING_RULES = 2
 
     fun fingerprint(channels: List<Channel>, language: String, rules: Int = NAMING_RULES): String {
         var h = (1125899906842597L xor language.hashCode().toLong()) * 31 + rules

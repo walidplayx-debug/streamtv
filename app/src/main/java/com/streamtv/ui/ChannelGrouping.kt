@@ -283,7 +283,8 @@ private val CountryLanguage: Map<String, String> = buildMap {
 internal fun languageName(code: String, shownIn: Locale): String =
     Locale(code).getDisplayLanguage(shownIn).ifBlank { code }.replaceFirstChar { it.titlecase(shownIn) }
 
-private val countryCodes: Set<String> by lazy { Locale.getISOCountries().toSet() }
+// Kosovo's code is in wide use but not in the official list.
+private val countryCodes: Set<String> by lazy { Locale.getISOCountries().toSet() + "XK" }
 
 private fun countriesOf(channel: Channel, byCategory: Map<String, Set<String>>? = null): Set<String> {
     // The name says who the channel is for ("MBC Masr", "AMC Hungary"); the tag and the id only where its
@@ -612,15 +613,19 @@ private fun withoutCode(title: String, category: String, country: String?): Stri
     return if (words.size > 1 && words[0].replace('İ', 'I').equals(code, ignoreCase = true)) words.drop(1).joinToString(" ") else title
 }
 
+/** A language with this many channels has a row of its own, past the tenth too (owner, 2 Jan). */
+private const val OwnRowChannels = 100
+
 /**
- * Languages beyond the first [top] fold under one "More languages" heading (opened like a
+ * Languages beyond the first [top], and with fewer than [OwnRowChannels] channels, fold under one "More languages" heading (opened like a
  * region), so a playlist with a hundred languages keeps a short list. The first ones are the
  * app's language and the largest (the order of [sections]); "Other" stays last, outside the fold.
  */
 fun foldLanguages(sections: List<ChannelSection>, top: Int = 10): Pair<List<ChannelSection>, Map<String, String>> {
     val (known, other) = sections.partition { !it.token.endsWith(":$OTHER") }
-    if (known.size <= top + 1) return sections to emptyMap()
-    return (known + other) to mapOf(known[top].token to "More languages")
+    val (own, folded) = known.withIndex().partition { (i, section) -> i < top || section.channels.size >= OwnRowChannels }
+    if (folded.size <= 1) return sections to emptyMap()
+    return (own.map { it.value } + folded.map { it.value } + other) to mapOf(folded.first().value.token to "More languages")
 }
 
 /**

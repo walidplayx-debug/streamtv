@@ -1,5 +1,6 @@
 package com.streamtv.ui
 
+import com.streamtv.data.Channel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -77,6 +78,18 @@ class RegionTest {
         assertEquals((1..11).map { "l$it" } + "zz", closed)
         val open = shownSections(list, heads, regions, "More languages").map { it.title }
         assertEquals(listOf("l11", "l12", "l13", "l14"), open)
+    }
+
+    /** One with a hundred channels or more keeps a row of its own, past the tenth too, in its place by size (owner, 2 Jan). */
+    @Test fun aLanguageOfAHundredChannelsIsNotFolded() {
+        fun sized(code: String, count: Int) = ChannelSection("__lang:$code", code, List(count) { Channel("$code$it", "$code $it", "http://x/$code$it") })
+        val all = (1..10).map { sized("l$it", 200) } + sized("l11", 150) + sized("l12", 100) + sized("l13", 99) + sized("l14", 3) + sized("zz", 500)
+        val (list, heads) = foldLanguages(all)
+        assertEquals(all.map { it.title }, list.map { it.title })
+        assertEquals(mapOf("__lang:l13" to "More languages"), heads)
+        // Moved by the viewer behind a small one, it still comes before the heading.
+        val moved = (1..10).map { sized("l$it", 200) } + sized("l13", 99) + sized("l14", 3) + sized("l12", 100)
+        assertEquals(listOf("l12", "l13", "l14"), foldLanguages(moved).first.drop(10).map { it.title })
     }
 
     @Test fun fewLanguagesDoNotFold() {

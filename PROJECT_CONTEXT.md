@@ -45,7 +45,7 @@ Rewritten on 2026-12-03 (up to `b34b85a`); brought up to date on 2026-12-05 (ver
 - **Tips** (`Hints.kt`) never cover content: above the player's bar or under the channel grid.
 
 ## 4. Behaviour built before 3 December (versions up to 493)
-- **Lists:** side lists keep the focused row in the middle (`CentreFocus`). By language: first 10 languages, the app's language first, rest under "More languages" (`foldLanguages`). By country: regions that open and close (`byRegion`, `regionsOf`, `shownSections`); a country moves only inside its region (`sameRegion`); a region moves from its heading, held OK › Move section (`moveRegion`, tested). The order heading ("BY COUNTRY / LANGUAGE…") is always shown under All channels (12sp, Muted). Search has no filter tabs.
+- **Lists:** side lists keep the focused row in the middle (`CentreFocus`). By language: the app's language, then Arabic, then by size; the first 10 and any with 100 channels or more in view, the rest under "More languages" (`foldLanguages`). By country: regions that open and close (`byRegion`, `regionsOf`, `shownSections`); a country moves only inside its region (`sameRegion`); a region moves from its heading, held OK › Move section (`moveRegion`, tested). The order heading ("BY COUNTRY / LANGUAGE…") is always shown under All channels (12sp, Muted). Search has no filter tabs.
 - **Live player:** channel bar buttons `•••`, sound, `CC`, `EPG`, same size, then a fixed-width progress line. TV guide (`GuideWheel`) starts at the programme on now; the parser keeps 2 h back to 24 h ahead (`XmlTvParser.kt`). OK on a coming programme sets a reminder (bell `BellGlyph`). Reminders: corner card, moves to the channel after 10 s unless a film is playing, not shown if that channel already plays, not shown more than 5 min after the start (`REMINDER_LATE_MILLIS`, tested). Reconnecting keeps the last picture. The "Can't play" card is smaller and calls `onBack()` after 60 s without a key.
 - **Settings:** Down from the tabs lands on the side list; OK on a section enters it. Parental control "Show list" opens locked channels, hidden channels (asks for the PIN) and hidden sections, each restorable one by one; "Restore all" stays. Update notice: small red dot (`AlertBadge`) beside "Settings" and "About".
 - **App:** Back from the main screen calls `moveTaskToBack`. `configChanges` in the manifest stops restarts when TV settings change. The guide address is read from the first line of an iptv-org style playlist; the recommended guide is `https://dearbulut.github.io/iptv/epg/guide.xml.gz`.
@@ -116,6 +116,9 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 2 Jan (162) — Owner's two: (1) **By language:** a language with 100 channels or more has a row of its own past the tenth too; smaller ones stay under "More languages"
+  (`foldLanguages`, tested). (2) **Kosovo** under Europe: its code XK is not in the official list, so KTV, RTK, T7… were under "Other" (tested). Asked and left as it is:
+  a channel known only to be from India counts as Hindi. Not yet seen on the TV.
 - 2 Jan (161) — **About** (owner, from pictures): (1) two buttons under the update one, **Privacy** and **Disclaimer**, each opening a short text in the page's place, Back returns to its
   button. Keep the texts true (`PrivacyText`): add to them when the app keeps or contacts something new. (2) **The version is 1.01** and goes up by itself (his pick 1 of 2).
   Dropped with him: an "original copy" address or QR code in the app (a copier changes it in a minute). Not yet seen on the TV.
@@ -361,8 +364,8 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
   and build-tools 35.0.0, then `ANDROID_HOME=… ./gradlew testDebugUnitTest lint`. When Maven Central answers 429, an init script outside the
   repository that swaps its address for `https://maven-central.storage-download.googleapis.com/maven2` gets through.
 
-- **Licence of the repository:** none yet. "All rights reserved" (owner's wish, 2 Jan) does not go with `media3-ffmpeg-decoder` (Dolby / DTS sound), which is GPL-3.0 and ships
-  in `stv.apk`: waiting on the owner (take the decoder out, or publish under the GPL).
+- **Licence of the repository:** none, and the owner wants none (2 Jan). "All rights reserved" would not go with `media3-ffmpeg-decoder` (Dolby / DTS sound),
+  which is GPL-3.0 and ships in `stv.apk`; look at this again before a wide publication.
 
 ## 7. Proposals discussed but NOT built (do not build without asking)
 - **Shown as pictures or videos on 24 Dec, dropped by the owner:** a soft fade on coming back to the app; the Arabic layout with the
@@ -420,7 +423,7 @@ Not in the repository and not guaranteed to exist in a new session: `/tmp/tools/
 ## 10. Rules to follow (from `CLAUDE.md`, plus what the owner asked in this project)
 - **Language:** reply in Levantine Arabic, short, phone-friendly.
 - **Four rules:** state assumptions and ask when unclear; least code; touch only the lines the change needs; logic bug → failing test first in `app/src/test/`, then the fix (screen-only issues: say how to reproduce on the TV).
-- **For every photo, video or note:** say in a line or two what you understood, ask "anything else?", **change nothing** until he writes «خلص» / «اعمل هدول». Notes come in batches.
+- **For every photo, video or note:** say in a line or two what you understood, ask "anything else?", **change nothing** until he writes «بلّش» / «اعمل هدول». Notes come in batches.
 - **Before any change:** think like an ordinary user (what happens if he presses here, where does he end up).
 - **Proposals:** pictures or short videos sent in the chat (SendUserFile), because interactive previews do not show on his phone; ordered right to left; the current look first, then 3–4 options and one recommendation; no long explanation.
 - **Every visible string** goes through `t("English")` with translations in all 9 languages (fr, ar, es, ru, zh, tr, de, pt, nl) in `ui/ExtraStrings.kt`.

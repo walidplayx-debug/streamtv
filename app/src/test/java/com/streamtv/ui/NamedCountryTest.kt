@@ -25,6 +25,12 @@ class NamedCountryTest {
         assertEquals(expected.entries.associate { it.key.name to it.value }, placed(*expected.keys.toTypedArray()))
     }
 
+    /** Kosovo's code is not in the official list of countries: its channels were under "Other" (owner's photo, 2 Jan). */
+    @Test fun kosovoIsACountryOfEurope() {
+        assertEquals(mapOf("KTV" to "XK", "T7" to "XK"), placed(channel("KTV", "KTV.xk"), channel("T7", "T7.xk@SD")))
+        assertEquals("Europe", regionOf("XK"))
+    }
+
     @Test fun theUsualSpellingsAreKnown() {
         assertEquals("EG", namedCountry("ام بي سي مصر"))
         assertEquals("CZ", namedCountry("AXN Czech Republic"))
