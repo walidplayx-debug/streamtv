@@ -92,9 +92,8 @@ data class TvState(
     val favoriteOrder: List<String> = emptyList(),
     /** True once the saved settings were read, so first-run screens do not flash. */
     val ready: Boolean = false,
-    /** Interface language: "en", "fr" or "ar". */
+    /** Interface language, one of [AppLanguages]. */
     val language: String = "en",
-    /** The focus colour picked in Settings, as "hue:shade". */
     /** How the Live TV side list divides channels: "provider", "language", "country" or "genre". */
     val groupMode: String = "provider",
     /** The side list's order chosen by the user, and the entries hidden, per grouping mode. */
@@ -133,7 +132,15 @@ data class TvState(
     val logoVersion: Int = 0
 )
 
-/** A channel with the viewer's own name and logo, where they chose one. */
+/** The state once the last playlist is removed: nothing playing, and nothing loading (the load on its way was stopped). */
+internal fun TvState.withoutPlaylists(): TvState = copy(
+    playlists = emptyList(), playlistUrl = "", playlistName = "", channels = emptyList(), queue = emptyList(),
+    selected = null, playing = false, error = null, searchQuery = "", searchText = "",
+    loading = false, importing = null, imported = 0,
+    // The next playlist is added from the welcome screen; afterwards the app opens on Live TV.
+    tab = "Live TV"
+)
+
 /** Where a logo picked for all of a category's channels that show one provider picture is kept. */
 internal fun groupLogoKey(group: String, picture: String) = "group:$group|$picture"
 
@@ -592,12 +599,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun showInfo(show: Channel): TitleInfo? =
         synchronized(seasonCache) { seasonCache[_state.value.playlistUrl + "|" + show.key] }?.info
 
-    /** A film's genre, story, year and rating from its Xtream account (asked for once); null elsewhere. */
+    /** A film's genre, story, year and rating from its Xtream account (asked for once, again if it failed); null elsewhere. */
     suspend fun titleInfo(movie: Channel): TitleInfo? {
         val cacheKey = _state.value.playlistUrl + "|" + movie.key
         synchronized(infoCache) { if (infoCache.containsKey(cacheKey)) return infoCache[cacheKey] }
         val info = runCatching { repository.movieInfo(_state.value.playlistUrl, movie) }
-            .onFailure { if (it is CancellationException) throw it }.getOrNull()
+            .getOrElse { if (it is CancellationException) throw it; return null }
         synchronized(infoCache) { infoCache[cacheKey] = info }
         return info
     }
@@ -699,6 +706,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
                 .onSuccess { (channels, name, fileName) ->
                     val localUrl = "local://$fileName"
+                    dropGuideOf(_state.value.playlistUrl)
                     val updated = (_state.value.playlists.filterNot { it.url == localUrl } + PlaylistEntry(name, localUrl))
                     _state.value = _state.value.copy(
                         channels = channels, selected = channels.lastWatched(lastChannelId) ?: channels.firstOrNull(), loading = false,
@@ -795,12 +803,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (nothingLeft) dropGuideOf(entry.url)
         _state.value = if (nothingLeft) {
             // No playlist left: drop its channels too, so the app goes back to the welcome screen.
-            _state.value.copy(
-                playlists = updated, playlistUrl = "", playlistName = "", channels = emptyList(), queue = emptyList(),
-                selected = null, playing = false, error = null, searchQuery = "", searchText = "",
-                // The next playlist is added from the welcome screen; afterwards the app opens on Live TV.
-                tab = "Live TV"
-            )
+            _state.value.withoutPlaylists()
         } else {
             _state.value.copy(playlists = updated)
         }
@@ -824,7 +827,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         startPlaylistJob {
-            _state.value = _state.value.copy(loading = true, error = null)
+            // One being added meanwhile was stopped: its "Loading…" line goes too.
+            _state.value = _state.value.copy(loading = true, error = null, importing = null, imported = 0)
             runCatching { readChannels(entry.url) }.onSuccess { channels ->
                 _state.value = _state.value.copy(channels = channels, selected = channels.lastWatched(lastChannelId) ?: channels.firstOrNull(), loading = false, tab = "Live TV")
                 // Remembered as the active playlist, so the app reopens on it.
@@ -1184,6 +1188,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // An imported file is read again from the app's copy (it is the active playlist after a restart too).
             runCatching { readChannels(url).also { require(adding == null || it.isNotEmpty()) } }.onSuccess { first ->
                 if (adding != null) {
+                    // The account before leaves with its guide, or the new one would be left without its own.
+                    if (url != _state.value.playlistUrl) dropGuideOf(_state.value.playlistUrl)
                     val updated = _state.value.playlists.filterNot { it.url == url } + adding
                     _state.value = _state.value.copy(playlists = updated, playlistName = adding.name, playlistUrl = url)
                     preferences.savePlaylists(updated.map { "${it.name}\t${it.url}" }.toSet())
