@@ -69,8 +69,8 @@ Every push to `main` is built by GitHub Actions and published to **every user** 
 
 ## Building and releasing
 
-- There is usually no Android SDK where the agent runs: **CI is the compiler**.
-- **Do not test on the emulator** (`screens.yml`; owner, 30 Dec: too slow): check the code, push, and say what he should try on his TV.
+- There is usually no Android SDK where the agent runs: **CI is the compiler** (when it can be installed: `PROJECT_CONTEXT.md`, 6b).
+- **Do not test on the emulator** (owner, 30 Dec: too slow): check the code, push, and say what he should try on his TV.
 - **Do not wait for the build** (the owner asked): push, then send the run's link at once
   (`gh api "repos/walidplayx-debug/streamtv/actions/runs?head_sha=$(git rev-parse HEAD)" --jq '.workflow_runs[0].html_url'`)
   and say it is not confirmed yet. The owner follows the run. When the next message comes, check

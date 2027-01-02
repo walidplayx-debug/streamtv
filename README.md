@@ -36,7 +36,7 @@ Runs on Android 6.0 and newer.
 
 ## Build
 
-Needs JDK 17 and Android SDK platform 34:
+Needs JDK 17 and Android SDK platform 35:
 
 ```bash
 ./gradlew lint testDebugUnitTest assembleRelease
