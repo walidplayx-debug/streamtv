@@ -1574,10 +1574,18 @@ private fun LibraryContent(
         // The panel and its tabs stay (owner, 7 Dec): without them the page looked stuck and Back went nowhere.
         CompositionLocalProvider(LocalLayoutDirection provides if (LocalAppLanguage.current == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr) {
         Row(Modifier.fillMaxSize()) {
-            GlassPanel(Modifier.width(300.dp).fillMaxHeight()) { }
+            GlassPanel(Modifier.width(300.dp).fillMaxHeight()) {
+                // The tab's own icon, large and faint, in the empty panel (owner, 2 Jan, 1 of 3).
+                Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Image(rememberVectorPainter(remember(kind) { tabIcon(if (kind == ChannelKind.Movie) "Movies" else "Series") }), contentDescription = null,
+                        modifier = Modifier.size(112.dp), alpha = .28f)
+                    Spacer(Modifier.height(14.dp))
+                    Text(t("No $name"), color = White.copy(alpha = .6f), fontSize = 16.sp)
+                }
+            }
             EmptyState(
                 if (kind == ChannelKind.Movie) "Movies" else "Series",
-                if (playlist.isBlank()) t("No $name yet") else t("Nothing here in “%s” yet.").replace("%s", playlist),
+                if (playlist.isBlank()) t("No $name") else t("Nothing here in “%s” yet.").replace("%s", playlist),
                 "Your playlist has no $name. Add one that includes them in Settings.",
                 "Add a playlist", { model.selectTab("Settings") },
                 if (hasLive) "Watch Live TV" else null, { model.selectTab("Live TV") }
@@ -3219,6 +3227,7 @@ private fun SearchContent(
     val pool = state.channels
     // Before anything is typed, the page shows what was watched lately, so going back to it takes one press.
     val recentNow = state.recent + state.recentVod
+    val language = LocalAppLanguage.current
     SideEffect { if (historyOrder.value == null) historyOrder.value = recentNow }
     val kept = historyOrder.value
     // Worked out away from the screen's thread, once typing pauses (owner, 8 Dec: each letter searched the whole

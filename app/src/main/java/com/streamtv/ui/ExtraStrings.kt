@@ -3,6 +3,9 @@ package com.streamtv.ui
 /** Words added after the main translation tables (the subtitles button, logo search), per language; English is the key. */
 internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
     "fr" to mapOf(
+        // A playlist without films or series.
+        "No movies" to "Aucun film", "No series" to "Aucune série",
+        "Your playlist has no movies. Add one that includes them in Settings." to "Votre playlist ne contient pas de films. Ajoutez-en une qui en contient dans les Réglages.", "Your playlist has no series. Add one that includes them in Settings." to "Votre playlist ne contient pas de séries. Ajoutez-en une qui en contient dans les Réglages.",
         // Settings: what the option under the remote does.
         "The playlist in use now." to "La playlist utilisée en ce moment.", "Plays this playlist instead of the one in use." to "Lit cette playlist à la place de l'actuelle.", "Downloads the playlist again.\nUse it when channels are missing or stop working." to "Télécharge à nouveau la playlist.\nUtile quand des chaînes manquent ou ne marchent plus.",
         "Rename this playlist, change its link or remove it." to "Renommer cette playlist, changer son lien ou la supprimer.", "Add channels by link, Xtream login, file or phone." to "Ajoutez des chaînes par lien, compte Xtream, fichier ou téléphone.", "Type the playlist link your provider gave you." to "Saisissez le lien de playlist donné par votre fournisseur.",
@@ -26,6 +29,9 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Autres langues", "Arabic TV guide" to "Guide TV arabe",
         "Restore all" to "Tout rétablir", "Locked" to "Verrouillées", "Hidden" to "Masquées", "Sections" to "Sections"),
     "ar" to mapOf(
+        // A playlist without films or series.
+        "No movies" to "لا توجد أفلام", "No series" to "لا توجد مسلسلات",
+        "Your playlist has no movies. Add one that includes them in Settings." to "قائمتك لا تحتوي على أفلام. أضف من الإعدادات قائمة فيها أفلام.", "Your playlist has no series. Add one that includes them in Settings." to "قائمتك لا تحتوي على مسلسلات. أضف من الإعدادات قائمة فيها مسلسلات.",
         // Settings: what the option under the remote does.
         "The playlist in use now." to "قائمة التشغيل المستخدمة الآن.", "Plays this playlist instead of the one in use." to "يشغّل هذه القائمة بدل القائمة الحالية.", "Downloads the playlist again.\nUse it when channels are missing or stop working." to "ينزّل القائمة من جديد.\nاستعمله إذا نقصت قنوات أو توقفت عن العمل.",
         "Rename this playlist, change its link or remove it." to "غيّر اسم القائمة أو رابطها أو احذفها.", "Add channels by link, Xtream login, file or phone." to "أضف قنوات برابط أو حساب Xtream أو ملف أو من الهاتف.", "Type the playlist link your provider gave you." to "اكتب رابط القائمة الذي أعطاك إياه المزوّد.",
@@ -49,6 +55,9 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "لغات أخرى", "Arabic TV guide" to "الدليل العربي",
         "Restore all" to "إظهار الكل", "Locked" to "المقفلة", "Hidden" to "المخفية", "Sections" to "الأقسام"),
     "es" to mapOf(
+        // A playlist without films or series.
+        "No movies" to "Sin películas", "No series" to "Sin series",
+        "Your playlist has no movies. Add one that includes them in Settings." to "Tu lista no tiene películas. Añade en Ajustes una que las incluya.", "Your playlist has no series. Add one that includes them in Settings." to "Tu lista no tiene series. Añade en Ajustes una que las incluya.",
         // Settings: what the option under the remote does.
         "The playlist in use now." to "La lista que se usa ahora.", "Plays this playlist instead of the one in use." to "Reproduce esta lista en lugar de la actual.", "Downloads the playlist again.\nUse it when channels are missing or stop working." to "Descarga la lista de nuevo.\nÚsalo si faltan canales o dejan de funcionar.",
         "Rename this playlist, change its link or remove it." to "Cambia el nombre o el enlace de esta lista, o quítala.", "Add channels by link, Xtream login, file or phone." to "Añade canales por enlace, cuenta Xtream, archivo o móvil.", "Type the playlist link your provider gave you." to "Escribe el enlace de la lista que te dio tu proveedor.",
@@ -72,6 +81,9 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Más idiomas", "Arabic TV guide" to "Guía de TV árabe",
         "Restore all" to "Restaurar todo", "Locked" to "Bloqueados", "Hidden" to "Ocultos", "Sections" to "Secciones"),
     "ru" to mapOf(
+        // A playlist without films or series.
+        "No movies" to "Фильмов нет", "No series" to "Сериалов нет",
+        "Your playlist has no movies. Add one that includes them in Settings." to "В вашем плейлисте нет фильмов. Добавьте в настройках плейлист с фильмами.", "Your playlist has no series. Add one that includes them in Settings." to "В вашем плейлисте нет сериалов. Добавьте в настройках плейлист с сериалами.",
         // Settings: what the option under the remote does.
         "The playlist in use now." to "Плейлист, который используется сейчас.", "Plays this playlist instead of the one in use." to "Включает этот плейлист вместо текущего.", "Downloads the playlist again.\nUse it when channels are missing or stop working." to "Загружает плейлист заново.\nПомогает, если каналов не хватает или они не работают.",
         "Rename this playlist, change its link or remove it." to "Изменить имя или ссылку плейлиста либо удалить его.", "Add channels by link, Xtream login, file or phone." to "Добавьте каналы ссылкой, через Xtream, из файла или с телефона.", "Type the playlist link your provider gave you." to "Введите ссылку на плейлист от вашего провайдера.",
@@ -95,6 +107,9 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Другие языки", "Arabic TV guide" to "Арабская телепрограмма",
         "Restore all" to "Вернуть все", "Locked" to "Заблокированные", "Hidden" to "Скрытые", "Sections" to "Разделы"),
     "zh" to mapOf(
+        // A playlist without films or series.
+        "No movies" to "没有电影", "No series" to "没有剧集",
+        "Your playlist has no movies. Add one that includes them in Settings." to "您的播放列表中没有电影。请在设置中添加包含电影的列表。", "Your playlist has no series. Add one that includes them in Settings." to "您的播放列表中没有剧集。请在设置中添加包含剧集的列表。",
         // Settings: what the option under the remote does.
         "The playlist in use now." to "当前正在使用的播放列表。", "Plays this playlist instead of the one in use." to "改用此播放列表播放。", "Downloads the playlist again.\nUse it when channels are missing or stop working." to "重新下载播放列表。\n频道缺失或无法播放时使用。",
         "Rename this playlist, change its link or remove it." to "重命名此播放列表、更改链接或将其移除。", "Add channels by link, Xtream login, file or phone." to "通过链接、Xtream 登录、文件或手机添加频道。", "Type the playlist link your provider gave you." to "输入服务商提供的播放列表链接。",
@@ -118,6 +133,9 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "更多语言", "Arabic TV guide" to "阿拉伯语节目指南",
         "Restore all" to "全部恢复", "Locked" to "已锁定", "Hidden" to "已隐藏", "Sections" to "分区"),
     "tr" to mapOf(
+        // A playlist without films or series.
+        "No movies" to "Film yok", "No series" to "Dizi yok",
+        "Your playlist has no movies. Add one that includes them in Settings." to "Listenizde film yok. Ayarlar'dan film içeren bir liste ekleyin.", "Your playlist has no series. Add one that includes them in Settings." to "Listenizde dizi yok. Ayarlar'dan dizi içeren bir liste ekleyin.",
         // Settings: what the option under the remote does.
         "The playlist in use now." to "Şu anda kullanılan liste.", "Plays this playlist instead of the one in use." to "Şu anki liste yerine bunu oynatır.", "Downloads the playlist again.\nUse it when channels are missing or stop working." to "Listeyi yeniden indirir.\nKanallar eksikse veya çalışmıyorsa kullanın.",
         "Rename this playlist, change its link or remove it." to "Bu listenin adını veya bağlantısını değiştirin ya da kaldırın.", "Add channels by link, Xtream login, file or phone." to "Bağlantı, Xtream girişi, dosya veya telefonla kanal ekleyin.", "Type the playlist link your provider gave you." to "Sağlayıcınızın verdiği liste bağlantısını yazın.",
@@ -141,6 +159,9 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Diğer diller", "Arabic TV guide" to "Arapça TV rehberi",
         "Restore all" to "Tümünü geri getir", "Locked" to "Kilitli", "Hidden" to "Gizli", "Sections" to "Bölümler"),
     "de" to mapOf(
+        // A playlist without films or series.
+        "No movies" to "Keine Filme", "No series" to "Keine Serien",
+        "Your playlist has no movies. Add one that includes them in Settings." to "Deine Playlist enthält keine Filme. Füge in den Optionen eine mit Filmen hinzu.", "Your playlist has no series. Add one that includes them in Settings." to "Deine Playlist enthält keine Serien. Füge in den Optionen eine mit Serien hinzu.",
         // Settings: what the option under the remote does.
         "The playlist in use now." to "Die Playlist, die gerade benutzt wird.", "Plays this playlist instead of the one in use." to "Spielt diese Playlist statt der aktuellen.", "Downloads the playlist again.\nUse it when channels are missing or stop working." to "Lädt die Playlist neu.\nHilft, wenn Sender fehlen oder nicht mehr laufen.",
         "Rename this playlist, change its link or remove it." to "Playlist umbenennen, Link ändern oder entfernen.", "Add channels by link, Xtream login, file or phone." to "Sender per Link, Xtream-Login, Datei oder Handy hinzufügen.", "Type the playlist link your provider gave you." to "Gib den Playlist-Link deines Anbieters ein.",
@@ -164,6 +185,9 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Weitere Sprachen", "Arabic TV guide" to "Arabisches TV-Programm",
         "Restore all" to "Alle zurückholen", "Locked" to "Gesperrt", "Hidden" to "Ausgeblendet", "Sections" to "Bereiche"),
     "pt" to mapOf(
+        // A playlist without films or series.
+        "No movies" to "Sem filmes", "No series" to "Sem séries",
+        "Your playlist has no movies. Add one that includes them in Settings." to "A sua lista não tem filmes. Adicione nos Ajustes uma que os inclua.", "Your playlist has no series. Add one that includes them in Settings." to "A sua lista não tem séries. Adicione nos Ajustes uma que as inclua.",
         // Settings: what the option under the remote does.
         "The playlist in use now." to "A lista em uso agora.", "Plays this playlist instead of the one in use." to "Reproduz esta lista em vez da atual.", "Downloads the playlist again.\nUse it when channels are missing or stop working." to "Baixa a lista de novo.\nUse quando faltam canais ou eles param de funcionar.",
         "Rename this playlist, change its link or remove it." to "Mude o nome ou o link desta lista, ou remova-a.", "Add channels by link, Xtream login, file or phone." to "Adicione canais por link, login Xtream, arquivo ou celular.", "Type the playlist link your provider gave you." to "Digite o link da lista dado pelo seu provedor.",
@@ -187,6 +211,9 @@ internal val ExtraTexts: Map<String, Map<String, String>> = mapOf(
         "More languages" to "Mais idiomas", "Arabic TV guide" to "Guia de TV árabe",
         "Restore all" to "Restaurar tudo", "Locked" to "Bloqueados", "Hidden" to "Ocultos", "Sections" to "Secções"),
     "nl" to mapOf(
+        // A playlist without films or series.
+        "No movies" to "Geen films", "No series" to "Geen series",
+        "Your playlist has no movies. Add one that includes them in Settings." to "Je afspeellijst heeft geen films. Voeg er bij Opties een toe die ze wel heeft.", "Your playlist has no series. Add one that includes them in Settings." to "Je afspeellijst heeft geen series. Voeg er bij Opties een toe die ze wel heeft.",
         // Settings: what the option under the remote does.
         "The playlist in use now." to "De afspeellijst die nu in gebruik is.", "Plays this playlist instead of the one in use." to "Speelt deze lijst in plaats van de huidige.", "Downloads the playlist again.\nUse it when channels are missing or stop working." to "Downloadt de lijst opnieuw.\nHandig als zenders ontbreken of niet meer werken.",
         "Rename this playlist, change its link or remove it." to "Wijzig de naam of link van deze lijst, of verwijder hem.", "Add channels by link, Xtream login, file or phone." to "Voeg zenders toe via link, Xtream-login, bestand of telefoon.", "Type the playlist link your provider gave you." to "Typ de link van de lijst die je aanbieder gaf.",
