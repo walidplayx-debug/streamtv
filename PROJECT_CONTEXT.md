@@ -117,6 +117,11 @@ All on `main`; the owner saw most of them on the TV the same night and asked for
 
 ## Latest changes
 (Newest first; one or two lines per push.)
+- 2 Jan (158) — Owner's three notes: (1) **Search tiles say what tells them apart** under a shared logo, with the quality badge, as on Live TV ("bbc" showed fifteen
+  tiles all alike); worked out with the search itself (`SearchFound.labels`, `badges`), from the whole names, no category's lead words dropped. Two channels of the very same name still look alike.
+  (2) **Languages** in two columns: English, Français, Español, Deutsch, Nederlands / العربية, Türkçe, Português, Русский, 中文 (`AppLanguages`, read two to a row).
+  (3) **Movies / Series with nothing in them:** the tab's icon, large and faint, and "No movies" / "No series" in the panel that stood empty (his pick 1 of 3); the grey sentence
+  beside it was in English in every language, now translated. Shown and dropped: the logo on black with a green last letter. Not yet seen on the TV.
 - 1 Jan (157) — **The app is now galsa TV, with the owner's new logo** (his name and picture): banner, icon (the a with the play triangle; 4 of 4), opening, welcome and About
   (mint to white; 2 of 2), every text in all languages, README and its pictures. Shown and not taken: the word drawn with STV's letters, a flat green. What keeps the old name is in section 3.
   Not yet seen on the TV.

@@ -3261,7 +3261,10 @@ private fun SearchContent(
             val order = if (q.isEmpty()) "cms" else listOf('c' to channels, 'm' to movies, 's' to series)
                 .sortedBy { (_, list) -> list.firstOrNull()?.let { searchRank(it.name, q) } ?: Int.MAX_VALUE }
                 .map { it.first }.joinToString("")
-            SearchFound(channels, movies, series, order)
+            // Channels under one logo say what tells them apart, as on Live TV (owner, 2 Jan: a page of the same "BBC ONE").
+            // Results come from many categories, so no category's lead words are dropped here: that left "One" under BBC ONE.
+            val named = channels.map { it.copy(name = tidyName(it.name, language)) }
+            SearchFound(channels, movies, series, order, distinguishingLabels(named), qualityBadges(named))
         }
         LastSearch.pool = pool; LastSearch.q = q; LastSearch.found = found
     }
@@ -3427,7 +3430,10 @@ private fun SearchContent(
 private object LastSearch { var pool: List<Channel>? = null; var q = ""; var found: SearchFound? = null }
 
 /** What a search found: live channels, films, and one title per series; [order] of the parts ("c", "m", "s"). */
-private class SearchFound(val channels: List<Channel>, val movies: List<Channel>, val series: List<Channel>, val order: String)
+private class SearchFound(
+    val channels: List<Channel>, val movies: List<Channel>, val series: List<Channel>, val order: String,
+    val labels: Map<String, String> = emptyMap(), val badges: Map<String, String> = emptyMap()
+)
 
 /**
  * Search's results in one grid of 20 parts: a channel tile takes 5 (four a row, as on Live TV), a poster 4 (five a
@@ -3501,7 +3507,7 @@ private fun SearchResults(
             'c' -> if (found.channels.isNotEmpty()) {
                 heading("Live TV")
                 gridItems(found.channels, key = { "c:" + it.key }, span = { GridItemSpan(5) }) { channel ->
-                    ChannelCard(channel, tidyName(channel.name, language), state.favorites.hasFavorite(channel), null, null, false,
+                    ChannelCard(channel, tidyName(channel.name, language), state.favorites.hasFavorite(channel), found.labels[channel.key], found.badges[channel.key], false,
                         { onOptions(channel) }, Modifier.fillMaxWidth().height(72.dp).tracked(channel, "c:"), onClick = { onPlay(channel) })
                 }
             }
