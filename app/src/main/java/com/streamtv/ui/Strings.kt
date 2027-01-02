@@ -7,9 +7,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 /** Interface language code, one of the codes in [AppLanguages]. */
 val LocalAppLanguage = staticCompositionLocalOf { "en" }
 
+/** Two to a row in Settings: the European ones in the first column, the others in the second (owner's order, 2 Jan). */
 val AppLanguages = listOf(
-    "en" to "English", "fr" to "Français", "ar" to "العربية", "es" to "Español", "ru" to "Русский",
-    "zh" to "中文", "tr" to "Türkçe", "de" to "Deutsch", "pt" to "Português", "nl" to "Nederlands"
+    "en" to "English", "ar" to "العربية",
+    "fr" to "Français", "tr" to "Türkçe",
+    "es" to "Español", "pt" to "Português",
+    "de" to "Deutsch", "ru" to "Русский",
+    "nl" to "Nederlands", "zh" to "中文"
 )
 
 /**
